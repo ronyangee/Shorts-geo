@@ -153,46 +153,79 @@ LL_ISR = (34.9, 31.4)
 LL_PRK = (126.8, 39.8)
 LL_KOR = (127.8, 36.2)
 
-# ---- Dynamic 2.5D Tactical Camera Choreography ----
-# Atlantic-centered Northern Hemisphere shows USA (left) & Russia (right) together with zero antimeridian split!
-V_WORLD_SUPER = View.at(-10.0, 50.0, 222.0)
-V_EUROPE = View.at(1.2, 50.2, 24.0)
-V_CHINA = View.at(104.5, 35.5, 42.0)
+# ---- Dynamic 2.5D Tactical Camera Choreography (ALL multi-country views auto-fit via View.fit_points!) ----
+V_WORLD_SUPER = View.fit_points(
+    [LL_USA, LL_RUS], W=W, H=H, pad_left=0.14, pad_right=0.18, pad_top=0.25, pad_bottom=0.34,
+)
+V_EUROPE = View.fit_points(
+    [LL_UK, LL_FRA], W=W, H=H, pad_left=0.20, pad_right=0.22, pad_top=0.26, pad_bottom=0.32, min_width_deg=24.0,
+)
+V_CHINA = View.at(104.5, 35.5, 44.0)
 V_USA_ZOOM = View.at(-97.5, 41.0, 58.0)
-V_RUS_ZOOM = View.at(68.0, 61.0, 74.0)
-V_DUO_WIDE = View.at(-12.0, 51.0, 218.0)
-V_EURASIA_7 = View.at(64.0, 35.0, 128.0)
-V_KOREA = View.at(127.4, 38.0, 9.8)
+V_RUS_ZOOM = View.at(88.0, 61.5, 92.0)
+V_DUO_WIDE = View.fit_points(
+    [LL_USA, LL_RUS], W=W, H=H, pad_left=0.14, pad_right=0.18, pad_top=0.25, pad_bottom=0.34,
+)
+# Auto-fit ALL 7 countries (UK -> France -> Israel -> Pakistan -> India -> China -> North Korea) with generous safe margins!
+V_EURASIA_7 = View.fit_points(
+    [LL_UK, LL_FRA, LL_ISR, LL_PAK, LL_IND, LL_CHN, LL_PRK],
+    W=W, H=H, pad_left=0.12, pad_right=0.17, pad_top=0.22, pad_bottom=0.30,
+)
+V_KOREA = View.fit_points(
+    [LL_PRK, LL_KOR], W=W, H=H, pad_left=0.22, pad_right=0.24, pad_top=0.24, pad_bottom=0.32, min_width_deg=9.8,
+)
 
 cam = CameraPath(V_WORLD_SUPER)
-cam.drift(0.0, T_UK - 0.30, zoom=1.08)
+cam.drift(0.0, T_UK - 0.30, zoom=1.04)
 cam.whip(T_UK - 0.30, T_UK + 0.45, V_EUROPE, arc_zoom=1.18)
-cam.drift(T_UK + 0.45, T_CHN - 0.30, zoom=1.06)
+cam.drift(T_UK + 0.45, T_CHN - 0.30, zoom=1.04)
 cam.whip(T_CHN - 0.30, T_CHN + 0.45, V_CHINA, arc_zoom=1.22)
-cam.drift(T_CHN + 0.45, T_USA - 0.35, zoom=1.06)
-cam.whip(T_USA - 0.35, T_USA + 0.40, V_USA_ZOOM, arc_zoom=1.25)
-cam.drift(T_USA + 0.40, T_RUS - 0.35, zoom=1.05)
-cam.whip(T_RUS - 0.35, T_RUS + 0.40, V_RUS_ZOOM, arc_zoom=1.24)
-cam.drift(T_RUS + 0.40, T_SUM_2 - 0.70, zoom=1.05)
+cam.drift(T_CHN + 0.45, T_USA - 0.35, zoom=1.05)
+cam.whip(T_USA - 0.35, T_USA + 0.40, V_USA_ZOOM, arc_zoom=1.24)
+cam.drift(T_USA + 0.40, T_RUS - 0.35, zoom=1.04)
+cam.whip(T_RUS - 0.35, T_RUS + 0.40, V_RUS_ZOOM, arc_zoom=1.22)
+cam.drift(T_RUS + 0.40, T_SUM_2 - 0.70, zoom=1.04)
 cam.move(T_SUM_2 - 0.70, T_SUM_2 + 0.10, V_DUO_WIDE, ease=E.in_out_cubic)
-cam.drift(T_SUM_2 + 0.10, T_SEVEN_START - 0.30, zoom=1.04)
-cam.whip(T_SEVEN_START - 0.30, T_SEVEN_START + 0.45, V_EURASIA_7, arc_zoom=1.16)
-cam.drift(T_SEVEN_START + 0.45, T_KOREA_DIVE - 0.25, zoom=1.06)
-cam.whip(T_KOREA_DIVE - 0.25, T_KOREA_DIVE + 0.55, V_KOREA, arc_zoom=1.35)
-cam.drift(T_KOREA_DIVE + 0.55, DURATION, zoom=1.07)
+cam.drift(T_SUM_2 + 0.10, T_SEVEN_START - 0.30, zoom=1.03)
+cam.whip(T_SEVEN_START - 0.30, T_SEVEN_START + 0.40, V_EURASIA_7, arc_zoom=1.14)
+cam.drift(T_SEVEN_START + 0.40, T_KOREA_DIVE - 0.25, zoom=1.02)
+cam.whip(T_KOREA_DIVE - 0.25, T_KOREA_DIVE + 0.55, V_KOREA, arc_zoom=1.32)
+cam.drift(T_KOREA_DIVE + 0.55, DURATION, zoom=1.05)
 
 # Kinetic punches, heavy warhead impact shakes & tactical breathe
-cam.punch(0.08, dur=0.45, zoom=1.11)
-cam.punch(T_UK_VAL, dur=0.30, zoom=1.07)
-cam.punch(T_FRA_VAL, dur=0.30, zoom=1.07)
-cam.punch(T_CHN_VAL, dur=0.34, zoom=1.08)
+cam.punch(0.08, dur=0.45, zoom=1.08)
+cam.punch(T_UK_VAL, dur=0.30, zoom=1.06)
+cam.punch(T_FRA_VAL, dur=0.30, zoom=1.06)
+cam.punch(T_CHN_VAL, dur=0.34, zoom=1.07)
 cam.shake(T_USA_VAL - 0.08, dur=0.42, px=22.0)
-cam.punch(T_USA_VAL - 0.08, dur=0.42, zoom=1.10)
+cam.punch(T_USA_VAL - 0.08, dur=0.42, zoom=1.08)
 cam.shake(T_RUS_VAL - 0.08, dur=0.46, px=26.0)
-cam.punch(T_RUS_VAL - 0.08, dur=0.45, zoom=1.11)
+cam.punch(T_RUS_VAL - 0.08, dur=0.45, zoom=1.08)
 cam.shake(T_CLASH_1725 - 0.05, dur=0.30, px=14.0)
-cam.punch(T_NK_60, dur=0.40, zoom=1.09)
-cam.breathe(0.008)
+cam.punch(T_NK_60, dur=0.40, zoom=1.07)
+cam.breathe(0.006)
+
+# Automated Item #8 Safe-Zone Framing Verification (checked by `make.py check` & GitHub Actions CI!)
+FRAME_CHECKS = [
+    (2.2, [("미국", *LL_USA), ("러시아", *LL_RUS)]),
+    (9.8, [("영국", *LL_UK), ("프랑스", *LL_FRA)]),
+    (13.0, [("중국", *LL_CHN)]),
+    (20.2, [("미국", *LL_USA)]),
+    (22.6, [("러시아", *LL_RUS)]),
+    (
+        30.8,
+        [
+            ("영국", *LL_UK),
+            ("프랑스", *LL_FRA),
+            ("이스라엘", *LL_ISR),
+            ("파키스탄", *LL_PAK),
+            ("인도", *LL_IND),
+            ("중국", *LL_CHN),
+            ("북한", *LL_PRK),
+        ],
+    ),
+    (39.2, [("북한", *LL_PRK), ("한국", *LL_KOR)]),
+]
 
 # ---- Tactile & Military SFX Cue List (Meme SFX are auto-mixed from MEMES above!) ----
 SFX = [
@@ -260,6 +293,26 @@ def _glow_country(fr, place, fill_hex: str, border_hex: str = "#FFFFFF", glow_he
     c.fill()
     c.restore()
     fr.glow_stroke(sr, width=3.2, color=border_hex, glow_color=glow_hex, alpha=0.92 * alpha, glow=14.0)
+
+
+def _flag_country(
+    fr,
+    place,
+    flag_code: str,
+    border_hex: str = "#FFFFFF",
+    glow_hex: str = "#FFD44C",
+    wipe: float = 1.0,
+    alpha: float = 1.0,
+    preserve_relief: float = 0.10,
+) -> None:
+    """Fills a country's geographic polygon with its crisp national flag + glowing editorial border."""
+    if alpha <= 0.01 or wipe <= 0.01:
+        return
+    sr = fr.screen_rings(fr.wrap_rings(place.merc_rings))
+    if not sr:
+        return
+    fr.fill_flag(sr, flag_code, alpha=0.96 * alpha, wipe=wipe, preserve_relief=preserve_relief, fit_main_ring=True)
+    fr.glow_stroke(sr, width=3.4, color=border_hex, glow_color=glow_hex, alpha=0.95 * alpha, glow=14.0)
 
 
 def _draw_radiation_burst(c: cairo.Context, x: float, y: float, t: float, max_r: float = 120.0, color: str = "#FF3B30", alpha: float = 1.0) -> None:
@@ -337,24 +390,24 @@ def draw(fr, st: dict) -> None:
             fr.arc(LL_USA, LL_RUS, progress=a86, color=BR.GOLD, width=5.5, alpha=act1_a, bend=0.22, dash=[14, 10])
             IG.multiplier_badge(c, W * 0.5, 690, text="전 세계 86%!", scale=E.out_back(a86) * 0.95, alpha=act1_a, angle_deg=-3.5)
 
-    # 3. ACT 2 (T_UK ~ T_SHIFT): 5위 영국 225 · 4위 프랑스 370 · 3위 중국 620 + 3D Rising Pillars + Subtotal 1,215!
+    # 3. ACT 2 (T_UK ~ T_USA): NATIONAL FLAG POLYGON MASKING + 3D Rising Pillars for #5 UK, #4 France, #3 China!
     act2_a = E.envelope(t, T_UK - 0.20, T_USA - 0.20, fade_in=0.25, fade_out=0.35)
     if act2_a > 0.01:
-        # Europe: UK (#5, 225) & France (#4, 370)
+        # Europe: #5 UK (Union Jack flag!) & #4 France (Tricolor flag!)
         eu_a = act2_a * (1.0 - E.prog(t, T_CHN - 0.25, T_CHN + 0.20))
         if eu_a > 0.01:
             p_uk = E.prog(t, T_UK, T_UK_VAL + 0.45, E.out_back)
             if p_uk > 0.01:
-                _glow_country(fr, st["gbr"], "#E09F3E", "#FFF5D6", BR.GOLD, fill_a=0.72, alpha=eu_a)
+                _flag_country(fr, st["gbr"], "gb", "#FFFFFF", BR.GOLD, wipe=E.clamp(p_uk), alpha=eu_a)
                 ux, uy = fr.ll_to_screen(*LL_UK)
                 v_uk = IG.animated_counter(225, E.prog(t, T_UK, T_UK_VAL + 0.50), suffix="발")
                 IG.pillar_3d(
-                    c, ux, uy, height_px=150.0, width_px=54.0, color="#E09F3E",
+                    c, ux, uy, height_px=155.0, width_px=54.0, color="#E09F3E",
                     progress=E.clamp(p_uk), label="영국", value_text=v_uk, rank_text="5위", alpha=eu_a,
                 )
             p_fr = E.prog(t, T_FRA, T_FRA_VAL + 0.45, E.out_back)
             if p_fr > 0.01:
-                _glow_country(fr, st["fra"], "#F07A3A", "#FFF5D6", "#F07A3A", fill_a=0.72, alpha=eu_a)
+                _flag_country(fr, st["fra"], "fr", "#FFFFFF", "#F07A3A", wipe=E.clamp(p_fr), alpha=eu_a)
                 fx, fy = fr.ll_to_screen(*LL_FRA)
                 v_fr = IG.animated_counter(370, E.prog(t, T_FRA, T_FRA_VAL + 0.50), suffix="발")
                 IG.pillar_3d(
@@ -362,11 +415,11 @@ def draw(fr, st: dict) -> None:
                     progress=E.clamp(p_fr), label="프랑스", value_text=v_fr, rank_text="4위", alpha=eu_a,
                 )
 
-        # East Asia: China (#3, 620)
+        # East Asia: #3 China (Five-Star Red Flag!)
         ch_a = act2_a * E.prog(t, T_CHN - 0.20, T_CHN + 0.25)
         if ch_a > 0.01:
             p_cn = E.prog(t, T_CHN, T_CHN_VAL + 0.50, E.out_back)
-            _glow_country(fr, st["chn"], "#E85D38", "#FFF5D6", "#FF6B4A", fill_a=0.74, alpha=ch_a)
+            _flag_country(fr, st["chn"], "cn", "#FFF5D6", "#FF6B4A", wipe=E.clamp(p_cn), alpha=ch_a)
             cx, cy = fr.ll_to_screen(*LL_CHN)
             v_cn = IG.animated_counter(620, E.prog(t, T_CHN, T_CHN_VAL + 0.50), suffix="발")
             IG.pillar_3d(
@@ -396,31 +449,29 @@ def draw(fr, st: dict) -> None:
                 alpha=sub_a, headline_size=56,
             )
 
-    # 4. ACT 3 (T_USA ~ T_SEVEN_START): #2 USA 5,042 & #1 Russia 5,420 CEILING-BREAKING 3D PILLARS -> 10,462발!
+    # 4. ACT 3 (T_USA ~ T_SEVEN_START): #2 USA (Stars & Stripes) & #1 Russia (Tricolor) CEILING-BREAKING 3D PILLARS!
     act3_a = E.envelope(t, T_USA - 0.20, T_SEVEN_START + 0.10, fade_in=0.22, fade_out=0.30)
     if act3_a > 0.01:
-        # Fade map pillars cleanly while Meme #1 PiP takes center stage
         m1_st, m1_en = MEMES[0]["at"], MEMES[0]["at"] + MEMES[0]["duration"]
         non_meme1 = act3_a * (1.0 - E.envelope(t, m1_st - 0.05, m1_en + 0.05, fade_in=0.12, fade_out=0.12))
 
-        # #2 USA (5,042)
+        # #2 USA (5,042) with US Flag masked cleanly on contiguous mainland
         p_us = E.prog(t, T_USA, T_USA_VAL + 0.55, E.out_cubic)
         if p_us > 0.01:
-            _glow_country(fr, st["usa"], "#D63830", "#FFF4D0", "#FF3B30", fill_a=0.78, alpha=act3_a)
+            _flag_country(fr, st["usa"], "us", "#FFF4D0", "#FF3B30", wipe=E.clamp(p_us * 1.4), alpha=act3_a)
             ux, uy = fr.ll_to_screen(*LL_USA)
             if non_meme1 > 0.01:
                 v_us = IG.animated_counter(5042, E.prog(t, T_USA, T_USA_VAL + 0.55), suffix="발")
-                # Massive 920px height literally pierces above the upper map horizon!
                 IG.pillar_3d(
                     c, ux, uy, height_px=880.0, width_px=96.0, depth_px=28.0, color="#D63830",
                     progress=p_us, label="미국", value_text=v_us, rank_text="2위",
                     alpha=non_meme1, value_y_min=525.0,
                 )
 
-        # #1 Russia (5,420)
+        # #1 Russia (5,420) with Russian Flag masked cleanly on mainland
         p_ru = E.prog(t, T_RUS, T_RUS_VAL + 0.55, E.out_cubic)
         if p_ru > 0.01:
-            _glow_country(fr, st["rus"], "#B81D24", "#FFF4D0", "#FF2D20", fill_a=0.82, alpha=act3_a)
+            _flag_country(fr, st["rus"], "ru", "#FFF4D0", "#FF2D20", wipe=E.clamp(p_ru * 1.4), alpha=act3_a)
             rx, ry = fr.ll_to_screen(*LL_RUS)
             if non_meme1 > 0.01:
                 v_ru = IG.animated_counter(5420, E.prog(t, T_RUS, T_RUS_VAL + 0.55), suffix="발!")
@@ -452,31 +503,45 @@ def draw(fr, st: dict) -> None:
                 alpha=c2_a, headline_size=52,
             )
 
-    # 5. ACT 4 (T_SEVEN_START ~ T_KOREA_DIVE): Light up all 7 other countries -> 10,462 vs 1,725 (6:1 Clash!)
+    # 5. ACT 4 (T_SEVEN_START ~ T_KOREA_DIVE): ALL 7 OTHER COUNTRIES IN ONE SAFE FRAME WITH REAL FLAGS!
     act4_a = E.envelope(t, T_SEVEN_START - 0.25, T_KOREA_DIVE + 0.10, fade_in=0.22, fade_out=0.28)
     if act4_a > 0.01:
         m2_st, m2_en = MEMES[1]["at"], MEMES[1]["at"] + MEMES[1]["duration"]
         non_meme2 = act4_a * (1.0 - E.envelope(t, m2_st - 0.05, m2_en + 0.05, fade_in=0.12, fade_out=0.12))
 
+        # Staggered label offsets (dx, dy) so all 7 labels read cleanly with zero overlap inside safe zone!
         seven_list = [
-            ("chn", "중국", LL_CHN, T_SEVEN_START),
-            ("gbr", "영국", LL_UK, T_SEVEN_UK),
-            ("fra", "프랑스", LL_FRA, T_SEVEN_FRA),
-            ("ind", "인도", LL_IND, T_SEVEN_IND),
-            ("pak", "파키스탄", LL_PAK, T_SEVEN_PAK),
-            ("isr", "이스라엘", LL_ISR, T_SEVEN_ISR),
-            ("prk", "북한", LL_PRK, T_SEVEN_PRK),
+            ("chn", "cn", "중국", LL_CHN, T_SEVEN_START, 0.0, -8.0),
+            ("gbr", "gb", "영국", LL_UK, T_SEVEN_UK, 0.0, -34.0),
+            ("fra", "fr", "프랑스", LL_FRA, T_SEVEN_FRA, 6.0, 36.0),
+            ("ind", "in", "인도", LL_IND, T_SEVEN_IND, 4.0, 34.0),
+            ("pak", "pk", "파키스탄", LL_PAK, T_SEVEN_PAK, -16.0, -34.0),
+            ("isr", "il", "이스라엘", LL_ISR, T_SEVEN_ISR, 0.0, 34.0),
+            ("prk", "kp", "북한", LL_PRK, T_SEVEN_PRK, -8.0, -34.0),
         ]
-        for key, lbl, ll, cue_t in seven_list:
+        for key, fcode, lbl, ll, cue_t, ldx, ldy in seven_list:
             lit = E.prog(t, cue_t - 0.10, cue_t + 0.22)
             if lit > 0.01:
-                _glow_country(fr, st[key], "#E5A93C", "#FFFFFF", BR.GOLD, fill_a=0.74, alpha=act4_a * lit)
+                _flag_country(fr, st[key], fcode, "#FFFFFF", BR.GOLD, wipe=lit, alpha=act4_a * lit, preserve_relief=0.06)
                 px, py = fr.ll_to_screen(*ll)
-                SP.radar_pulse(c, px, py, t=t + cue_t, color=BR.GOLD, max_r=48.0, rings=1, alpha=non_meme2 * lit * 0.9)
-                # Hide map labels once the centered 6:1 clash card takes focus
+                SP.radar_pulse(c, px, py, t=t + cue_t, color=BR.GOLD, max_r=42.0, rings=1, alpha=non_meme2 * lit * 0.9)
                 lbl_a = non_meme2 * lit * (1.0 - E.prog(t, T_CLASH - 0.15, T_CLASH + 0.25))
                 if lbl_a > 0.01:
-                    TY.map_label(fr, lbl, *ll, alpha=lbl_a, size=34, dy=-22, color=(255, 240, 185, 255))
+                    TY.map_label(fr, lbl, *ll, alpha=lbl_a, size=32, dx=ldx, dy=ldy, color=(255, 245, 200, 255))
+
+        # Clean top summary banner during 7-country roll-call (fades cleanly into 6:1 clash card)
+        roll_a = E.envelope(t, T_SEVEN_START, T_CLASH - 0.10, fade_in=0.18, fade_out=0.20)
+        if roll_a > 0.01:
+            n_lit = sum(1 for _, _, _, _, ct, _, _ in seven_list if t >= ct - 0.05)
+            IG.cream_card(
+                c, W * 0.5, 340,
+                headline=f"나머지 핵보유국 {n_lit}개국",
+                subline="중국·영국·프랑스·인도·파키스탄·이스라엘·북한",
+                kicker="미·러 제외 전체 합산",
+                width=770, height=156, show_checkbox=False,
+                accent=BR.GOLD, scale=E.prog(t, T_SEVEN_START, T_SEVEN_START + 0.25, E.out_back),
+                alpha=roll_a, headline_size=48,
+            )
 
         # 1:6 Ratio Bar Clash Card (10,462 vs 1,725 = 6배 차이!)
         clash_a = E.envelope(t, T_CLASH - 0.15, m2_st + 0.10, fade_in=0.18, fade_out=0.18)
@@ -510,11 +575,11 @@ def draw(fr, st: dict) -> None:
                 accent=BR.CRIMSON, scale=1.0, alpha=m2_hdr, headline_size=50,
             )
 
-    # 6. ACT 5 (T_KOREA_DIVE ~ DURATION): Dramatic Dive into Korean Peninsula (North ~60 vs South 0 + Debate CTA!)
+    # 6. ACT 5 (T_KOREA_DIVE ~ DURATION): Korean Peninsula with Real Flags (PRK vs KOR) + DMZ + Debate CTA!
     act5_a = E.envelope(t, T_KOREA_DIVE - 0.15, DURATION, fade_in=0.28, fade_out=0.35)
     if act5_a > 0.01:
-        _glow_country(fr, st["prk"], "#CC2924", "#FFE082", "#FF3B30", fill_a=0.80, alpha=act5_a)
-        _glow_country(fr, st["kor"], "#1E7B9C", "#D4F4FF", "#4AD8FF", fill_a=0.76, alpha=act5_a)
+        _flag_country(fr, st["prk"], "kp", "#FFE082", "#FF3B30", wipe=1.0, alpha=act5_a, preserve_relief=0.14)
+        _flag_country(fr, st["kor"], "kr", "#D4F4FF", "#4AD8FF", wipe=1.0, alpha=act5_a, preserve_relief=0.14)
 
         # Pulsing DMZ dividing glow line across 38th parallel
         dmz_p = E.prog(t, T_KOREA_DIVE + 0.15, T_KOREA_DIVE + 0.85, E.in_out_cubic)

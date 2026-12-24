@@ -449,14 +449,42 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
     else:
         passes.append("[7. Voiceover] PASS — Custom voiceover track active")
 
-    print("\n============== PRE-PUBLISH 7-ITEM QA GATE ==============")
+    # 8. Safe-Zone Multi-Country Camera Framing Gate (`FRAME_CHECKS`)
+    # Format: FRAME_CHECKS = [(t_sec, [(label, lon, lat), ...]), ...]
+    frame_checks = getattr(scene, "FRAME_CHECKS", None)
+    if frame_checks:
+        cam_fn = getattr(scene, "camera", None)
+        framing_errors: list[str] = []
+        total_pts = 0
+        if callable(cam_fn):
+            x_min, x_max = 62.0, W - 132.0   # Respect left label margin & 12.2% YouTube Shorts right UI
+            y_min, y_max = 140.0, H - 460.0  # Respect top safe margin & 24% bottom UI / subtitle zone
+            for check_t, pts in frame_checks:
+                v = cam_fn(float(check_t))
+                for lbl, lon, lat in pts:
+                    total_pts += 1
+                    sx, sy = v.screen_pt(float(lon), float(lat), W=W, H=H)
+                    if not (x_min <= sx <= x_max and y_min <= sy <= y_max):
+                        framing_errors.append(
+                            f"t={float(check_t):.2f}s '{lbl}' ({lon:.1f},{lat:.1f}) -> px=({sx:.0f},{sy:.0f}) "
+                            f"outside safe box x:[{x_min:.0f}..{x_max:.0f}], y:[{y_min:.0f}..{y_max:.0f}]"
+                        )
+        if framing_errors:
+            for fe in framing_errors:
+                fails.append(f"[8. Framing] OFF-SCREEN / CLIPPED: {fe}")
+        else:
+            passes.append(
+                f"[8. Framing] PASS — All {total_pts} key country/map cue(s) inside 9:16 Safe Zone (use View.fit_points)"
+            )
+
+    print("\n============== PRE-PUBLISH QA GATE ==============")
     for p_msg in passes:
         print(f"  OK   {p_msg}")
     for w_msg in warns:
         print(f"  WARN {w_msg}")
     for f_msg in fails:
         print(f"  FAIL {f_msg}")
-    print("========================================================")
+    print("=================================================")
     return len(fails) == 0, warns, fails
 
 

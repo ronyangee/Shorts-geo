@@ -71,6 +71,11 @@ Atlas Shorts는 **대시보드 없는 깨끗한 에디토리얼 다큐멘터리 
 - **소품 모션**: `polling_place`, `factory`, `mine_tower`, `steamship`, `border_barrier`, `money_stack`, `gavel_slam`, `radar_pulse`, 3D 돌출 데이터 기둥(`pillar_3d`).
 - **카메라 다이내믹스 (`engine/camera.py`)**: `cam.punch`, `cam.shake`, `cam.whip`, `cam.breathe`.
 
+### 3.3 다국가 프레이밍 안전 가드 & 국기 폴리곤 마스킹 (컷오프 방지 필수 규칙)
+- **수동 `View.at(...)` 추측 금지 (다국가 샷)**: 2개국 이상을 한 화면에 담을 때는 반드시 **`View.fit_points([ll1, ll2, ...], W=W, H=H)`** 로 자동 계산해 좌측 라벨 여백(12%)·우측 Shorts UI(17%)·하단 자막/UI(28%) 안쪽에 모든 국가가 100% 들어오게 합니다.
+- **`FRAME_CHECKS` 선언 의무화 (`make.py check` 8번 게이트)**: `scene.py`에 핵심 국가 나열 시점의 `FRAME_CHECKS = [(t, [(이름, lon, lat), ...]), ...]`를 선언합니다. `make.py check`와 GitHub CI가 한 나라라도 세이프존(`x:62~948`, `y:140~1460`) 밖으로 잘리면 **즉시 FAIL 처리**합니다.
+- **순위/국가 나열 시 국기 폴리곤 마스킹**: 국가별 순위·나열·비교 장면에서는 단색 채우기 대신 **`fr.fill_flag(sr, iso2, fit_main_ring=True)`** 로 각 나라 본토 폴리곤에 실제 국기를 선명하게 마스킹합니다(`fit_main_ring=True`가 해외 영토/원거리 섬에 의한 국기 왜곡을 자동 차단).
+
 ---
 
 ## 4. 실제 리액션 밈 & 밈 전용 효과음 규격 (`engine/memes.py` × `engine/audio.py`)

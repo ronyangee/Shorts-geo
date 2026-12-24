@@ -33,6 +33,62 @@ class View:
         cy = (y0 + y1) * 0.5 + y_shift * w * (H / W)
         return cls(cx, cy, w)
 
+    @classmethod
+    def fit_points(
+        cls,
+        lonlats: list[tuple[float, float]],
+        W: int = 1080,
+        H: int = 1920,
+        pad_left: float = 0.12,
+        pad_right: float = 0.17,
+        pad_top: float = 0.22,
+        pad_bottom: float = 0.28,
+        min_width_deg: float = 6.0,
+    ) -> "View":
+        """Fits every (lon, lat) point cleanly inside YouTube Shorts portrait safe margins.
+
+        Respects left/right margins (right >= 12.2% for Shorts Like/Comment icons + label clearance)
+        and top/bottom margins (bottom >= 24% for Shorts title + centered subtitles).
+        """
+        if not lonlats:
+            return cls.at(0.0, 20.0, 120.0)
+        xs = [float(merc(lo, la)[0]) for lo, la in lonlats]
+        ys = [float(merc(lo, la)[1]) for lo, la in lonlats]
+
+        # Handle wrap-around cleanly: test unwrapped vs shifted-by-1 and pick narrower span
+        span_raw = max(xs) - min(xs)
+        xs_shift = [x + 1.0 if x < 0.5 else x for x in xs]
+        span_shift = max(xs_shift) - min(xs_shift)
+        if span_shift < span_raw:
+            xs = xs_shift
+
+        x0, x1 = min(xs), max(xs)
+        y0, y1 = min(ys), max(ys)
+        bw = max(min_width_deg / 360.0, x1 - x0)
+        bh = max(1e-4, y1 - y0)
+
+        usable_w = max(0.20, 1.0 - pad_left - pad_right)
+        usable_h = max(0.20, 1.0 - pad_top - pad_bottom)
+        aspect = H / float(W)
+        w = max(bw / usable_w, bh / (aspect * usable_h), min_width_deg / 360.0)
+        # Shift center so [x0..x1] centers inside [pad_left .. 1-pad_right] and [y0..y1] inside [pad_top .. 1-pad_bottom]
+        target_cx_frac = 0.5 * (pad_left + (1.0 - pad_right))
+        target_cy_frac = 0.5 * (pad_top + (1.0 - pad_bottom))
+        cx = 0.5 * (x0 + x1) - (target_cx_frac - 0.5) * w
+        cy = 0.5 * (y0 + y1) - (target_cy_frac - 0.5) * w * aspect
+        # Normalize cx back into [0, 1)
+        cx = cx % 1.0
+        return cls(cx, cy, w)
+
+    def screen_pt(self, lon: float, lat: float, W: int = 1080, H: int = 1920) -> tuple[float, float]:
+        """Projects (lon, lat) to screen pixels using nearest periodic world copy."""
+        mx, my = merc(lon, lat)
+        k = int(round(self.cx - mx))
+        scale = W / self.w
+        sx = (mx + k - self.cx) * scale + W * 0.5
+        sy = (my - self.cy) * scale + H * 0.5
+        return float(sx), float(sy)
+
     def zoomed(self, factor: float) -> "View":
         return View(self.cx, self.cy, self.w / factor)
 

@@ -196,7 +196,17 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertEqual(track.shape[1], 2)
         self.assertGreater(float(np.abs(track).max()), 0.3)
 
-        # Verify Episode #3 nuclear_top5_2026 GIPHY sidecars + 7-item QA gate
+        # Verify View.fit_points keeps all 7 Eurasian nuclear states inside 9:16 Safe Zone
+        pts7 = [(-1.8, 53.2), (2.4, 46.6), (34.9, 31.4), (69.3, 30.2), (79.0, 21.8), (104.2, 35.8), (126.8, 39.8)]
+        v7 = View.fit_points(pts7, W=1080, H=1920)
+        for lo, la in pts7:
+            sx, sy = v7.screen_pt(lo, la, W=1080, H=1920)
+            self.assertGreaterEqual(sx, 62.0)
+            self.assertLessEqual(sx, 1080.0 - 132.0)
+            self.assertGreaterEqual(sy, 140.0)
+            self.assertLessEqual(sy, 1920.0 - 460.0)
+
+        # Verify Episode #3 nuclear_top5_2026 GIPHY sidecars + 8-item QA gate (incl. FRAME_CHECKS!)
         nuc_dir = os.path.join(geo.ROOT, "projects", "nuclear_top5_2026")
         self.assertTrue(os.path.exists(os.path.join(nuc_dir, "assets", "memes", "shocked_cat.meme.json")))
         self.assertTrue(os.path.exists(os.path.join(nuc_dir, "assets", "memes", "citizen_kane_applause.meme.json")))

@@ -30,12 +30,14 @@ description: Turn a Korean history, mystery, geopolitics, or statistics script i
    *(AI 생성 이미지를 밈 클립으로 대체 금지. `MEMES` 항목에 `sfx="what"|"bwek"|"applause"|"vine_boom"` 등 밈 전용 효과음을 지정합니다.)*
 4. **역동적 `projects/<name>/scene.py` 작성**:
    - **단일 스타일 기준**: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) §1~§4 공통 기본값 준수(상단 진행 바·챕터 필 기본 미사용, 연도 헤더 1.5~2.2초 일시 표시, `brand.hook_banner`, `brand.cta_question_card`, `voiceover_subtitle(..., highlights=HIGHLIGHTS)`). 프로젝트별 테마/시각화 예외는 §5 절차에 따라 `style_overrides`로 선언합니다.
+   - **다국가 프레이밍 & 국기 마스킹**: 2개국 이상 동시 노출 샷은 반드시 `View.fit_points(...)`를 사용하고 `FRAME_CHECKS`를 선언합니다. 순위·국가 나열 장면은 `fr.fill_flag(sr, iso2, fit_main_ring=True)`로 국기를 채웁니다.
    - 살아 움직이는 캐릭터(`walk`, `marching_crowd`, `wave`, `cheer`, `shock`, `angry`) + `cam.punch` / `cam.shake` / `cam.whip` / `cam.breathe`.
    - 2.5~4초마다 패턴 인터럽트 및 `MEMES` (총 비중 ≤20%, 클립 ≤3.5s) 배치.
-5. **컨택트 시트 시각 QA + 7항목 사전 검수 (필수)**:
+5. **컨택트 시트 + 핵심 비트 스틸 시각 QA + 8항목 사전 검수 (필수)**:
    ```bash
+   python3 make.py check <name>                 # 8항목 게이트 (세이프존 프레이밍 컷오프 검증 포함!)
    python3 make.py sheet <name> --every 2.0
-   python3 make.py check <name>
+   python3 make.py stills <name> <다국가_비트_초>  # 나열 시점 정밀 시각 확인
    ```
 6. **최종 렌더 & 믹싱 & 검증**:
    ```bash

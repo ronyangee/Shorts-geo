@@ -16,6 +16,7 @@
 5. **단어 앵커 & 조회수 훅 원칙**:
    - 첫 0~1.5초 3중 일치 훅(시각+음성+중앙 대형 2줄 텍스트), 무인사 오프닝, 구걸형 CTA("구독 좋아요") 금지.
    - 모든 씬 타이밍은 `Words` (`w("키워드")`)에 바인딩합니다.
-6. **시각 QA + 7항목 사전 검수 의무화**:
-   - `make.py final` 전 반드시 `make.py sheet <project>`로 시각 검수하고, `make.py check <project>`의 7항목 게이트(길이·용량·훅·CTA·밈·로열티프리 BGM·메타데이터/AI표시)를 통과합니다.
+6. **시각 QA + 8항목 사전 검수 의무화 (컷오프 원천 차단)**:
+   - 다국가 나열·비교 샷은 반드시 `View.fit_points(...)`로 자동 프레이밍하고 `scene.py`에 `FRAME_CHECKS`를 선언합니다.
+   - `make.py final` 전 반드시 `make.py sheet <project>` + 다국가 나열 시점의 `make.py stills <project> <t...>`로 시각 검수하고, `make.py check <project>`의 **8항목 게이트**(길이·용량·훅·CTA·밈·로열티프리 BGM·메타데이터/AI표시·**세이프존 프레이밍 검증**)를 통과합니다.
    - `TILE_PROVIDER = "s2"` + `ATTRIBUTION = True` 및 `out/<project>_credits.txt` 출력을 유지합니다.

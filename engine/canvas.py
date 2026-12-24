@@ -428,15 +428,47 @@ class Frame:
         c.restore()
 
     def fill_flag(self, rings: list[np.ndarray], flag_code: str, alpha: float = 0.92,
-                  wipe: float = 1.0, preserve_relief: float = 0.16) -> None:
-        """Masks a crisp national/state flag texture cleanly inside the geographic polygon."""
+                  wipe: float = 1.0, preserve_relief: float = 0.14, fit_main_ring: bool = True) -> None:
+        """Masks a crisp national/state flag texture cleanly inside the geographic polygon.
+
+        When `fit_main_ring=True` (default), computes the flag bounding box from the largest
+        on-screen landmass cluster so distant overseas territories (e.g., French Guiana, Hawaii)
+        never distort or shift the flag over the mainland polygon.
+        """
         if alpha <= 0 or wipe <= 0 or not rings:
             return
         flag_surf = load_flag(flag_code)
-        x0, y0, x1, y1 = rings_bbox(rings)
+
+        target_rings = rings
+        if fit_main_ring and len(rings) > 1:
+            W, H = self.W, self.H
+            vis = [
+                r for r in rings
+                if float(r[:, 0].max()) > -40 and float(r[:, 0].min()) < W + 40
+                and float(r[:, 1].max()) > -40 and float(r[:, 1].min()) < H + 40
+            ]
+            pool = vis or rings
+
+            def _ring_area(arr: np.ndarray) -> float:
+                x = arr[:, 0]
+                y = arr[:, 1]
+                return 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
+
+            main = max(pool, key=_ring_area)
+            mx0, my0, mx1, my1 = float(main[:, 0].min()), float(main[:, 1].min()), float(main[:, 0].max()), float(main[:, 1].max())
+            mcx, mcy = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
+            span = max(mx1 - mx0, my1 - my0, 40.0)
+            cluster = [
+                r for r in pool
+                if math.hypot(0.5 * (float(r[:, 0].min()) + float(r[:, 0].max())) - mcx,
+                              0.5 * (float(r[:, 1].min()) + float(r[:, 1].max())) - mcy) <= span * 1.15
+            ]
+            target_rings = cluster or [main]
+
+        x0, y0, x1, y1 = rings_bbox(target_rings)
         bw, bh = max(1.0, x1 - x0), max(1.0, y1 - y0)
         fw, fh = flag_surf.get_width(), flag_surf.get_height()
-        # Cover-fit flag over polygon bbox
+        # Cover-fit flag over mainland polygon bbox
         sc = max(bw / fw, bh / fh)
         ox = x0 + (bw - fw * sc) * 0.5
         oy = y0 + (bh - fh * sc) * 0.5
@@ -447,7 +479,7 @@ class Frame:
         c.clip()
         if wipe < 0.999:
             cx, cy = (x0 + x1) * 0.5, (y0 + y1) * 0.5
-            max_r = math.hypot(bw, bh) * 0.62
+            max_r = math.hypot(bw, bh) * 0.65
             c.new_path()
             c.arc(cx, cy, max(0.5, max_r * wipe), 0, 2 * math.pi)
             c.clip()
