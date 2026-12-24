@@ -1,0 +1,14 @@
+{
+  "default": "korean_20s_casual",
+  "voices": {
+    "korean_20s_casual": {
+      "id": "voice_l753vja9ikap",
+      "model": "gemini-3.8-flash-tts",
+      "display_name": "Atlas Geo Korean 20s Casual",
+      "language_code": "ko-KR",
+      "gender": "male",
+      "default_style": "energetic, casual, slightly amused young Korean storyteller talking to friends at a snappy YouTube Shorts pace without long pauses",
+      "design_prompt": "A young Korean man in his mid-20s with a naturally bright, slightly high-mid pitched voice. He sounds like a casual Korean internet community user narrating funny posts, stories, and memes to his friends. His voice is youthful, conversational, lively, and slightly playful, with a subtle nasal resonance and a distinctive vocal character. The tone is neither too deep nor too high, sitting in a light mid-to-high register. He speaks in natural everyday Korean, with authentic Seoul Korean intonation, relaxed pronunciation, and spontaneous-sounding rhythm. He occasionally sounds amused, sarcastic, or genuinely surprised, as if reacting to an absurd internet post. Avoid sounding like a professional news anchor, audiobook narrator, radio DJ, or overly polished commercial voice actor. Avoid robotic pronunciation and exaggerated cartoon-like acting. The overall impression should be a relatable Korean guy in his twenties casually reading internet community posts and reacting to them in an entertaining, slightly cheeky way."
+    }
+  }
+}

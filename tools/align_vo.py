@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
-"""Aligns a custom human Korean/English voiceover MP3/WAV into vo/words.json using faster-whisper."""
+"""Aligns a custom human or Gemini TTS voiceover MP3/WAV into vo/words.json using faster-whisper."""
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import subprocess
 import sys
+
+import numpy as np
+
+
+def _decode_16k_f32(audio_path: str) -> np.ndarray:
+    raw = subprocess.check_output(
+        [
+            "ffmpeg", "-v", "error", "-i", audio_path,
+            "-f", "f32le", "-acodec", "pcm_f32le", "-ac", "1", "-ar", "16000", "pipe:1",
+        ]
+    )
+    return np.frombuffer(raw, dtype=np.float32).copy()
 
 
 def main() -> None:
@@ -21,8 +34,9 @@ def main() -> None:
     except ImportError:
         sys.exit("faster-whisper is not installed. Run: pip install -r requirements-optional.txt")
 
+    audio_f32 = _decode_16k_f32(args.audio)
     model = WhisperModel(args.model, device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(args.audio, language=args.lang, word_timestamps=True)
+    segments, _ = model.transcribe(audio_f32, language=args.lang, word_timestamps=True)
     words = []
     for seg in segments:
         for w in seg.words or []:

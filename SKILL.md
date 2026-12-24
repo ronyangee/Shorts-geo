@@ -11,13 +11,15 @@ description: Turn a Korean history, mystery, geopolitics, or statistics script i
    - [`docs/HOOKS_RETENTION.md`](docs/HOOKS_RETENTION.md)의 6대 훅 중 선택, 무인사 오프닝, `0~2.5s HOOK` → `OPEN LOOP` → `BEAT 1` → `MICRO-HOOK + MEME` → `BEAT 2` → `PAYOFF` → `OPINION CTA / LOOP`.
    - 한국어 약 65~85단어 (공백 포함 240~340자).
    - `metadata.json`: 21~40자 모바일 제목, 3~5개 니치 해시태그, 고정 댓글 질문, `containsSyntheticMedia` 명시.
-2. **프로젝트 초기화 & TTS 타이밍 (30~60초 자동 맞춤)**:
+2. **프로젝트 초기화 & Gemini 3.8 Flash TTS 음성 생성 (30~60초 자동 맞춤)**:
+   - `script.txt`에 `[style: surprised, casual Korean friend]` 같은 비트별 디렉팅과 `<laugh>` / `<short pause>` 인라인 태그를 넣을 수 있습니다.
+   - `.env`에 `GEMINI_API_KEY`가 설정되어 있으면 `assets/voices.json`의 커스텀 디자인 보이스(`korean_20s_casual`)로 자연스러운 사람 톤 음성을 생성하고 `faster-whisper`로 단어별 밀리초 타임스탬프를 정렬합니다.
    ```bash
    python3 make.py new <name> --text script.txt
-   python3 make.py tts <name> --voice ko-KR-InJoonNeural --rate +14%
+   python3 make.py tts <name> --engine gemini
    python3 make.py words <name>
    ```
-   *(상업 발행 시 실제 녹음 `projects/<name>/vo/voice.mp3` 배치 후 `python3 make.py align <name>` 실행)*
+   *(새 페르소나 제작: `python3 make.py voice design <alias> --prompt "..." --preview preview.wav` / 직접 녹음 시 `vo/voice.mp3` 배치 후 `python3 make.py align <name>`)*
 3. **지명 조회 & 밈 후보 준비 (`agent-memes` 연동)**:
    ```bash
    python3 make.py find "서호주"

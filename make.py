@@ -125,22 +125,78 @@ def cmd_new(a) -> None:
 
 
 def cmd_tts(a) -> None:
+    from engine.gemini_tts import generate_gemini_korean_tts, load_api_key
     from engine.timing import generate_korean_tts
 
     d = project_dir(a.project)
     script_path = os.path.join(d, "script.txt")
     if not os.path.exists(script_path):
         sys.exit(f"Missing {script_path}")
-    text = open(script_path, encoding="utf-8").read().strip()
-    mp3, words, dur = generate_korean_tts(
-        text,
-        os.path.join(d, "vo"),
-        voice=a.voice,
-        rate=a.rate,
-        max_duration=a.max_sec,
-        min_duration=a.min_sec,
-    )
-    print(f"[tts] {len(words)} words, {dur:.2f}s -> {mp3} (+ vo/words.json)")
+    with open(script_path, encoding="utf-8") as f:
+        text = f.read().strip()
+
+    engine_choice = a.engine
+    if engine_choice == "auto":
+        engine_choice = "gemini" if load_api_key() else "edge"
+
+    vo_dir = os.path.join(d, "vo")
+    if engine_choice == "gemini":
+        wav, words, dur, meta = generate_gemini_korean_tts(
+            text,
+            vo_dir,
+            voice=a.voice or None,
+            style=a.style or None,
+            model=a.model or None,
+            max_duration=a.max_sec,
+            min_duration=a.min_sec,
+            whisper_model=a.whisper_model,
+        )
+        print(
+            f"[tts:gemini] {len(words)} words, {dur:.2f}s, voice={meta['voice_id']} ({meta['model']}) "
+            f"-> {wav} (+ vo/words.json)"
+        )
+    else:
+        edge_voice = a.voice or "ko-KR-InJoonNeural"
+        mp3, words, dur = generate_korean_tts(
+            text,
+            vo_dir,
+            voice=edge_voice,
+            rate=a.rate,
+            max_duration=a.max_sec,
+            min_duration=a.min_sec,
+        )
+        print(f"[tts:edge] {len(words)} words, {dur:.2f}s -> {mp3} (+ vo/words.json)")
+
+
+def cmd_voice(a) -> None:
+    from engine.gemini_tts import design_voice, list_remote_voices, load_voice_registry
+
+    if a.voice_cmd == "design":
+        prompt_text = a.prompt
+        if a.prompt_file:
+            with open(a.prompt_file, encoding="utf-8") as f:
+                prompt_text = f.read().strip()
+        if not prompt_text:
+            sys.exit("Pass --prompt '...' or --prompt-file path.txt")
+        res = design_voice(
+            alias=a.alias,
+            design_prompt=prompt_text,
+            display_name=a.display_name or a.alias,
+            gender=a.gender,
+            language_code=a.lang,
+            model=a.model,
+            default_style=a.default_style,
+            preview_out=a.preview,
+            set_default=not a.no_default,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif a.voice_cmd == "list":
+        reg = load_voice_registry()
+        print("Local voice presets (assets/voices.json):")
+        print(json.dumps(reg, ensure_ascii=False, indent=2))
+        if a.remote:
+            print("\nRemote stored Gemini voices:")
+            print(json.dumps(list_remote_voices(language_code=a.lang), ensure_ascii=False, indent=2))
 
 
 def cmd_align(a) -> None:
@@ -257,10 +313,12 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
             passes.append(f"[1. MP4 File] PASS — {actual_dur:.2f}s, {size_mb:.2f} MB (<= {MAX_SIZE_MB:.0f} MB)")
 
     # 2. Triple-Aligned Hook & Zero-Greeting Lint
+    from engine.gemini_tts import strip_script_directives
+
     script_path = os.path.join(d, "script.txt")
     if os.path.exists(script_path):
         with open(script_path, encoding="utf-8") as sf:
-            script_txt = sf.read().strip()
+            script_txt = strip_script_directives(sf.read())
     else:
         script_txt = ""
     first_chunk = script_txt[:45]
@@ -347,8 +405,13 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
 
     # 7. Voiceover Commercial Readiness
     vo_files = [os.path.basename(f) for f, _ in getattr(scene, "VO", [])]
+    vmeta_path = os.path.join(d, "vo", "voice_meta.json")
     if any("placeholder" in f for f in vo_files):
-        warns.append("[7. Voiceover] Using placeholder edge-tts (`vo/placeholder.mp3`). Swap for human/licensed voice before commercial upload.")
+        warns.append("[7. Voiceover] Using placeholder edge-tts (`vo/placeholder.mp3`). Run `make.py tts <proj> --engine gemini` or record `vo/voice.mp3`.")
+    elif os.path.exists(vmeta_path):
+        with open(vmeta_path, encoding="utf-8") as vf:
+            vm = json.load(vf)
+        passes.append(f"[7. Voiceover] PASS — Gemini TTS custom voice ({vm.get('voice_alias') or vm.get('voice_id')}, {vm.get('model')})")
     else:
         passes.append("[7. Voiceover] PASS — Custom voiceover track active")
 
@@ -457,11 +520,35 @@ def main() -> None:
 
     p_tts = sub.add_parser("tts")
     p_tts.add_argument("project")
-    p_tts.add_argument("--voice", default="ko-KR-InJoonNeural")
+    p_tts.add_argument("--engine", choices=["auto", "gemini", "edge"], default="auto")
+    p_tts.add_argument("--voice", default="")
+    p_tts.add_argument("--style", default="")
+    p_tts.add_argument("--model", default="")
     p_tts.add_argument("--rate", default="+14%")
     p_tts.add_argument("--max-sec", type=float, default=54.0)
     p_tts.add_argument("--min-sec", type=float, default=28.5)
+    p_tts.add_argument("--whisper-model", default="small")
     p_tts.set_defaults(fn=cmd_tts)
+
+    p_vc = sub.add_parser("voice", help="Design & manage persistent Gemini 3.8 Flash TTS custom voices")
+    vc_sub = p_vc.add_subparsers(dest="voice_cmd", required=True)
+    p_vd = vc_sub.add_parser("design")
+    p_vd.add_argument("alias")
+    p_vd.add_argument("--prompt", default="")
+    p_vd.add_argument("--prompt-file", default="")
+    p_vd.add_argument("--display-name", default="")
+    p_vd.add_argument("--gender", default="male", choices=["male", "female"])
+    p_vd.add_argument("--lang", default="ko-KR")
+    p_vd.add_argument("--model", default="gemini-3.8-flash-tts")
+    p_vd.add_argument("--default-style", default="energetic, casual, conversational Korean Shorts pace")
+    p_vd.add_argument("--preview", default="")
+    p_vd.add_argument("--no-default", action="store_true")
+    p_vd.set_defaults(fn=cmd_voice)
+
+    p_vl = vc_sub.add_parser("list")
+    p_vl.add_argument("--remote", action="store_true")
+    p_vl.add_argument("--lang", default=None)
+    p_vl.set_defaults(fn=cmd_voice)
 
     p_al = sub.add_parser("align")
     p_al.add_argument("project")

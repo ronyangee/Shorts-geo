@@ -98,12 +98,22 @@ def credits_report(scene_path: str) -> str:
         for mc in meme_credits:
             lines.append(f"- {mc}")
 
+    vmeta_path = os.path.join(pdir, "vo", "voice_meta.json")
     vo = [f for f, _ in getattr(scene, "VO", [])]
-    if any("placeholder" in os.path.basename(f) for f in vo):
+    if os.path.exists(vmeta_path) and not any("placeholder" in os.path.basename(f) for f in vo):
+        import json as _json
+
+        with open(vmeta_path, encoding="utf-8") as vf:
+            vm = _json.load(vf)
+        lines.append(
+            f"- Voiceover: Gemini 3.8 Flash TTS Custom Designed Voice "
+            f"({vm.get('voice_alias') or vm.get('voice_id')}, model={vm.get('model')})"
+        )
+    elif any("placeholder" in os.path.basename(f) for f in vo):
         lines.append("")
         lines.append(
             "! Note: Voiceover uses placeholder edge-tts. For commercial publishing, "
-            "record vo/voice.mp3 and run `python3 make.py align <project>`."
+            "run `python3 make.py tts <project> --engine gemini` or record vo/voice.mp3 and run `python3 make.py align <project>`."
         )
     return "\n".join(lines) + "\n"
 

@@ -102,6 +102,35 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         ok, _warns, fails = cli.run_prepublish_check(wa_dir)
         self.assertTrue(ok, f"Reference project failed QA gate: {fails}")
 
+    def test_gemini_tts_parsing_registry_and_alignment(self):
+        from engine import gemini_tts
+
+        vid, model, style = gemini_tts.resolve_voice("korean_20s_casual")
+        self.assertTrue(vid.startswith("voice_"))
+        self.assertIn("gemini", model)
+        self.assertTrue(len(style) > 5)
+
+        styled = "[style: surprised]\n아니, 호주 땅이?\n[style: cheeky]\n<laugh> 진짜 불공정하죠."
+        turns = gemini_tts.parse_styled_script(styled, "default")
+        self.assertEqual(len(turns), 2)
+        self.assertEqual(turns[0][1], "surprised")
+        self.assertEqual(turns[1][1], "cheeky")
+        clean = gemini_tts.strip_script_directives(styled)
+        self.assertNotIn("[style:", clean)
+        self.assertNotIn("<laugh>", clean)
+        self.assertIn("호주", clean)
+
+        # Sequence alignment maps noisy Whisper output back onto exact Korean tokens
+        whisper_raw = [
+            {"word": "호주", "start": 0.2, "end": 0.6},
+            {"word": "3.600", "start": 0.7, "end": 1.4},
+            {"word": "서우주", "start": 1.5, "end": 2.1},
+        ]
+        aligned = gemini_tts._align_whisper_to_script_tokens(whisper_raw, "호주 3.6배 서호주!", 2.5)
+        self.assertEqual([w["word"] for w in aligned], ["호주", "3.6배", "서호주!"])
+        self.assertLess(aligned[0]["start"], aligned[1]["start"])
+        self.assertLess(aligned[1]["start"], aligned[2]["start"])
+
     def test_v2_sfx_sprites_brand_and_comic_meme_render(self):
         track = audio.build_sfx_track(
             [
