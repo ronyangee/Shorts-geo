@@ -299,6 +299,14 @@ def cmd_meme(a) -> None:
         else:
             for line in items:
                 print(f"- {line}")
+    elif act == "sfx-list":
+        from engine.audio import MEME_SFX_CATALOG, MEME_SFX_DIR
+
+        print("Built-in Meme SFX (use `sfx='<name>'` or `sfx=['what', 'vine_boom']` in scene.MEMES):")
+        for k, desc in MEME_SFX_CATALOG.items():
+            wav_p = os.path.join(MEME_SFX_DIR, f"{k}.wav")
+            tag = "[WAV]" if os.path.exists(wav_p) else "[SYNTH]"
+            print(f"  {k:<16} {tag:<7} {desc}")
 
 
 
@@ -627,6 +635,9 @@ def main() -> None:
     p_mc = mm_sub.add_parser("credits")
     p_mc.add_argument("project")
     p_mc.set_defaults(fn=cmd_meme)
+
+    p_msfx = mm_sub.add_parser("sfx-list", help="List built-in vocal & procedural meme SFX")
+    p_msfx.set_defaults(fn=cmd_meme)
 
     p_chk = sub.add_parser("check", help="Run 7-item YouTube Shorts policy, hook & retention QA gate")
     p_chk.add_argument("project")

@@ -175,6 +175,36 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         ok, _warns, fails = cli.run_prepublish_check(kor_dir)
         self.assertTrue(ok, f"Korea cartogram project failed QA gate: {fails}")
 
+    def test_meme_sfx_and_nuclear_top5_project(self):
+        # Verify vocal WAV stings + procedural meme SFX all render non-silent stereo audio
+        meme_events = audio.collect_meme_sfx_events([
+            dict(at=1.0, sfx=[("what", 0.0), ("vine_boom", 0.14)], sfx_gain=0.9),
+            dict(at=2.5, sfx=[("bwek", 0.0), ("applause", 0.24)], sfx_gain=0.9),
+            dict(at=4.2, sfx="airhorn"),
+        ])
+        self.assertEqual(len(meme_events), 5)
+        extra = [
+            (0.0, "nuclear_alarm", {}),
+            (0.8, "dramatic_chord", {}),
+            (1.8, "boing", {}),
+            (2.2, "heol", {}),
+            (3.0, "mworago", {}),
+            (3.6, "sad_trombone", {}),
+            (4.5, "clap", {}),
+        ]
+        track = audio.build_sfx_track(meme_events + extra, duration=6.0)
+        self.assertEqual(track.shape[1], 2)
+        self.assertGreater(float(np.abs(track).max()), 0.3)
+
+        # Verify Episode #3 nuclear_top5_2026 GIPHY sidecars + 7-item QA gate
+        nuc_dir = os.path.join(geo.ROOT, "projects", "nuclear_top5_2026")
+        self.assertTrue(os.path.exists(os.path.join(nuc_dir, "assets", "memes", "shocked_cat.meme.json")))
+        self.assertTrue(os.path.exists(os.path.join(nuc_dir, "assets", "memes", "citizen_kane_applause.meme.json")))
+        creds = memes.collect_meme_credits(nuc_dir)
+        self.assertTrue(any("Powered By GIPHY" in c for c in creds))
+        ok, _warns, fails = cli.run_prepublish_check(nuc_dir)
+        self.assertTrue(ok, f"Nuclear TOP 5 project failed QA gate: {fails}")
+
     def test_v2_sfx_sprites_brand_and_comic_meme_render(self):
         track = audio.build_sfx_track(
             [
@@ -216,13 +246,15 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         sprites.radar_pulse(ctx, 500, 800, t=1.5)
         sprites.hook_question(ctx, 540, 860, symbol="?!", t=1.5)
 
-        # Infographics + Brand UI/UX + Comic meme cutaway
+        # Infographics + Brand UI/UX + 3D pillars + Comic meme cutaway
         pct = infographics.animated_counter(66.2, 0.8, prefix="찬성 ", suffix="%", decimals=1)
         self.assertIn("%", pct)
         infographics.cream_card(ctx, 540, 620, pct, "438,000명 참여", kicker="1933 주민투표")
         infographics.ballot_ratio_diagram(ctx, 540, 760, progress=0.9)
         infographics.people_pictogram_grid(ctx, 540, 910, progress=0.9)
         infographics.editorial_stamp(ctx, 540, 620, "전면 기각", progress=1.0)
+        infographics.pillar_3d(ctx, 420, 900, height_px=220.0, label="미국", value_text="5,042발", rank_text="2위")
+        infographics.ratio_clash_bars(ctx, 540, 760, "미·러", "10,462", 1.0, "7개국", "1,725", 0.165)
         brand.progress_bar(ctx, 0.45, beat_marks=[0.2, 0.5, 0.8])
         brand.chapter_pill(ctx, "01 · 테스트 챕터")
         brand.hook_banner(ctx, "호주 1/3이 독립했다?!", "종이 한 장에 무산", kicker="역사 충격 실화", t=1.5)

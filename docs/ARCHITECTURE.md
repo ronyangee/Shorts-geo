@@ -36,9 +36,9 @@ scene.py (단어 앵커 + MEMES + SFX + HIGHLIGHTS + HOOK_LINES)
 6. **Articulated 2D Sprites & Crowds** (`engine/sprites.py`): 보행·행진·만세·충격·분노 캐릭터, 움직이는 공장/금광/증기선/투표소/차단기/의사봉/레이더 링.
 7. **Map Place Labels** (`engine/typography.py`): Gmarket Sans Bold 지명 라벨 & 맥동하는 도시 비콘.
 8. **Infographics & Stamps** (`engine/infographics.py`): Gmarket Sans Bold 크림 카드, 카운트업 숫자, 투표용지/사람 픽토그램, 충격파 도장 스탬프.
-9. **Brand Chrome & Hook/CTA** (`engine/brand.py`): 상단 진행 바(`progress_bar`), 챕터 필(`chapter_pill`), 연도 헤더, 0~2.5초 중앙 훅 배너(`hook_banner`), 엔딩 논쟁 CTA 카드(`cta_question_card`).
+9. **Brand Hook, CTA & Transient Year** (`engine/brand.py`, `engine/typography.py`): 0~2.5초 중앙 훅 배너(`hook_banner`), 일시적 연도 팝업(`year_header`, 1.5~2.2초), 엔딩 논쟁 CTA 카드(`cta_question_card`). *(공통 기본값 기준 상단 진행 바·챕터 필 미사용 — [`STYLE_GUIDE.md`](STYLE_GUIDE.md) 참조)*
 10. **Analog Transitions** (`engine/transitions.py`): VHS 수평 스캔라인 + `>>` / `<<` 전환.
-11. **Meme Cutaways / PiP** (`engine/memes.py`): `agent-memes` 영상 클립 또는 내장 코믹 리액션(`comic:*`) 합성.
+11. **Real Reaction Memes & Meme SFX** (`engine/memes.py`, `engine/audio.py`): GIPHY API / Vlipsy(`agent-memes`) / 로컬 클립 PiP·Cut 합성 + 밈 전용 효과음(`what`, `bwek`, `applause`, `vine_boom` 등) 자동 믹싱.
 12. **Kinetic Subtitles & CC BY Attribution**: 중앙 정렬 70~72px Gmarket Sans Bold 키워드 강조 자막 + 좌상단 CC BY 4.0 위성 출처.
 
 ---

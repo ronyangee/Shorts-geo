@@ -183,6 +183,207 @@ def shimmer(gain: float = 0.22, dur: float = 0.8):
     return _norm(np.stack([s, s * 0.92], axis=1)) * gain
 
 
+MEME_SFX_DIR = os.path.join(ROOT, "assets", "sfx", "memes")
+
+
+def _load_wav_sfx(name: str, gain: float = 0.85) -> np.ndarray | None:
+    """Loads a pre-generated meme vocal/foley WAV from `assets/sfx/memes/<name>.wav` (or direct path)."""
+    path = name if os.path.isabs(name) and os.path.exists(name) else os.path.join(MEME_SFX_DIR, f"{name}.wav")
+    if not os.path.exists(path):
+        return None
+    try:
+        with wave.open(path, "rb") as w:
+            ch = w.getnchannels()
+            sw = w.getsampwidth()
+            fr = w.getframerate()
+            raw = w.readframes(w.getnframes())
+        if sw == 2 and fr == SR:
+            data = np.frombuffer(raw, dtype="<i2").astype(np.float64) / 32768.0
+            if ch == 1:
+                st = np.stack([data, data], axis=1)
+            else:
+                st = data.reshape(-1, ch)[:, :2]
+            return _norm(st) * gain
+    except Exception:
+        pass
+    # Fallback resample via ffmpeg to 48kHz stereo f32le
+    try:
+        raw = subprocess.check_output(
+            ["ffmpeg", "-v", "error", "-i", path, "-ar", str(SR), "-ac", "2", "-f", "f32le", "pipe:1"]
+        )
+        st = np.frombuffer(raw, dtype="<f4").astype(np.float64).reshape(-1, 2)
+        return _norm(st) * gain
+    except Exception:
+        return None
+
+
+def vine_boom(gain: float = 0.84, dur: float = 0.95):
+    """Iconic heavy distorted sub-bass Vine Boom meme impact."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    f = 26.0 + 58.0 * np.exp(-t * 14.0)
+    sub = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    body = np.tanh(sub * 2.6) * np.exp(-t * 3.1)
+    punch = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 420.0), q=0.8) * np.exp(-t * 55.0) * 0.55
+    m = body + punch
+    return _norm(np.stack([m, m], axis=1)) * gain
+
+
+def clap(gain: float = 0.65, dur: float = 0.22):
+    """Crisp single hand-clap transient."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    env = (
+        np.exp(-t * 85.0)
+        + 0.75 * np.exp(-np.maximum(0.0, t - 0.011) * 90.0) * (t >= 0.011)
+        + 0.60 * np.exp(-np.maximum(0.0, t - 0.022) * 38.0) * (t >= 0.022)
+    )
+    L = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 1450.0), q=1.1) * env
+    R = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 1580.0), q=1.1) * env
+    return _norm(np.stack([L, R], axis=1)) * gain
+
+
+def applause(gain: float = 0.74, dur: float = 1.45):
+    """Layered multi-person studio applause burst for sarcastic or triumphant meme moments."""
+    n = max(1, int(dur * SR))
+    out = np.zeros((n, 2), dtype=np.float64)
+    rng = np.random.default_rng(77)
+    n_claps = max(24, int(dur * 34))
+    for _ in range(n_claps):
+        pos = int(rng.uniform(0.0, max(0.05, dur - 0.18)) * SR)
+        cd = rng.uniform(0.07, 0.14)
+        cn = min(n - pos, int(cd * SR))
+        if cn <= 8:
+            continue
+        t = np.arange(cn) / SR
+        fc = rng.uniform(950.0, 2400.0)
+        env = np.exp(-t * rng.uniform(42.0, 85.0))
+        sig = _svf_bandpass(rng.standard_normal(cn), np.full(cn, fc), q=rng.uniform(0.9, 1.8)) * env
+        pan = rng.uniform(0.2, 0.8)
+        amp = rng.uniform(0.35, 1.0)
+        out[pos : pos + cn, 0] += sig * (1.0 - pan) * amp
+        out[pos : pos + cn, 1] += sig * pan * amp
+    t_all = np.linspace(0, 1, n)
+    master_env = np.clip(t_all / 0.08, 0.0, 1.0) * np.clip((1.0 - t_all) / 0.25, 0.0, 1.0)
+    return _norm(out * master_env[:, None]) * gain
+
+
+def airhorn(gain: float = 0.68, dur: float = 0.92):
+    """Classic MLG triple-detuned sawtooth airhorn meme sting (BA-BA-BAAAA!)."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    # Three staccato blasts
+    env = (
+        ((t < 0.13) * np.exp(-t * 4.0))
+        + ((t >= 0.16) & (t < 0.29)) * np.exp(-np.maximum(0.0, t - 0.16) * 4.0)
+        + (t >= 0.32) * np.exp(-np.maximum(0.0, t - 0.32) * 2.2)
+    )
+    raw = np.zeros(n, dtype=np.float64)
+    for f0 in (415.0, 419.5, 832.0, 1248.0):
+        ph = (f0 * t) % 1.0
+        raw += (2.0 * ph - 1.0) * (0.45 if f0 < 500 else 0.22)
+    brass = _svf_bandpass(np.tanh(raw * 1.8), np.full(n, 1180.0), q=1.1) + raw * 0.25
+    m = brass * env
+    return _norm(np.stack([m, m * 0.95], axis=1)) * gain
+
+
+def boing(gain: float = 0.64, dur: float = 0.52):
+    """Comedic cartoon spring boing wobble."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    f = 220.0 + 260.0 * (1.0 - np.exp(-t * 9.0)) + 75.0 * np.sin(2 * np.pi * 16.0 * t) * np.exp(-t * 3.5)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = (np.sin(ph) + 0.35 * np.sin(2 * ph)) * np.exp(-t * 4.5)
+    return _norm(np.stack([s, s], axis=1)) * gain
+
+
+def sad_trombone(gain: float = 0.60, dur: float = 1.50):
+    """Comedic descending wah-wah-wah-waaaah brass slide."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    notes = [(0.00, 0.28, 311.1, 304.0), (0.31, 0.59, 293.7, 286.0), (0.62, 0.90, 277.2, 270.0), (0.93, 1.48, 261.6, 232.0)]
+    out = np.zeros(n, dtype=np.float64)
+    for t0, t1, f0, f1 in notes:
+        mask = (t >= t0) & (t < t1)
+        if not np.any(mask):
+            continue
+        lt = (t[mask] - t0) / max(0.01, t1 - t0)
+        freq = f0 + (f1 - f0) * (lt ** 1.4) + (4.5 * np.sin(2 * np.pi * 6.5 * lt) if t1 > 1.2 else 0.0)
+        ph = 2 * np.pi * np.cumsum(freq) / SR
+        brass = np.sin(ph) + 0.55 * np.sin(2 * ph) + 0.30 * np.sin(3 * ph)
+        env = np.sin(np.pi * np.clip(lt, 0.0, 1.0)) ** 0.55
+        out[mask] += np.tanh(brass * 1.3) * env
+    return _norm(np.stack([out, out * 0.95], axis=1)) * gain
+
+
+def dramatic_chord(gain: float = 0.72, dur: float = 1.15):
+    """Dramatic 'DUN-DUN-DUUUN' shock stab for wild statistical twists."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    freqs = (110.0, 164.8, 220.0, 233.1, 329.6)  # Tense A + Bb minor-second crunch
+    sig = sum(np.tanh(np.sin(2 * np.pi * f * t) * 1.9) * (0.45 if f < 200 else 0.25) for f in freqs)
+    env = (1.0 - np.exp(-t * 95.0)) * np.exp(-t * 2.3)
+    m = sig * env
+    return _norm(np.stack([m, m * 0.96], axis=1)) * gain
+
+
+def nuclear_alarm(gain: float = 0.58, dur: float = 1.35):
+    """Urgent military / nuclear bunker Klaxon siren pulse."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    cycle = (t * 2.1) % 1.0
+    freq = 360.0 + 290.0 * np.sin(np.pi * cycle) ** 1.4
+    ph = 2 * np.pi * np.cumsum(freq) / SR
+    saw = np.tanh((np.sin(ph) + 0.50 * np.sin(2 * ph) + 0.35 * np.sin(3 * ph)) * 1.8)
+    env = np.clip(t / 0.08, 0.0, 1.0) * np.clip((dur - t) / 0.18, 0.0, 1.0)
+    m = _svf_bandpass(saw, np.full(n, 920.0), q=1.0) * env + saw * 0.22 * env
+    return _norm(np.stack([m, m * 0.94], axis=1)) * gain
+
+
+def _vocal_meme_sting(name: str, fallback_fn, gain: float = 0.88):
+    loaded = _load_wav_sfx(name, gain=gain)
+    if loaded is not None:
+        return loaded
+    return fallback_fn(gain=gain * 0.8)
+
+
+def what_meme(gain: float = 0.90):
+    """Korean shocked meme vocal exclamation ('왓?!') backed by assets/sfx/memes/what.wav."""
+    return _vocal_meme_sting("what", record_scratch, gain=gain)
+
+
+def bwek_meme(gain: float = 0.90):
+    """Comedic absurd double-take Korean vocal exclamation ('붹?!') backed by assets/sfx/memes/bwek.wav."""
+    return _vocal_meme_sting("bwek", boing, gain=gain)
+
+
+def heol_meme(gain: float = 0.90):
+    """Korean disbelief meme exclamation ('헐?!') backed by assets/sfx/memes/heol.wav."""
+    return _vocal_meme_sting("heol", boing, gain=gain)
+
+
+def mworago_meme(gain: float = 0.90):
+    """Korean incredulous shout ('뭐라고?!') backed by assets/sfx/memes/mworago.wav."""
+    return _vocal_meme_sting("mworago", record_scratch, gain=gain)
+
+
+MEME_SFX_CATALOG: dict[str, str] = {
+    "what": "보컬 밈 효과음 — '왓?!' (충격·반전 등장)",
+    "bwek": "보컬 밈 효과음 — '붹?!' (황당·어이없음 리액션)",
+    "heol": "보컬 밈 효과음 — '헐?!' (깜짝 놀람·불신)",
+    "mworago": "보컬 밈 효과음 — '뭐라고?!' (숫자 격차 충격)",
+    "applause": "박수 소리 — 다중 박수 갈채/비꼬는 박수",
+    "clap": "단발 짝! 박수 소리",
+    "vine_boom": "Vine Boom — 묵직한 저음 밈 충격음",
+    "airhorn": "MLG 에어혼 — 과장된 환호/충격",
+    "boing": "만화 스프링 뵤잉~ 소리",
+    "sad_trombone": "와-와-와-와아~ 망함/실망 브라스",
+    "dramatic_chord": "두둥! 긴장/충격 화음",
+    "record_scratch": "레코드 스크래치 — 컷어웨이 브레이크",
+    "nuclear_alarm": "핵/군사 비상 경보 사이렌",
+}
+
+
 SFX_GEN = dict(
     whoosh=whoosh,
     swish=swish,
@@ -197,7 +398,49 @@ SFX_GEN = dict(
     ding=ding,
     vhs_ff=vhs_ff,
     shimmer=shimmer,
+    # Viral Meme & Geopolitical SFX
+    vine_boom=vine_boom,
+    applause=applause,
+    clap=clap,
+    airhorn=airhorn,
+    boing=boing,
+    sad_trombone=sad_trombone,
+    dramatic_chord=dramatic_chord,
+    nuclear_alarm=nuclear_alarm,
+    what=what_meme,
+    bwek=bwek_meme,
+    heol=heol_meme,
+    mworago=mworago_meme,
 )
+
+
+def collect_meme_sfx_events(memes: list[dict]) -> list[tuple]:
+    """Converts per-meme `sfx` declarations in `scene.MEMES` into `(time, kind, kwargs)` SFX events.
+
+    Supports:
+      - `sfx="what"` (single SFX name)
+      - `sfx=["what", "vine_boom"]` (layered combo staggered by +0.08s)
+      - `sfx=[("bwek", 0.0), ("applause", 0.35)]` (explicit offsets relative to `m["at"]`)
+    """
+    events: list[tuple] = []
+    for m in memes or []:
+        spec = m.get("sfx")
+        if not spec:
+            continue
+        base_t = float(m.get("at", 0.0)) + float(m.get("sfx_offset", 0.02))
+        gain = float(m.get("sfx_gain", 0.88))
+        if isinstance(spec, str):
+            events.append((base_t, spec, {"gain": gain}))
+        elif isinstance(spec, (list, tuple)):
+            for idx, item in enumerate(spec):
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    kind = str(item[0])
+                    dt = float(item[1])
+                    kw = dict(item[2]) if len(item) > 2 and isinstance(item[2], dict) else {"gain": gain}
+                    events.append((base_t + dt, kind, kw))
+                else:
+                    events.append((base_t + idx * 0.08, str(item), {"gain": gain}))
+    return events
 
 
 def build_sfx_track(events: list[tuple], duration: float) -> np.ndarray:
@@ -252,11 +495,12 @@ def resolve_music_track(music_spec) -> tuple[str | None, float]:
     return None, gain_db
 
 
-def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float = -6.5, with_vo: bool = True) -> str:
-    """Muxes video + voiceover + tactile SFX + meme clip audio + royalty-free BGM mastered to -14 LUFS."""
+def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float = -6.0, with_vo: bool = True) -> str:
+    """Muxes video + voiceover + tactile SFX + meme SFX + meme clip audio + royalty-free BGM mastered to -14 LUFS."""
     dur = float(scene.DURATION)
     sfx_wav = os.path.join(pdir, "sfx.wav")
-    write_wav(sfx_wav, build_sfx_track(getattr(scene, "SFX", []), dur) * 0.9)
+    all_sfx = list(getattr(scene, "SFX", [])) + collect_meme_sfx_events(getattr(scene, "MEMES", []))
+    write_wav(sfx_wav, build_sfx_track(all_sfx, dur) * 0.92)
 
     inputs = ["-i", video_path, "-i", sfx_wav]
     filt = [f"[1:a]volume={sfx_db}dB[s]"]

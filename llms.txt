@@ -3,9 +3,9 @@
 > Python + PyCairo + Pillow + NumPy + FFmpeg engine for high-retention Korean editorial documentary map Shorts (9:16, 1080x1920, 30fps, 30–60s, <=60MB).
 
 ## Core Capabilities
-- **Brand Identity & Centered Bold Typography**: Bundled Gmarket Sans Bold (`assets/fonts/`), centered 70–72px keyword-highlighted subtitles, top progress bar, chapter pill, 3-way aligned opening hook banner, debate CTA card.
-- **Dynamic Animation**: Articulated walking/marching/waving/cheering/shocked/angry 2D cartoon characters, animated props, gavel slams, camera whip-pans, punch zooms, impact shakes, living camera drift.
-- **Meme Cutaways (`exdzy/agent-memes`)**: CLI bridge (`make.py meme`), Vlipsy / local video PiP & 9:16 vertical cut compositing, zero-copyright built-in `comic:*` cutaways, automatic `.meme.json` credit harvesting, <=20% Reused Content guard.
+- **Brand Identity & Centered Bold Typography (SSOT: `docs/STYLE_GUIDE.md`)**: Bundled Gmarket Sans Bold (`assets/fonts/`), centered 70–72px keyword-highlighted subtitles, clean top canvas (no default top progress bar or chapter pill; transient 1.5–2.2s year headers), 3-way aligned opening hook banner, debate CTA card; per-project visual themes declared via `style_overrides`.
+- **Dynamic Animation**: Articulated walking/marching/waving/cheering/shocked/angry 2D cartoon characters, continuous area cartograms, 3D rising map pillars, animated props, camera whip-pans, punch zooms, impact shakes, living camera drift.
+- **Real Reaction Memes & Meme SFX (`engine/memes.py`, `engine/audio.py`)**: GIPHY API + Vlipsy (`agent-memes`) + local clip PiP/cut compositing, visual preview sheets, automatic `.meme.json` credit harvesting (`Powered By GIPHY`), dedicated Meme SFX (`what`, `bwek`, `applause`, `vine_boom`, `airhorn`, `nuclear_alarm`), <=20% Reused Content guard.
 - **Retention & Policy Gate (`make.py check`)**: Automated 7-item QA check enforcing <=60s cap, <=60MB size, zero-greeting 3-way hook, no begging CTA, royalty-free YouTube Audio Library BGM, 21–40 char title, 3–5 hashtags, and `containsSyntheticMedia` flag.
 
 ## Docs

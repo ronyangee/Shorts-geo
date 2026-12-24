@@ -1,0 +1,25 @@
+{
+  "title": "핵탄두 1·2위가 나머지 7개국 합계의 6배인 이유 (2026 TOP 5)",
+  "full_title": "핵탄두 1·2위가 나머지 7개국 전부 합친 것보다 6배 많은 이유 (2026 서열 TOP 5)",
+  "hook_type": "비교 / 순위형 + 충격 팩트",
+  "hook_lines": [
+    "전 세계 핵무기 86%",
+    "단 두 나라가 쥐고 있다"
+  ],
+  "hashtags": [
+    "#핵무기",
+    "#핵탄두",
+    "#군사력순위",
+    "#미국러시아",
+    "#북한"
+  ],
+  "pinned_comment": "북한 추정 약 60발 vs 한국 0발 — 여러분은 한국도 자체 핵무장이 필요하다고 보시나요? 찬성/반대 이유를 댓글로 남겨주세요!",
+  "containsSyntheticMedia": false,
+  "ai_disclosure_note": "2D/3D stylized editorial map infographic with real GIPHY reaction clips (no realistic AI footage or AI music).",
+  "style_overrides": {
+    "palette": "dark_geopolitical_radar (charcoal-navy satellite, tactical crimson/amber radiation rings)",
+    "data_viz": "extruded 3D vertical warhead pillars + 1:6 ratio bar clash + Korean Peninsula DMZ comparison",
+    "top_footnote": "※ 2026.1 SIPRI/FAS 추정치 (subtle micro-credit in top safe margin)",
+    "core_defaults_preserved": "clean top canvas (no progress bar or chapter pill), transient 2026 year header, Gmarket Sans Bold 70px centered subtitles, real GIPHY memes + Meme SFX"
+  }
+}

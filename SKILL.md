@@ -20,17 +20,16 @@ description: Turn a Korean history, mystery, geopolitics, or statistics script i
    python3 make.py words <name>
    ```
    *(새 페르소나 제작: `python3 make.py voice design <alias> --prompt "..." --preview preview.wav` / 직접 녹음 시 `vo/voice.mp3` 배치 후 `python3 make.py align <name>`)*
-3. **지명 조회 & 밈 후보 준비 (`agent-memes` 연동)**:
+3. **지명 조회 & 실제 리액션 밈 준비 (GIPHY API / Vlipsy)**:
    ```bash
    python3 make.py find "서호주"
-   python3 make.py meme suggest "shocked reaction taxes doubled" --limit 4
-   python3 make.py meme preview vlipsy:<ID>
-   python3 make.py meme fetch <name> vlipsy:<ID>
+   python3 make.py meme search "shocked reaction" --limit 6
+   python3 make.py meme preview giphy:<ID>   # 반드시 3컷 시각 확인!
+   python3 make.py meme fetch <name> giphy:<ID> --name shocked_clip
    ```
-   *(API 키가 없다면 `AGENT_MEMES_LOCAL_DIRS` 로컬 폴더 또는 내장 `comic:shocked|angry|cheer` 컷어웨이 사용)*
+   *(AI 생성 이미지를 밈 클립으로 대체 금지. `MEMES` 항목에 `sfx="what"|"bwek"|"applause"|"vine_boom"` 등 밈 전용 효과음을 지정합니다.)*
 4. **역동적 `projects/<name>/scene.py` 작성**:
-   - [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) & [`docs/RECIPES.md`](docs/RECIPES.md) 준수.
-   - `brand.progress_bar`, `brand.chapter_pill`, `brand.hook_banner`, `brand.cta_question_card`, `voiceover_subtitle(..., highlights=HIGHLIGHTS)` 적용.
+   - **단일 스타일 기준**: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) §1~§4 공통 기본값 준수(상단 진행 바·챕터 필 기본 미사용, 연도 헤더 1.5~2.2초 일시 표시, `brand.hook_banner`, `brand.cta_question_card`, `voiceover_subtitle(..., highlights=HIGHLIGHTS)`). 프로젝트별 테마/시각화 예외는 §5 절차에 따라 `style_overrides`로 선언합니다.
    - 살아 움직이는 캐릭터(`walk`, `marching_crowd`, `wave`, `cheer`, `shock`, `angry`) + `cam.punch` / `cam.shake` / `cam.whip` / `cam.breathe`.
    - 2.5~4초마다 패턴 인터럽트 및 `MEMES` (총 비중 ≤20%, 클립 ≤3.5s) 배치.
 5. **컨택트 시트 시각 QA + 7항목 사전 검수 (필수)**:

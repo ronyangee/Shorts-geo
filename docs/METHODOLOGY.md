@@ -39,21 +39,17 @@
 - `make.py tts <project>`는 30~60초 구간(`min_sec=28.5`, `max_sec=54.0`)에 맞게 한국어 발화 속도를 자동 조절하고 `vo/words.json`을 생성합니다.
 - 상업 발행 시 실제 녹음 음성(`vo/voice.mp3`)을 넣고 `make.py align <project>`만 실행하면 모든 애니메이션과 자막이 코드 수정 없이 자동 재동기화됩니다.
 
-### 단계 3: 밈 리액션 삽입 (`make.py meme` & `scene.MEMES`)
-- **Vlipsy API 사용 시** (`.env` 또는 환경변수 `VLIPSY_API_KEY` 설정, 커밋 절대 금지):
+### 단계 3: 실제 리액션 밈 & 밈 효과음 삽입 (`make.py meme` & `scene.MEMES`)
+- **GIPHY API (기본) 또는 Vlipsy API** (`.env`에 `GIPHY_API_KEY` / `VLIPSY_API_KEY` 설정, 커밋 절대 금지):
   ```bash
-  python3 make.py meme suggest "when taxes double unexpectedly" --limit 4
-  python3 make.py meme preview vlipsy:<ID>
-  python3 make.py meme fetch <project> vlipsy:<ID>
+  python3 make.py meme search "shocked reaction" --limit 6
+  python3 make.py meme preview giphy:<ID>   # 3컷 시각 검수 필수
+  python3 make.py meme fetch <project> giphy:<ID> --name shocked_clip
   ```
-- **API 키가 없거나 오프라인일 때**:
-  - 로컬 밈 폴더(`AGENT_MEMES_LOCAL_DIRS=/path/to/clips`)를 연결하거나,
-  - 내장 저작권 프리 코믹 리액션(`src="comic:shocked"`)으로 즉시 PiP/Cut 밈 펀치라인을 배치할 수 있습니다.
-- `scene.py`의 `MEMES = [...]`에 선언하면 렌더러와 오디오 믹서가 영상·오디오·크레딧(`.meme.json`)을 자동 통합합니다.
+- `scene.py`의 `MEMES = [...]`에 `sfx="what"` / `"bwek"` / `"applause"` / `"vine_boom"` 등을 함께 선언하면 렌더러와 오디오 믹서가 영상·밈 효과음·크레딧(`.meme.json`)을 자동 통합합니다. *(AI 이미지를 가짜 밈으로 대체하는 것은 금지합니다.)*
 
-### 단계 4: 역동적 씬 & 브랜드 UI/UX 구성 (`scene.py`)
-- **브랜드 정체성**: `brand.progress_bar` + `brand.chapter_pill` + `brand.hook_banner` + `brand.cta_question_card`.
-- **타이포그래피**: 중앙 정렬 **Gmarket Sans Bold 70~72px** 자막 + 핵심 단어 골드/크림슨 부분 강조(`HIGHLIGHTS`) + 탄성 팝인.
+### 단계 4: 역동적 씬 & 스타일 적용 (`scene.py`)
+- **단일 스타일 기준**: 공통 UI/UX·타이포·상단 여백 규칙은 [`docs/STYLE_GUIDE.md`](STYLE_GUIDE.md) §1~§4를 따르며(상단 게이지·챕터 필 기본 미사용, 연도 헤더 1.5~2.2초 일시 표시), 프로젝트별 테마 차이만 §5 오버라이드 절차로 명시합니다.
 - **캐릭터·소품·카메라 역동성**: 보행(`walk`)·행진(`marching_crowd`)·만세(`cheer`)·충격(`shock`)·분노(`angry`) 캐릭터와 `cam.punch` / `cam.shake` / `cam.whip` / `cam.breathe` 결합.
 
 ### 단계 5~7: 컨택트 시트 QA → 최종 렌더 → 7항목 출고 검수

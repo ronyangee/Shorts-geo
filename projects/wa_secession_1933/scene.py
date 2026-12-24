@@ -3,7 +3,8 @@
 Showcases every v2 Atlas Shorts upgrade:
 - 30–60s optimal story pacing (~48.8s, strictly <=60s, <=60MB)
 - High-CTR 3-way aligned opening hook (Visual + Spoken + Huge Centered Gmarket Sans Bold 2-line Banner)
-- Consistent Brand UI/UX identity (top progress bar with beat ticks, dynamic chapter pill, debate CTA card)
+- Follows docs/STYLE_GUIDE.md Core Defaults (clean top canvas, transient year pop-ups, centered Gmarket Sans Bold, debate CTA card)
+- Project style_overrides: vintage parchment era grading (1900/1933) + flag masking & spherical Texas true-size comparison
 - Big centered Gmarket Sans Bold subtitles (70px) with Gold/Crimson keyword highlights & kinetic pop-in
 - Articulated moving 2D characters (walking, marching crowd, cheering, protesting, angry, shocked) & animated props
 - Dynamic camera work (whip-pan, punch-zoom, impact shake, living handheld breathe)

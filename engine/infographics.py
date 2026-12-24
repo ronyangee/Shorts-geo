@@ -563,3 +563,203 @@ def trend_chart_card(
     ctx.pop_group_to_source()
     ctx.paint_with_alpha(alpha)
     ctx.restore()
+
+
+def pillar_3d(
+    ctx: cairo.Context,
+    x: float,
+    y: float,
+    height_px: float,
+    width_px: float = 54.0,
+    depth_px: float = 20.0,
+    color: str = EDITORIAL_RED,
+    progress: float = 1.0,
+    label: str = "",
+    value_text: str = "",
+    rank_text: str = "",
+    alpha: float = 1.0,
+    glow: bool = True,
+    value_y_min: float = 210.0,
+) -> None:
+    """Extruded 3D vertical map column with shaded front/side/top faces, base pulse ring, and floating Gmarket callout."""
+    if alpha <= 0.01 or progress <= 0.01:
+        return
+    p = E.clamp(progress)
+    h = max(4.0, height_px * p)
+    w = width_px
+    dx = depth_px
+    dy = -depth_px * 0.55
+
+    r, g, b = hex2rgb(color)
+    r_top, g_top, b_top = min(1.0, r * 1.28 + 0.16), min(1.0, g * 1.28 + 0.16), min(1.0, b * 1.28 + 0.16)
+    r_side, g_side, b_side = r * 0.56, g * 0.56, b * 0.56
+
+    ctx.save()
+    ctx.push_group()
+
+    # Glowing tactical base ring on the map
+    if glow:
+        rad_g = cairo.RadialGradient(x, y, 2.0, x, y, w * 1.35)
+        rad_g.add_color_stop_rgba(0.0, r_top, g_top, b_top, 0.85)
+        rad_g.add_color_stop_rgba(0.55, r, g, b, 0.35)
+        rad_g.add_color_stop_rgba(1.0, r, g, b, 0.0)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(1.0, 0.45)
+        ctx.set_source(rad_g)
+        ctx.arc(0, 0, w * 1.35, 0, 2 * math.pi)
+        ctx.fill()
+        ctx.restore()
+
+    x0 = x - w * 0.5
+    x1 = x + w * 0.5
+    y_top = y - h
+
+    # Front face (vertical gradient for metallic 3D depth)
+    fg = cairo.LinearGradient(x0, y_top, x0, y)
+    fg.add_color_stop_rgb(0.0, r_top, g_top, b_top)
+    fg.add_color_stop_rgb(0.28, r, g, b)
+    fg.add_color_stop_rgb(1.0, r * 0.65, g * 0.65, b * 0.65)
+    ctx.new_path()
+    ctx.rectangle(x0, y_top, w, h)
+    ctx.set_source(fg)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*hex2rgb(INK))
+    ctx.set_line_width(2.6)
+    ctx.stroke()
+
+    # Right 3D extruded face
+    ctx.new_path()
+    ctx.move_to(x1, y_top)
+    ctx.line_to(x1 + dx, y_top + dy)
+    ctx.line_to(x1 + dx, y + dy)
+    ctx.line_to(x1, y)
+    ctx.close_path()
+    ctx.set_source_rgb(r_side, g_side, b_side)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*hex2rgb(INK))
+    ctx.set_line_width(2.4)
+    ctx.stroke()
+
+    # Top isometric diamond cap (bright specular highlight)
+    ctx.new_path()
+    ctx.move_to(x0, y_top)
+    ctx.line_to(x0 + dx, y_top + dy)
+    ctx.line_to(x1 + dx, y_top + dy)
+    ctx.line_to(x1, y_top)
+    ctx.close_path()
+    ctx.set_source_rgb(r_top, g_top, b_top)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*hex2rgb(INK))
+    ctx.set_line_width(2.4)
+    ctx.stroke()
+
+    # Floating value + rank badge (clamped inside top safe zone even if pillar breaks through ceiling!)
+    cap_y = max(value_y_min, y_top - 36.0)
+    if value_text:
+        paint_text(
+            ctx, value_text, x + dx * 0.4, cap_y, anchor="center",
+            family="gmarket_bold", size=44, fill=(255, 224, 96, 255),
+            stroke_width=7, stroke_fill=(14, 18, 26, 250),
+        )
+    if rank_text:
+        paint_text(
+            ctx, rank_text, x + dx * 0.4, cap_y - 46.0, anchor="center",
+            family="gmarket_bold", size=30, fill=(255, 255, 255, 255),
+            stroke_width=6, stroke_fill=(14, 18, 26, 245),
+        )
+    if label:
+        paint_text(
+            ctx, label, x, y + 32.0, anchor="center",
+            family="gmarket_bold", size=34, fill=(255, 255, 255, 255),
+            stroke_width=6, stroke_fill=(14, 18, 26, 245),
+        )
+
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(alpha)
+    ctx.restore()
+
+
+def ratio_clash_bars(
+    ctx: cairo.Context,
+    cx: float,
+    cy: float,
+    left_label: str,
+    left_value: str,
+    left_ratio: float,
+    right_label: str,
+    right_value: str,
+    right_ratio: float,
+    title: str = "압도적 격차 비교",
+    badge_text: str = "6배 차이!",
+    progress: float = 1.0,
+    width: float = 760.0,
+    height: float = 470.0,
+    left_color: str = EDITORIAL_RED,
+    right_color: str = "#6B788A",
+    scale: float = 1.0,
+    alpha: float = 1.0,
+) -> None:
+    """Dramatic editorial side-by-side 3D bar showdown card (e.g., USA+RUS 10,462 vs Other 7 Nations 1,725)."""
+    if alpha <= 0.01 or scale <= 0.01:
+        return
+    p = E.clamp(progress)
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.scale(scale, scale)
+    ctx.push_group()
+
+    # Dark tactical glass-free matte slate panel with archival cream border
+    _rounded_rect(ctx, -width * 0.5, -height * 0.5 + 14, width, height, 22)
+    ctx.set_source_rgba(0.02, 0.03, 0.06, 0.62)
+    ctx.fill()
+
+    _rounded_rect(ctx, -width * 0.5, -height * 0.5, width, height, 22)
+    ctx.set_source_rgba(0.08, 0.11, 0.17, 0.94)
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*hex2rgb(CREAM_BG))
+    ctx.set_line_width(5.5)
+    ctx.stroke()
+
+    paint_text(
+        ctx, title, 0, -height * 0.5 + 38, anchor="center",
+        family="gmarket_bold", size=34, fill=(255, 255, 255, 255), shadow_alpha=0,
+    )
+
+    base_y = height * 0.5 - 78.0
+    max_bar_h = height - 255.0
+
+    # Baseline rule
+    ctx.set_source_rgba(0.85, 0.90, 0.96, 0.30)
+    ctx.set_line_width(2.5)
+    ctx.move_to(-width * 0.42, base_y)
+    ctx.line_to(width * 0.42, base_y)
+    ctx.stroke()
+
+    # Left towering 3D bar
+    lx = -width * 0.22
+    lh = max_bar_h * E.clamp(left_ratio)
+    pillar_3d(
+        ctx, lx, base_y, lh, width_px=120.0, depth_px=24.0,
+        color=left_color, progress=E.out_cubic(p),
+        label=left_label, value_text=left_value, alpha=1.0, glow=True, value_y_min=-height * 0.5 + 115.0,
+    )
+
+    # Right tiny 3D bar
+    rx = width * 0.22
+    rh = max(18.0, max_bar_h * E.clamp(right_ratio))
+    pillar_3d(
+        ctx, rx, base_y, rh, width_px=120.0, depth_px=24.0,
+        color=right_color, progress=E.out_cubic(E.clamp((p - 0.15) / 0.85)),
+        label=right_label, value_text=right_value, alpha=1.0, glow=False, value_y_min=-height * 0.5 + 90.0,
+    )
+
+    # Multiplier clash badge in the empty space above the smaller bar!
+    bp = E.out_back(E.clamp((p - 0.45) / 0.55), s=1.6)
+    if bp > 0.01 and badge_text:
+        multiplier_badge(ctx, rx, base_y - rh - 125.0, text=badge_text, scale=bp * 0.92, alpha=1.0, angle_deg=-6.0)
+
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(alpha)
+    ctx.restore()
+
