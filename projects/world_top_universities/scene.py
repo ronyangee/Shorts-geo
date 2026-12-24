@@ -343,6 +343,7 @@ WORLD_PINS = _make_world_pins()
 
 
 def setup() -> dict:
+    kyoto_photo_path = os.path.join(CUTOUTS_DIR, "kyoto_cosplay_real.png")
     return {
         "kr": geo.country("South Korea"),
         "jp": geo.country("Japan"),
@@ -351,7 +352,78 @@ def setup() -> dict:
         "de": geo.country("Germany"),
         "us": geo.country("United States of America"),
         "world_layer": assets.WorldLayer(PDIR, pins=WORLD_PINS),
+        "kyoto_photo": assets.load_asset_surface(kyoto_photo_path, max_size=640, sticker=False)
+        if os.path.exists(kyoto_photo_path) else None,
     }
+
+
+def _draw_photo_card(
+    ctx,
+    surf,
+    cx: float,
+    cy: float,
+    box_w: float = 510.0,
+    box_h: float = 330.0,
+    caption: str = "",
+    scale: float = 1.0,
+    alpha: float = 1.0,
+) -> None:
+    """Crisp rounded-rectangle real-photo inset card with cream frame, shadow & caption pill."""
+    if surf is None or alpha <= 0.01 or scale <= 0.01:
+        return
+    import cairo as _cairo
+    rad = 22.0
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.scale(scale, scale)
+
+    def _rrect(x, y, w, h, r):
+        ctx.new_path()
+        ctx.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+        ctx.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+        ctx.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+        ctx.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
+        ctx.close_path()
+
+    # Soft drop shadow
+    _rrect(-box_w / 2 - 4, -box_h / 2 + 12, box_w + 8, box_h + 8, rad + 4)
+    ctx.set_source_rgba(0.03, 0.05, 0.09, 0.52 * alpha)
+    ctx.fill()
+
+    # Cream/white photo card backing
+    _rrect(-box_w / 2 - 8, -box_h / 2 - 8, box_w + 16, box_h + 16, rad + 4)
+    ctx.set_source_rgba(0.97, 0.95, 0.91, 0.98 * alpha)
+    ctx.fill_preserve()
+    ctx.set_source_rgba(0.08, 0.09, 0.13, 0.95 * alpha)
+    ctx.set_line_width(4.5)
+    ctx.stroke()
+
+    # Clipped cover-fit photo
+    ctx.save()
+    _rrect(-box_w / 2, -box_h / 2, box_w, box_h, rad - 3)
+    ctx.clip()
+    sw, sh = surf.get_width(), surf.get_height()
+    sc = max(box_w / max(1, sw), box_h / max(1, sh))
+    ctx.translate(-sw * sc / 2, -sh * sc / 2)
+    ctx.scale(sc, sc)
+    pat = _cairo.SurfacePattern(surf)
+    pat.set_filter(_cairo.FILTER_BILINEAR)
+    ctx.set_source(pat)
+    ctx.paint_with_alpha(alpha)
+    ctx.restore()
+
+    # Subtle top-left editorial caption pill
+    if caption:
+        pw, ph = 278.0, 42.0
+        _rrect(-box_w / 2 + 12, -box_h / 2 + 12, pw, ph, 14.0)
+        ctx.set_source_rgba(0.08, 0.10, 0.15, 0.86 * alpha)
+        ctx.fill()
+        typography.paint_text(
+            ctx, caption, -box_w / 2 + 12 + pw / 2, -box_h / 2 + 12 + ph / 2 + 1,
+            anchor="center", alpha=alpha, family="gmarket_bold", size=22,
+            fill=brand.GOLD_RGBA, stroke_width=0, shadow_alpha=0,
+        )
+    ctx.restore()
 
 
 def _country_header(ctx, text: str, sub: str, alpha: float) -> None:
@@ -535,10 +607,15 @@ def draw(fr: Frame, s: dict) -> None:
     if a_kgrad > 0.01:
         sprites.person(ctx, 210, 1170, scale=1.55, role="graduate", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - (T_KAIST - 0.1)) / 0.35), alpha=a_kgrad)
 
-    # Japan: Kyoto cosplay wizard graduate hopping joyfully + speech callout!
+    # Japan: Kyoto cosplay wizard graduate + REAL Kyoto graduation cosplay photo inset card below!
     a_cos = E.envelope(t, T_COSPLAY - 0.15, 15.65, fade_in=0.22, fade_out=0.3)
     if a_cos > 0.01:
-        sprites.person(ctx, 255, 1150, scale=1.62, role="cosplay", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_COSPLAY + 0.15) / 0.35), alpha=a_cos)
+        pop_cos = E.out_back(E.clamp((t - (T_COSPLAY - 0.15)) / 0.34))
+        _draw_photo_card(
+            ctx, s.get("kyoto_photo"), cx=525.0, cy=1138.0, box_w=465.0, box_h=292.0,
+            caption="실제 교토대 졸업식 현장", scale=pop_cos, alpha=a_cos,
+        )
+        sprites.person(ctx, 188, 1225, scale=1.52, role="cosplay", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_COSPLAY + 0.15) / 0.35), alpha=a_cos)
         typography.speech_callout(ctx, "졸업식=코스프레?!", 365, 585, pointer="down", size=34, scale=E.out_back(E.clamp((t - T_COSPLAY) / 0.32)), alpha=a_cos, t=t)
 
     # China: Gaokao 0.03% stat card + rival speech callout
