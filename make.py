@@ -245,35 +245,61 @@ def cmd_find(a) -> None:
 
 
 def cmd_meme(a) -> None:
-    from engine.memes import collect_meme_credits, run_agent_memes
+    from engine.memes import (
+        collect_meme_credits,
+        giphy_fetch,
+        giphy_preview,
+        giphy_search,
+        load_env_secret,
+        meme_doctor,
+        run_agent_memes,
+    )
 
     act = a.meme_cmd
+    provider = getattr(a, "provider", "auto")
+
+    def _use_giphy() -> bool:
+        if provider == "giphy":
+            return True
+        if provider == "vlipsy":
+            return False
+        return bool(load_env_secret("GIPHY_API_KEY"))
+
     if act == "doctor":
-        res = run_agent_memes(["doctor"] + (["--online"] if a.online else []))
+        res = meme_doctor(online=a.online)
+        if load_env_secret("VLIPSY_API_KEY"):
+            res["agent_memes"] = run_agent_memes(["doctor"] + (["--online"] if a.online else []))
         print(json.dumps(res, ensure_ascii=False, indent=2))
-    elif act == "suggest":
-        res = run_agent_memes(["suggest", a.query, "--limit", str(a.limit), "--safesearch", a.safesearch])
-        print(json.dumps(res, ensure_ascii=False, indent=2))
-    elif act == "search":
-        res = run_agent_memes(["search", a.query, "--limit", str(a.limit), "--safesearch", a.safesearch])
+    elif act in ("suggest", "search"):
+        if _use_giphy():
+            res = giphy_search(a.query, limit=a.limit, rating=a.rating, lang=a.lang, offset=a.offset)
+        else:
+            res = run_agent_memes([act, a.query, "--limit", str(a.limit), "--safesearch", a.safesearch])
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif act == "preview":
-        res = run_agent_memes(["preview", a.ref])
+        if a.ref.startswith("giphy:") or provider == "giphy":
+            res = giphy_preview(a.ref, out_path=a.out)
+        else:
+            res = run_agent_memes(["preview", a.ref])
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif act == "fetch":
         d = project_dir(a.project)
         out_dir = os.path.join(d, "assets", "memes")
         os.makedirs(out_dir, exist_ok=True)
-        res = run_agent_memes(["fetch", a.ref, "--out", out_dir])
+        if a.ref.startswith("giphy:") or provider == "giphy":
+            res = giphy_fetch(a.ref, out_dir=out_dir, name=a.name)
+        else:
+            res = run_agent_memes(["fetch", a.ref, "--out", out_dir])
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif act == "credits":
         d = project_dir(a.project)
         items = collect_meme_credits(d)
         if not items:
-            print("No .meme.json credit sidecars found in assets/memes/ (built-in comic:* cutaways need no credit).")
+            print("No .meme.json credit sidecars found in assets/memes/.")
         else:
             for line in items:
                 print(f"- {line}")
+
 
 
 def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, list[str], list[str]]:
@@ -566,33 +592,36 @@ def main() -> None:
     p_f.add_argument("query", nargs="+")
     p_f.set_defaults(fn=cmd_find)
 
-    # agent-memes integration subcommands
-    p_mm = sub.add_parser("meme", help="Search, preview, fetch & credit reaction clips via agent-memes")
+    # Real reaction meme integration subcommands (GIPHY API + Vlipsy/agent-memes + local)
+    p_mm = sub.add_parser("meme", help="Search, preview, fetch & credit real reaction clips (GIPHY / Vlipsy)")
     mm_sub = p_mm.add_subparsers(dest="meme_cmd", required=True)
 
     p_md = mm_sub.add_parser("doctor")
     p_md.add_argument("--online", action="store_true")
     p_md.set_defaults(fn=cmd_meme)
 
-    p_msug = mm_sub.add_parser("suggest")
-    p_msug.add_argument("query")
-    p_msug.add_argument("--limit", type=int, default=5)
-    p_msug.add_argument("--safesearch", default="medium")
-    p_msug.set_defaults(fn=cmd_meme)
-
-    p_ms = mm_sub.add_parser("search")
-    p_ms.add_argument("query")
-    p_ms.add_argument("--limit", type=int, default=5)
-    p_ms.add_argument("--safesearch", default="medium")
-    p_ms.set_defaults(fn=cmd_meme)
+    for sub_name in ("suggest", "search"):
+        p_ms = mm_sub.add_parser(sub_name)
+        p_ms.add_argument("query")
+        p_ms.add_argument("--provider", choices=["auto", "giphy", "vlipsy"], default="auto")
+        p_ms.add_argument("--limit", type=int, default=8)
+        p_ms.add_argument("--offset", type=int, default=0)
+        p_ms.add_argument("--rating", default="pg-13")
+        p_ms.add_argument("--lang", default="en")
+        p_ms.add_argument("--safesearch", default="medium")
+        p_ms.set_defaults(fn=cmd_meme)
 
     p_mp = mm_sub.add_parser("preview")
     p_mp.add_argument("ref")
+    p_mp.add_argument("--provider", choices=["auto", "giphy", "vlipsy"], default="auto")
+    p_mp.add_argument("--out", default=None)
     p_mp.set_defaults(fn=cmd_meme)
 
     p_mf = mm_sub.add_parser("fetch")
     p_mf.add_argument("project")
     p_mf.add_argument("ref")
+    p_mf.add_argument("--provider", choices=["auto", "giphy", "vlipsy"], default="auto")
+    p_mf.add_argument("--name", default=None)
     p_mf.set_defaults(fn=cmd_meme)
 
     p_mc = mm_sub.add_parser("credits")

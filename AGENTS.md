@@ -13,8 +13,8 @@
    - 상단 진행 게이지 바, 상단 소제목/챕터 블럭은 **넣지 않으며**, 연도 헤더(`year_header`)는 해당 연도가 언급·전환될 때만 1.5~2.2초 동안 일시적으로 표시 후 페이드아웃합니다. (대시보드 HUD·네온 박스·자막 배경 상자도 금지!)
 4. **역동적 애니메이션 & 밈 삽입**:
    - 정적 캐릭터 금지: 모든 캐릭터는 `action` (`walk`/`wave`/`cheer`/`shock`/`angry`/`talk`)과 `t=fr.t`, `pop_p`를 연결해 살아 움직이게 합니다. 카메라에는 `punch`/`shake`/`whip`/`breathe`를 활용합니다.
-   - 중반 마이크로 훅에 `MEMES` (`exdzy/agent-memes` 클립 또는 내장 `comic:*` 컷어웨이)를 1~2회 배치하되, 총 비중 `≤20%` 및 단일 클립 `≤3.5s`를 지켜 `Reused Content` 정책을 통과합니다.
-   - `VLIPSY_API_KEY` 등 비밀키는 절대 코드나 커밋에 넣지 않습니다.
+   - 중반 마이크로 훅에 `MEMES` (GIPHY API 또는 Vlipsy/`agent-memes` 실제 리액션 클립 — `make.py meme search` → `preview` 시각 확인 → `fetch`)를 1~2회 배치하되, 총 비중 `≤20%` 및 단일 클립 `≤3.5s`를 지켜 `Reused Content` 정책을 통과합니다. **AI 생성 이미지를 실제 밈 클립으로 대체하는 것은 절대 금지합니다.**
+   - `GEMINI_API_KEY`, `GIPHY_API_KEY`, `VLIPSY_API_KEY` 등 비밀키는 절대 코드나 커밋에 넣지 않고 `.env`(gitignore)에만 보관합니다.
 5. **단어 앵커 & 조회수 훅 원칙**:
    - 첫 0~1.5초 3중 일치 훅(시각+음성+중앙 대형 2줄 텍스트), 무인사 오프닝, 구걸형 CTA("구독 좋아요") 금지.
    - 모든 씬 타이밍은 `Words` (`w("키워드")`)에 바인딩합니다.

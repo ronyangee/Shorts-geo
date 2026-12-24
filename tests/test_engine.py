@@ -146,10 +146,23 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertLess(orig_cap, 0.20)
         self.assertGreater(morph_cap, 0.45)
 
-        # Verify shared assets/memes clips resolve and pass 7-item QA on Episode #2
+        # Verify real GIPHY clips resolve and pass 7-item QA on Episode #2
         kor_dir = os.path.join(geo.ROOT, "projects", "korea_population_cartogram")
-        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "overcrowded_shock.mp4"))
-        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "mindblown_city.mp4"))
+        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "the_wire_shocked.mp4"))
+        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "mind_blown_explosion.mp4"))
+        creds = memes.collect_meme_credits(kor_dir)
+        self.assertTrue(any("Powered By GIPHY" in c for c in creds))
+
+        # Verify GIPHY payload parser extracts ref & mp4 cleanly offline
+        parsed = memes._extract_giphy_item({
+            "id": "abc123",
+            "title": "Test Reaction GIF",
+            "url": "https://giphy.com/gifs/abc123",
+            "images": {"original": {"mp4": "https://media.giphy.com/abc123.mp4", "width": "480", "height": "270"}},
+        })
+        self.assertEqual(parsed["ref"], "giphy:abc123")
+        self.assertEqual(parsed["width"], 480)
+
         ok, _warns, fails = cli.run_prepublish_check(kor_dir)
         self.assertTrue(ok, f"Korea cartogram project failed QA gate: {fails}")
 

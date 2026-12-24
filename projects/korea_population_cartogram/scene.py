@@ -4,7 +4,7 @@ Features:
 - Clean, uncluttered top canvas: NO top progress bar, NO top chapter pill, TRANSIENT year headers only (2019 / 2025)
 - Real continuous rubber-sheet population cartogram across all 17 South Korean provinces (Capital area 12.6% -> 52.1%)
   with synchronized background coordinate grid warping
-- 2 real animated video reaction memes via activated `agent-memes` local library (`assets/memes/*.mp4` + `.meme.json`)
+- 2 real reaction video memes fetched via GIPHY API (`assets/memes/*.mp4` + `Powered By GIPHY` `.meme.json`)
 - Animated 2019 (50.0%) -> 2025 (50.9%) trend line chart + national urban cluster (17% land / 92% people) glow
 - Real 17-province Median Age Heatmap (Sejong 40.7 vs Jeonnam 51.9, 11.2-year gap arc + animated characters)
 - 1-second alternating Real Map <-> Population Cartogram comparison finale + regional comment CTA
@@ -94,32 +94,30 @@ T_JEONNAM = w("전남으로")
 T_GAP_11 = w("11살")
 T_ENDING = w("여러분이") - 0.15
 
-# ---- Activated Real Video Memes via `agent-memes` local library (assets/memes/*.mp4) ----
-# Total meme time = 2.35s + 2.40s = 4.75s (~10.2% of 46.6s — well within <=20% & <=3.5s Reused Content guard!)
+# ---- Activated Real GIPHY Video Memes (`projects/korea_population_cartogram/assets/memes/*.mp4`) ----
+# Total meme time = 2.30s + 2.45s = 4.75s (~10.2% of 46.6s — well within <=20% & <=3.5s Reused Content guard!)
 MEMES = [
     dict(
         at=round(T_HALF - 0.55, 2),
         duration=2.30,
-        src="overcrowded_shock.mp4",
+        src="the_wire_shocked.mp4",
         mode="pip",
         top_text="국토 11.8% 땅에",
         bottom_text="국민 절반이 다 산다고?!",
         width=680,
-        height=440,
-        y=820,
-        audio_gain_db=-6.0,
+        height=490,
+        y=855,
     ),
     dict(
         at=round(T_URBAN_92 - 0.30, 2),
-        duration=2.10,
-        src="mindblown_city.mp4",
+        duration=2.45,
+        src="mind_blown_explosion.mp4",
         mode="pip",
         top_text="도시 17% 면적에",
         bottom_text="국민 92% 몰빵 실화?!",
-        width=680,
-        height=440,
-        y=820,
-        audio_gain_db=-6.0,
+        width=720,
+        height=405,
+        y=845,
     ),
 ]
 MANUAL_MEMES = True
@@ -226,11 +224,14 @@ SFX = [
     (T_MORPH_START, "riser", dict(dur=0.95, gain=0.42)),
     (T_POP_509 - 0.12, "boom", dict(gain=0.68)),
     (T_POP_509, "thump", dict(gain=0.60)),
+    (MEMES[0]["at"], "record_scratch", dict(gain=0.45)),
     (T_Y2019, "click", dict(gain=0.44)),
     (T_Y2025, "ding", dict(gain=0.44)),
     (T_URBAN_17, "click", dict(gain=0.48)),
     (T_URBAN_17 + 0.25, "click", dict(gain=0.46)),
     (T_URBAN_17 + 0.50, "ding", dict(gain=0.44)),
+    (MEMES[1]["at"], "pop", dict(gain=0.52)),
+    (MEMES[1]["at"] + 1.55, "boom", dict(gain=0.55)),
     (T_AGE_START, "whoosh", dict(dur=0.55, gain=0.38)),
     (T_SEJONG, "pop", dict(gain=0.48)),
     (T_JEONNAM, "pop", dict(gain=0.48)),
@@ -496,8 +497,12 @@ def draw(fr, st: dict) -> None:
             c.fill()
             c.restore()
             if idx < 5:
-                SP.radar_pulse(c, ux, uy, t=t + idx * 0.25, color=BR.GOLD, max_r=rad_px * 1.3, rings=1, alpha=urban_glow * 0.85)
-                TY.map_label(fr, ulbl, lon, lat, alpha=urban_glow * up, size=30, dy=-rad_px * 0.85 - 12, color=(255, 245, 200, 255))
+                m2_st = MEMES[1]["at"]
+                m2_en = m2_st + MEMES[1]["duration"]
+                non_meme2 = 1.0 - E.envelope(t, m2_st - 0.05, m2_en + 0.05, fade_in=0.12, fade_out=0.12)
+                SP.radar_pulse(c, ux, uy, t=t + idx * 0.25, color=BR.GOLD, max_r=rad_px * 1.3, rings=1, alpha=urban_glow * 0.85 * non_meme2)
+                if non_meme2 > 0.01:
+                    TY.map_label(fr, ulbl, lon, lat, alpha=urban_glow * up * non_meme2, size=30, dy=-rad_px * 0.85 - 12, color=(255, 245, 200, 255))
 
         # Urban 17% -> 92% Card (clean headline before 92% count-up so "0%" never flashes!)
         u_card_a = E.envelope(t, T_URBAN_17 - 0.10, T_AGE_START - 0.20, fade_in=0.14, fade_out=0.22)
