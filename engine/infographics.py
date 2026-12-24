@@ -1,25 +1,23 @@
-"""Minimal cream-white editorial infographic cards, ballot diagrams, people pictograms, and stamps.
+"""Editorial cream-white infographic cards, animated number counters, ballot diagrams, pictograms, and slam stamps.
 
-Implements Section 3 of docs/STYLE_GUIDE.md:
-- Cream-white (#F6F3EB) rectangular card with bold charcoal-black numbers & animated [X] checkbox
-- 3-ballot ratio animation (2 of 3 checked)
-- Human silhouette pictogram grid filling proportionally
-- True-size comparison multiplier badge (e.g. '× 3.6')
-- Crisp editorial stamp (e.g. '기각')
+All text uses bold Gmarket Sans for unmistakable mobile YouTube Shorts legibility.
 """
 from __future__ import annotations
 
 import math
 import cairo
 
+from . import ease as E
 from .canvas import hex2rgb
 from .typography import paint_text
 
-CREAM_BG = "#F6F3EB"
-CREAM_BORDER = "#D6CEBD"
-CHARCOAL = (24, 26, 31, 255)
-MUTED_INK = (74, 78, 86, 255)
-EDITORIAL_RED = "#B8292F"
+CREAM_BG = "#F7F3E9"
+CREAM_BORDER = "#D4CBB8"
+CHARCOAL = (20, 24, 33, 255)
+MUTED_INK = (72, 78, 90, 255)
+EDITORIAL_RED = "#D63830"
+EDITORIAL_GOLD = "#F5BE38"
+INK = "#141821"
 
 
 def _rounded_rect(ctx: cairo.Context, x: float, y: float, w: float, h: float, r: float) -> None:
@@ -32,21 +30,40 @@ def _rounded_rect(ctx: cairo.Context, x: float, y: float, w: float, h: float, r:
     ctx.close_path()
 
 
+def animated_counter(
+    target: float,
+    progress: float,
+    prefix: str = "",
+    suffix: str = "",
+    decimals: int = 0,
+    comma: bool = True,
+) -> str:
+    """Formats a smoothly counting-up numeric string (e.g. '0%' -> '66.2%', '0명' -> '438,000명')."""
+    val = target * E.out_cubic(E.clamp(progress))
+    if decimals > 0:
+        num = f"{val:,.{decimals}f}" if comma else f"{val:.{decimals}f}"
+    else:
+        num = f"{int(round(val)):,}" if comma else str(int(round(val)))
+    return f"{prefix}{num}{suffix}"
+
+
 def cream_card(
     ctx: cairo.Context,
     cx: float,
     cy: float,
     headline: str,
     subline: str = "",
-    width: float = 540.0,
-    height: float = 152.0,
+    kicker: str = "",
+    width: float = 680.0,
+    height: float = 174.0,
     show_checkbox: bool = True,
     check_progress: float = 1.0,
     accent: str = EDITORIAL_RED,
     scale: float = 1.0,
     alpha: float = 1.0,
+    headline_size: int = 62,
 ) -> None:
-    """Minimal cream-white editorial data card with bold black typography and animated [X] box."""
+    """Bold centered archival cream paper data card with Gmarket Sans Bold numbers & animated [X] box."""
     if alpha <= 0.01 or scale <= 0.01:
         return
     ctx.save()
@@ -56,63 +73,77 @@ def cream_card(
 
     x0, y0 = -width * 0.5, -height * 0.5
 
-    # Soft realistic paper drop shadow
-    for off, a in ((14, 0.14), (8, 0.20), (3, 0.22)):
-        _rounded_rect(ctx, x0, y0 + off, width, height, 10)
-        ctx.set_source_rgba(0.04, 0.06, 0.10, a)
+    # Soft layered paper drop shadow
+    for off, a in ((16, 0.16), (9, 0.24), (3, 0.24)):
+        _rounded_rect(ctx, x0, y0 + off, width, height, 14)
+        ctx.set_source_rgba(0.03, 0.05, 0.10, a)
         ctx.fill()
 
-    # Cream paper card body
-    _rounded_rect(ctx, x0, y0, width, height, 10)
+    # Cream paper card body with bold ink border
+    _rounded_rect(ctx, x0, y0, width, height, 14)
     ctx.set_source_rgb(*hex2rgb(CREAM_BG))
     ctx.fill_preserve()
-    ctx.set_source_rgb(*hex2rgb(CREAM_BORDER))
-    ctx.set_line_width(2.5)
+    ctx.set_source_rgb(*hex2rgb(INK))
+    ctx.set_line_width(3.4)
     ctx.stroke()
 
-    # Subtle top accent rule (2.5px editorial hairline)
+    # Top accent bar
     ctx.set_source_rgb(*hex2rgb(accent))
-    ctx.rectangle(x0 + 18, y0, width - 36, 5)
+    ctx.rectangle(x0 + 22, y0 + 2, width - 44, 7)
     ctx.fill()
 
-    text_cx = 28.0 if show_checkbox else 0.0
+    # Optional centered top kicker ribbon
+    if kicker:
+        kw = max(170.0, len(kicker) * 24.0 + 48.0)
+        kh = 38.0
+        _rounded_rect(ctx, -kw * 0.5, y0 - kh * 0.5, kw, kh, kh * 0.5)
+        ctx.set_source_rgb(*hex2rgb(accent))
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*hex2rgb(INK))
+        ctx.set_line_width(2.4)
+        ctx.stroke()
+        paint_text(
+            ctx, kicker, 0, y0 + 1, anchor="center",
+            family="gmarket_bold", size=22, fill=(255, 255, 255, 255), shadow_alpha=0,
+        )
+
+    text_cx = 36.0 if show_checkbox else 0.0
 
     # Animated [X] Checkbox on the left
     if show_checkbox:
-        bx, by, bs = x0 + 42, -26, 52
-        _rounded_rect(ctx, bx, by, bs, bs, 6)
+        bx, by, bs = x0 + 44, -30, 60
+        _rounded_rect(ctx, bx, by, bs, bs, 8)
         ctx.set_source_rgb(1.0, 1.0, 1.0)
         ctx.fill_preserve()
-        ctx.set_source_rgb(*hex2rgb("#1E222A"))
-        ctx.set_line_width(3.6)
+        ctx.set_source_rgb(*hex2rgb(INK))
+        ctx.set_line_width(4.0)
         ctx.stroke()
 
-        # Progressive hand-drawn X mark
         if check_progress > 0:
             ctx.set_source_rgb(*hex2rgb(accent))
-            ctx.set_line_width(6.2)
+            ctx.set_line_width(7.5)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
             p1 = min(1.0, check_progress * 2.0)
             p2 = max(0.0, min(1.0, (check_progress - 0.5) * 2.0))
             if p1 > 0:
-                ctx.move_to(bx + 11, by + 11)
-                ctx.line_to(bx + 11 + 30 * p1, by + 11 + 30 * p1)
+                ctx.move_to(bx + 12, by + 12)
+                ctx.line_to(bx + 12 + 36 * p1, by + 12 + 36 * p1)
                 ctx.stroke()
             if p2 > 0:
-                ctx.move_to(bx + 41, by + 11)
-                ctx.line_to(bx + 41 - 30 * p2, by + 11 + 30 * p2)
+                ctx.move_to(bx + 48, by + 12)
+                ctx.line_to(bx + 48 - 36 * p2, by + 12 + 36 * p2)
                 ctx.stroke()
 
-    # Bold black headline + optional subline
-    hy = -18 if subline else 0
+    # Big bold centered Gmarket Sans Bold headline + subline
+    hy = -18 if subline else 2
     paint_text(
         ctx,
         headline,
         text_cx,
         hy,
         anchor="center",
-        family="sans_bold",
-        size=52,
+        family="gmarket_bold",
+        size=headline_size,
         fill=CHARCOAL,
         shadow_alpha=0,
     )
@@ -121,10 +152,10 @@ def cream_card(
             ctx,
             subline,
             text_cx,
-            34,
+            40,
             anchor="center",
-            family="sans",
-            size=29,
+            family="gmarket_medium",
+            size=31,
             fill=MUTED_INK,
             shadow_alpha=0,
         )
@@ -144,68 +175,71 @@ def ballot_ratio_diagram(
     accent: str = EDITORIAL_RED,
     alpha: float = 1.0,
 ) -> None:
-    """Section 3: 3 ballot papers side by side where `checked` ballots progressively receive crisp X marks."""
+    """3 ballot papers popping in with energetic squash-bounce and progressive red X marks."""
     if alpha <= 0.01 or progress <= 0.01:
         return
     ctx.save()
     ctx.translate(cx, cy)
     ctx.push_group()
 
-    bw, bh, gap = 82.0, 102.0, 26.0
+    bw, bh, gap = 94.0, 114.0, 30.0
     total_w = total * bw + (total - 1) * gap
     x_start = -total_w * 0.5
 
     for i in range(total):
-        appear = min(1.0, max(0.0, progress * 3.0 - i * 0.25))
+        appear = E.clamp(progress * 3.0 - i * 0.22)
         if appear <= 0.01:
             continue
-        bx = x_start + i * (bw + gap)
-        dy = (1.0 - appear) * 18.0
+        bx = x_start + i * (bw + gap) + bw * 0.5
+        sc = E.out_back(appear, s=1.8)
+        dy = (1.0 - appear) * 24.0
 
-        # Shadow
-        _rounded_rect(ctx, bx, -bh * 0.5 + 8 + dy, bw, bh, 6)
-        ctx.set_source_rgba(0.04, 0.06, 0.10, 0.34 * appear)
+        ctx.save()
+        ctx.translate(bx, dy)
+        ctx.scale(sc, sc)
+
+        _rounded_rect(ctx, -bw * 0.5, -bh * 0.5 + 8, bw, bh, 8)
+        ctx.set_source_rgba(0.03, 0.05, 0.09, 0.38 * appear)
         ctx.fill()
 
-        # Ballot sheet
-        _rounded_rect(ctx, bx, -bh * 0.5 + dy, bw, bh, 6)
+        _rounded_rect(ctx, -bw * 0.5, -bh * 0.5, bw, bh, 8)
         ctx.set_source_rgb(*hex2rgb(CREAM_BG))
         ctx.fill_preserve()
-        ctx.set_source_rgb(*hex2rgb("#1E222A"))
+        ctx.set_source_rgb(*hex2rgb(INK))
+        ctx.set_line_width(3.0)
+        ctx.stroke()
+
+        ctx.set_source_rgb(*hex2rgb("#9C9586"))
+        ctx.set_line_width(3.4)
+        ctx.move_to(-bw * 0.5 + 16, -bh * 0.5 + 20); ctx.line_to(bw * 0.5 - 16, -bh * 0.5 + 20); ctx.stroke()
+        ctx.move_to(-bw * 0.5 + 16, -bh * 0.5 + 32); ctx.line_to(bw * 0.5 - 32, -bh * 0.5 + 32); ctx.stroke()
+
+        cb_s = 44.0
+        cb_x, cb_y = -cb_s * 0.5, -bh * 0.5 + 50
+        _rounded_rect(ctx, cb_x, cb_y, cb_s, cb_s, 5)
+        ctx.set_source_rgb(1, 1, 1)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*hex2rgb(INK))
         ctx.set_line_width(2.6)
         ctx.stroke()
 
-        # Fake printed header lines
-        ctx.set_source_rgb(*hex2rgb("#9C9586"))
-        ctx.set_line_width(3.0)
-        ctx.move_to(bx + 14, -bh * 0.5 + 18 + dy); ctx.line_to(bx + bw - 14, -bh * 0.5 + 18 + dy); ctx.stroke()
-        ctx.move_to(bx + 14, -bh * 0.5 + 29 + dy); ctx.line_to(bx + bw - 28, -bh * 0.5 + 29 + dy); ctx.stroke()
-
-        # Square checkbox
-        cb_x, cb_y, cb_s = bx + (bw - 38) * 0.5, -bh * 0.5 + 46 + dy, 38.0
-        _rounded_rect(ctx, cb_x, cb_y, cb_s, cb_s, 4)
-        ctx.set_source_rgb(1, 1, 1)
-        ctx.fill_preserve()
-        ctx.set_source_rgb(*hex2rgb("#1E222A"))
-        ctx.set_line_width(2.4)
-        ctx.stroke()
-
         if i < checked:
-            mark_p = min(1.0, max(0.0, (progress - 0.35 - i * 0.18) / 0.25))
+            mark_p = E.clamp((progress - 0.32 - i * 0.16) / 0.24)
             if mark_p > 0:
                 ctx.set_source_rgb(*hex2rgb(accent))
-                ctx.set_line_width(5.0)
+                ctx.set_line_width(6.2)
                 ctx.set_line_cap(cairo.LINE_CAP_ROUND)
                 s1 = min(1.0, mark_p * 2.0)
                 s2 = max(0.0, min(1.0, (mark_p - 0.5) * 2.0))
                 if s1 > 0:
-                    ctx.move_to(cb_x + 7, cb_y + 7)
-                    ctx.line_to(cb_x + 7 + 24 * s1, cb_y + 7 + 24 * s1)
+                    ctx.move_to(cb_x + 8, cb_y + 8)
+                    ctx.line_to(cb_x + 8 + 28 * s1, cb_y + 8 + 28 * s1)
                     ctx.stroke()
                 if s2 > 0:
-                    ctx.move_to(cb_x + 31, cb_y + 7)
-                    ctx.line_to(cb_x + 31 - 24 * s2, cb_y + 7 + 24 * s2)
+                    ctx.move_to(cb_x + 36, cb_y + 8)
+                    ctx.line_to(cb_x + 36 - 28 * s2, cb_y + 8 + 28 * s2)
                     ctx.stroke()
+        ctx.restore()
 
     ctx.pop_group_to_source()
     ctx.paint_with_alpha(alpha)
@@ -218,14 +252,12 @@ def _draw_human_silhouette(ctx: cairo.Context, x: float, y: float, r_g_b: tuple[
     ctx.translate(x, y)
     ctx.scale(scale, scale)
     ctx.set_source_rgba(*r_g_b, alpha)
-    # Head
-    ctx.arc(0, -14, 5.2, 0, 2 * math.pi)
+    ctx.arc(0, -14, 5.4, 0, 2 * math.pi)
     ctx.fill()
-    # Shoulders & body
     ctx.new_path()
-    ctx.arc(0, -1, 8.5, math.pi, 2 * math.pi)
-    ctx.line_to(8.5, 13)
-    ctx.line_to(-8.5, 13)
+    ctx.arc(0, -1, 8.8, math.pi, 2 * math.pi)
+    ctx.line_to(8.8, 13.5)
+    ctx.line_to(-8.8, 13.5)
     ctx.close_path()
     ctx.fill()
     ctx.restore()
@@ -239,16 +271,16 @@ def people_pictogram_grid(
     rows: int = 2,
     ratio: float = 0.66,
     progress: float = 1.0,
-    active_color: str = "#FFFFFF",
-    inactive_color: str = "#7A8798",
+    active_color: str = "#FFD44C",
+    inactive_color: str = "#8C98A8",
     alpha: float = 1.0,
 ) -> None:
-    """Section 3: Grid of white human-silhouette pictograms illuminating proportionally."""
+    """Grid of human-silhouette pictograms popping on proportionally in signature Gold."""
     if alpha <= 0.01 or progress <= 0.01:
         return
     total = cols * rows
-    active_count = int(round(total * ratio * min(1.0, progress)))
-    sp_x, sp_y = 38.0, 46.0
+    exact_active = total * ratio * min(1.0, progress)
+    sp_x, sp_y = 44.0, 50.0
     x0 = cx - (cols - 1) * sp_x * 0.5
     y0 = cy - (rows - 1) * sp_y * 0.5
     ac = hex2rgb(active_color)
@@ -259,42 +291,52 @@ def people_pictogram_grid(
         c = idx % cols
         px = x0 + c * sp_x
         py = y0 + r * sp_y
-        is_on = idx < active_count
-        # Subtle shadow behind active white icons
-        if is_on:
-            _draw_human_silhouette(ctx, px, py + 3, (0.04, 0.06, 0.10), alpha=0.45 * alpha, scale=1.08)
-            _draw_human_silhouette(ctx, px, py, ac, alpha=0.98 * alpha, scale=1.08)
+        if idx < exact_active:
+            pop = E.out_back(E.clamp(exact_active - idx), s=1.6)
+            _draw_human_silhouette(ctx, px, py + 4, (0.04, 0.06, 0.10), alpha=0.50 * alpha, scale=1.18 * pop)
+            _draw_human_silhouette(ctx, px, py, ac, alpha=0.98 * alpha, scale=1.18 * pop)
         else:
-            _draw_human_silhouette(ctx, px, py, ic, alpha=0.42 * alpha, scale=0.95)
+            _draw_human_silhouette(ctx, px, py, ic, alpha=0.45 * alpha, scale=0.98)
 
 
-def multiplier_badge(ctx: cairo.Context, x: float, y: float, text: str = "× 3.6",
-                     scale: float = 1.0, alpha: float = 1.0) -> None:
-    """Crisp editorial cream-white scale badge (e.g. '× 3.6') for true-size map comparisons."""
+def multiplier_badge(
+    ctx: cairo.Context,
+    x: float,
+    y: float,
+    text: str = "× 3.6",
+    scale: float = 1.0,
+    alpha: float = 1.0,
+    angle_deg: float = -4.0,
+) -> None:
+    """High-impact cream & gold editorial scale badge (Gmarket Sans Bold) for true-size comparisons."""
     if alpha <= 0.01 or scale <= 0.01:
         return
     ctx.save()
     ctx.translate(x, y)
+    ctx.rotate(math.radians(angle_deg))
     ctx.scale(scale, scale)
     ctx.push_group()
-    w, h = 190.0, 76.0
-    _rounded_rect(ctx, -w * 0.5, -h * 0.5 + 6, w, h, 10)
-    ctx.set_source_rgba(0.04, 0.06, 0.10, 0.42)
+
+    w, h = max(220.0, len(text) * 40.0 + 64.0), 92.0
+    _rounded_rect(ctx, -w * 0.5, -h * 0.5 + 8, w, h, 14)
+    ctx.set_source_rgba(0.03, 0.05, 0.10, 0.48)
     ctx.fill()
-    _rounded_rect(ctx, -w * 0.5, -h * 0.5, w, h, 10)
-    ctx.set_source_rgb(*hex2rgb(CREAM_BG))
+
+    _rounded_rect(ctx, -w * 0.5, -h * 0.5, w, h, 14)
+    ctx.set_source_rgb(*hex2rgb(EDITORIAL_GOLD))
     ctx.fill_preserve()
-    ctx.set_source_rgb(*hex2rgb("#1E222A"))
-    ctx.set_line_width(3.0)
+    ctx.set_source_rgb(*hex2rgb(INK))
+    ctx.set_line_width(4.0)
     ctx.stroke()
+
     paint_text(
         ctx,
         text,
         0,
-        0,
+        2,
         anchor="center",
-        family="sans_bold",
-        size=46,
+        family="gmarket_bold",
+        size=54,
         fill=CHARCOAL,
         shadow_alpha=0,
     )
@@ -303,32 +345,59 @@ def multiplier_badge(ctx: cairo.Context, x: float, y: float, text: str = "× 3.6
     ctx.restore()
 
 
-def editorial_stamp(ctx: cairo.Context, cx: float, cy: float, text: str = "기각",
-                    progress: float = 1.0, color: str = EDITORIAL_RED,
-                    angle_deg: float = -10.0, alpha: float = 1.0) -> None:
-    """Impactful documentary ink stamp that slams onto a card/map."""
+def editorial_stamp(
+    ctx: cairo.Context,
+    cx: float,
+    cy: float,
+    text: str = "기각",
+    progress: float = 1.0,
+    color: str = EDITORIAL_RED,
+    angle_deg: float = -10.0,
+    alpha: float = 1.0,
+) -> None:
+    """High-energy slamming documentary ink stamp with overshoot & radial impact bursts."""
     if progress <= 0.01 or alpha <= 0.01:
         return
-    # Slam scale from 1.75 -> 1.0
-    s = 1.0 + (1.0 - min(1.0, progress)) * 0.75
-    a = min(1.0, progress * 2.2) * alpha
+    p = E.clamp(progress)
+    # Hard slam 2.1 -> 0.94 -> 1.0
+    if p < 0.72:
+        u = p / 0.72
+        s = 2.10 - 1.16 * (u * u * u)
+    else:
+        u = (p - 0.72) / 0.28
+        s = 0.94 + 0.06 * E.out_cubic(u)
+    a = min(1.0, p * 2.5) * alpha
+
     ctx.save()
     ctx.translate(cx, cy)
     ctx.rotate(math.radians(angle_deg))
     ctx.scale(s, s)
     ctx.push_group()
 
-    w, h = max(180.0, len(text) * 62.0 + 64.0), 92.0
-    _rounded_rect(ctx, -w * 0.5, -h * 0.5, w, h, 8)
-    ctx.set_source_rgba(*hex2rgb(CREAM_BG), 0.90)
+    w, h = max(230.0, len(text) * 74.0 + 78.0), 112.0
+
+    # Impact burst lines on landing!
+    if p >= 0.65:
+        imp = E.clamp((p - 0.65) / 0.35)
+        ctx.set_source_rgba(*hex2rgb(color), (1.0 - imp) * 0.85)
+        ctx.set_line_width(4.5)
+        for sx_d in (-1, 1):
+            for sy_d in (-1, 1):
+                bx, by = sx_d * (w * 0.5 + 8 + imp * 16), sy_d * (h * 0.5 + 8 + imp * 14)
+                ctx.move_to(bx, by)
+                ctx.line_to(bx + sx_d * 20, by + sy_d * 16)
+                ctx.stroke()
+
+    _rounded_rect(ctx, -w * 0.5, -h * 0.5, w, h, 10)
+    ctx.set_source_rgba(*hex2rgb(CREAM_BG), 0.94)
     ctx.fill_preserve()
     ctx.set_source_rgb(*hex2rgb(color))
-    ctx.set_line_width(6.5)
+    ctx.set_line_width(8.0)
     ctx.stroke()
 
-    _rounded_rect(ctx, -w * 0.5 + 8, -h * 0.5 + 8, w - 16, h - 16, 4)
+    _rounded_rect(ctx, -w * 0.5 + 10, -h * 0.5 + 10, w - 20, h - 20, 5)
     ctx.set_source_rgb(*hex2rgb(color))
-    ctx.set_line_width(2.0)
+    ctx.set_line_width(2.5)
     ctx.stroke()
 
     r, g, b = hex2rgb(color)
@@ -336,10 +405,10 @@ def editorial_stamp(ctx: cairo.Context, cx: float, cy: float, text: str = "기�
         ctx,
         text,
         0,
-        0,
+        2,
         anchor="center",
-        family="sans_bold",
-        size=52,
+        family="gmarket_bold",
+        size=64,
         fill=(int(r * 255), int(g * 255), int(b * 255), 255),
         shadow_alpha=0,
     )

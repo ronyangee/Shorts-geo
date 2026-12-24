@@ -1,21 +1,21 @@
-"""Reference Short #1: 1933 Western Australia Secession Referendum (Korean Editorial Documentary).
+"""Reference Short #1 (v2): 1933 Western Australia Secession Referendum (~48.8s Korean Map Short).
 
-Demonstrates every element of docs/STYLE_GUIDE.md:
-- Real Sentinel-2 satellite imagery + antique parchment 1900 era transition
-- Spotlight & outside dimming on Western Australia
-- Flag polygon masking (WA) + spherical true-size Texas comparison (x 3.6)
-- Minimal cream-white infographic card ([X] 3명 중 2명) + 3-ballot diagram + people pictogram grid
-- VHS horizontal scanline rewind (<<) transition
-- 2D cartoon sprites on map coordinates (miners, gold mine tower, money stack, steamship,
-  smoking factory, striped border barrier, polling place, voters, flying ballots)
-- Classic serif year headers (1933 / 1900), clean boxless Korean voiceover subtitles,
-  tactile procedural SFX, and YouTube Audio Library documentary BGM.
+Showcases every v2 Atlas Shorts upgrade:
+- 30–60s optimal story pacing (~48.8s, strictly <=60s, <=60MB)
+- High-CTR 3-way aligned opening hook (Visual + Spoken + Huge Centered Gmarket Sans Bold 2-line Banner)
+- Consistent Brand UI/UX identity (top progress bar with beat ticks, dynamic chapter pill, debate CTA card)
+- Big centered Gmarket Sans Bold subtitles (70px) with Gold/Crimson keyword highlights & kinetic pop-in
+- Articulated moving 2D characters (walking, marching crowd, cheering, protesting, angry, shocked) & animated props
+- Dynamic camera work (whip-pan, punch-zoom, impact shake, living handheld breathe)
+- Mid-video reaction meme cutaway (`MEMES` via engine/memes.py — hot-swappable with agent-memes Vlipsy clips)
+- Automated 7-item YouTube Shorts policy & retention gate (`make.py check wa_secession_1933`).
 """
 from __future__ import annotations
 
 import math
 import os
 
+from engine import brand as BR
 from engine import ease as E
 from engine import infographics as IG
 from engine import sprites as SP
@@ -23,8 +23,8 @@ from engine import transitions as TR
 from engine import typography as TY
 from engine.camera import CameraPath, View
 from engine.canvas import rings_bbox, scale_about
-from engine.geo import admin1, all_borders, country, country_admin1_shapes
-from engine.timing import Words, active_subtitle, find_vo
+from engine.geo import admin1, all_borders, country_admin1_shapes
+from engine.timing import Words, active_subtitle_ex, find_vo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, FPS = 1080, 1920, 30
@@ -32,46 +32,100 @@ TILE_PROVIDER = "s2"  # EOxCloudless Sentinel-2 2016 (CC BY 4.0 commercial allow
 MAX_LEVEL = 9
 ATTRIBUTION = True
 
-# Restrained editorial documentary BGM from YouTube Audio Library (assets/music/CATALOG.json)
-MUSIC = ("contemplative", -18.0)
+# Royalty-free YouTube Audio Library BGM (0% Content ID risk)
+MUSIC = ("documentary", -18.5)
+
+# 3-way aligned opening hook text (<=2 lines, 8-12 chars/line, checked by `make.py check`)
+HOOK_LINES = ("호주 1/3이 독립했다?!", "종이 한 장에 무산")
 
 # Word-anchored timings from vo/words.json
-VO_OFFSET = 0.25
+VO_OFFSET = 0.20
 VW = Words(os.path.join(HERE, "vo", "words.json"), offset=VO_OFFSET)
 VO = [(find_vo(HERE), VO_OFFSET)]
-DURATION = min(29.2, round(VW.last_end + 1.25, 2))
-SUBS = VW.build_subtitles(max_words=4, max_chars=17)
+DURATION = min(58.5, round(VW.last_end + 1.35, 2))
+SUBS = VW.build_subtitles(max_words=4, max_chars=13)
+
+# Keyword accent highlights for big centered Gmarket Sans Bold subtitles
+HIGHLIGHTS = {
+    "3분의": BR.GOLD_RGBA,
+    "1이": BR.GOLD_RGBA,
+    "독립": BR.GOLD_RGBA,
+    "종이": BR.CRIMSON_RGBA,
+    "무산": BR.CRIMSON_RGBA,
+    "3.6배": BR.GOLD_RGBA,
+    "서호주": BR.GOLD_RGBA,
+    "1900년": BR.GOLD_RGBA,
+    "금광": BR.GOLD_RGBA,
+    "관세": BR.CRIMSON_RGBA,
+    "분노": BR.CRIMSON_RGBA,
+    "폭발": BR.CRIMSON_RGBA,
+    "진짜": BR.CRIMSON_RGBA,
+    "문제": BR.CRIMSON_RGBA,
+    "불공정": BR.CRIMSON_RGBA,
+    "1933년": BR.GOLD_RGBA,
+    "66.2%": BR.GOLD_RGBA,
+    "3명": BR.GOLD_RGBA,
+    "2명": BR.GOLD_RGBA,
+    "찬성": BR.GOLD_RGBA,
+    "단칼에": BR.CRIMSON_RGBA,
+    "기각": BR.CRIMSON_RGBA,
+    "반대": BR.CRIMSON_RGBA,
+}
 
 
 def w(phrase: str, n: int = 1) -> float:
     return VW.at(phrase, n)
 
 
-# ---- Key Story Beat Cues (strictly anchored to spoken Korean words) ----
-T_HOOK_1933 = w("1933년")
-T_SPOTLIGHT = w("호주의")
-T_QMARK = w("독립을")
-T_FLY_WA = w("주인공은") - 0.28
+# ---- Story Beat Cues (strictly anchored to spoken Korean words) ----
+T_HOOK = w("호주")
+T_PAPER = w("종이")
+T_WA_FLY = w("주인공은") - 0.30
 T_WA_FLAG = w("주인공은")
 T_TEXAS = w("텍사스의")
 T_MULT = w("3.6배")
-T_VOTE_MOVE = w("주민투표에서") - 0.28
-T_VOTE_CARD = w("주민투표에서")
-T_BALLOTS = w("3명")
-T_PEOPLE = w("2명이")
-T_VHS_START = w("1900년으로") - 0.30
-T_VHS_END = T_VHS_START + 0.72
+T_WHY = w("왜")
+T_VHS_BACK = w("1900년으로") - 0.35
+T_VHS_BACK_END = T_VHS_BACK + 0.72
 T_GOLD = w("금광으로")
-T_WEALTH = w("부유했던")
-T_FLY_EAST = w("동부") - 0.22
-T_SYDNEY = w("시드니와")
-T_DESERT = w("사막으로")
-T_TARIFF = w("관세")
-T_VOTERS = w("주민들은")
+T_EAST_FLY = w("동부") - 0.25
+T_SYDNEY = w("시드니")
+T_TARIFF = w("관세에")
+T_MICRO = w("근데")
+T_MONEY_FLOW = w("돈은")
+T_MEME_AT = w("혜택은") - 0.10
+T_MEME_DUR = 2.65
+T_VHS_FWD = w("결국") - 0.35
+T_VHS_FWD_END = T_VHS_FWD + 0.68
+T_MARCH = w("분노한")
 T_POLL = w("투표소로")
-T_LONDON = w("영국")
+T_VOTE_CARD = w("66.2%") - 0.35
+T_BALLOTS = w("3명")
+T_LONDON = w("청원서는")
+T_UK_ARC = w("영국")
+T_GAVEL = w("단칼에") - 0.12
 T_REJECT = w("기각됐죠")
-T_FINALE = w("그래서") - 0.20
+T_CTA = w("여러분이라면") - 0.25
+
+# ---- Mid-video Meme / Reaction Cutaway (agent-memes bridge) ----
+# Swap `src` to any local/Vlipsy clip fetched via `python3 make.py meme fetch wa_secession_1933 vlipsy:<ID>`
+# e.g. `src="assets/memes/vlipsy_xxx.mp4"` — audio & .meme.json credits are merged automatically!
+MEMES = [
+    dict(
+        at=round(T_MEME_AT, 2),
+        duration=T_MEME_DUR,
+        src="comic:shocked",
+        mode="pip",
+        role="citizen",
+        top_text="돈은 서쪽이 다 벌고",
+        bottom_text="혜택은 동쪽만?!",
+        bg="#182234",
+        accent="#F5BE38",
+        y=820,
+    )
+]
+# Draw MEMES right before subtitles so bold Korean captions stay legible above everything
+MANUAL_MEMES = True
 
 # ---- Geography (offline Natural Earth polygons) ----
 WA = admin1("Western Australia", "AUS", min_area=0.005)
@@ -80,69 +134,124 @@ AUS_STATES = country_admin1_shapes("AUS", min_area=0.005)
 
 PERTH = (115.86, -31.95)
 GOLDFIELDS = (121.47, -30.74)
+POLL_PT = (118.40, -28.80)
 BORDER_PT = (129.00, -29.20)
 SYDNEY = (151.21, -33.87)
-LONDON_DIR = (78.0, 12.0)  # NW direction off-frame toward London / UK
+LONDON_EDGE = (94.0, -4.0)
 
-# Precompute Texas spherically moved onto WA centroid (true Earth size!)
-TX_ON_WA_MERC = TX.moved_to(WA.centroid[0] - 0.8, WA.centroid[1] - 0.4)
+TX_ON_WA_MERC = TX.moved_to(WA.centroid[0] - 0.6, WA.centroid[1] - 0.2)
 
-# ---- 2.5D Continuous Camera Path (NEVER static; subtle drift on every hold) ----
-V_AUS_WIDE = View.at(134.2, -25.8, 56.0)
-V_WA_HERO = View.at(122.4, -25.2, 33.5)
-V_WA_VOTE = View.at(121.5, -24.0, 35.0)
-V_GOLD = View.at(120.5, -29.5, 22.0)
-V_CONTINENT_1900 = View.at(134.0, -29.5, 45.5)
-V_POLL_CONFLICT = View.at(133.5, -29.0, 46.5)
-V_PETITION = View.at(122.5, -24.5, 44.0)
-V_OUTRO = View.at(133.5, -25.8, 54.0)
+# ---- Dynamic 2.5D Camera Path (whip-pans, zoom punches, impact shakes, living breathe!) ----
+V_AUS_WIDE = View.at(134.2, -25.6, 56.0)
+V_WA_HERO = View.at(122.2, -25.0, 33.5)
+V_GOLD = View.at(119.5, -29.2, 23.0)
+V_EAST_CONFLICT = View.at(134.5, -29.8, 46.5)
+V_SYDNEY_TIGHT = View.at(142.0, -31.2, 34.0)
+V_VOTE_MARCH = View.at(120.5, -26.8, 29.5)
+V_VOTE_DATA = View.at(122.0, -24.5, 36.0)
+V_PETITION = View.at(121.5, -23.5, 45.0)
+V_CTA = View.at(133.5, -25.8, 54.0)
 
 cam = CameraPath(V_AUS_WIDE)
-cam.drift(0.0, T_FLY_WA, zoom=1.08, dx=-0.02)
-cam.fly(T_FLY_WA, T_FLY_WA + 1.05, V_WA_HERO, ease=E.in_out_cubic)
-cam.drift(T_FLY_WA + 1.05, T_VOTE_MOVE, zoom=1.05)
-cam.move(T_VOTE_MOVE, T_VOTE_MOVE + 0.85, V_WA_VOTE, ease=E.in_out_cubic)
-cam.drift(T_VOTE_MOVE + 0.85, T_VHS_START, zoom=1.04)
-cam.move(T_VHS_START, T_VHS_END, V_GOLD, ease=E.in_out_cubic)
-cam.drift(T_VHS_END, T_FLY_EAST, zoom=1.05, dx=0.03)
-cam.fly(T_FLY_EAST, T_FLY_EAST + 1.15, V_CONTINENT_1900, ease=E.in_out_cubic, rho=1.22)
-cam.drift(T_FLY_EAST + 1.15, T_TARIFF - 0.15, zoom=1.03)
-cam.move(T_TARIFF - 0.15, T_TARIFF + 0.70, V_POLL_CONFLICT, ease=E.in_out_sine)
-cam.drift(T_TARIFF + 0.70, T_LONDON - 0.25, zoom=1.04, dx=-0.03)
-cam.move(T_LONDON - 0.25, T_LONDON + 0.80, V_PETITION, ease=E.in_out_cubic)
-cam.drift(T_LONDON + 0.80, T_FINALE, zoom=1.03)
-cam.fly(T_FINALE, T_FINALE + 1.30, V_OUTRO, ease=E.in_out_cubic, rho=1.2)
-cam.drift(T_FINALE + 1.30, DURATION, zoom=1.05)
+cam.drift(0.0, T_WA_FLY, zoom=1.10, dx=-0.025)
+cam.whip(T_WA_FLY, T_WA_FLY + 0.72, V_WA_HERO, arc_zoom=1.18)
+cam.drift(T_WA_FLY + 0.72, T_VHS_BACK, zoom=1.08)
+cam.move(T_VHS_BACK, T_VHS_BACK_END, V_GOLD, ease=E.in_out_cubic)
+cam.drift(T_VHS_BACK_END, T_EAST_FLY, zoom=1.07, dx=0.025)
+cam.whip(T_EAST_FLY, T_EAST_FLY + 0.85, V_EAST_CONFLICT, arc_zoom=1.16)
+cam.drift(T_EAST_FLY + 0.85, T_MICRO - 0.15, zoom=1.06, dx=0.02)
+cam.move(T_MICRO - 0.15, T_MICRO + 0.65, V_SYDNEY_TIGHT, ease=E.in_out_cubic)
+cam.drift(T_MICRO + 0.65, T_VHS_FWD, zoom=1.04, dx=-0.03)
+cam.move(T_VHS_FWD, T_VHS_FWD_END, V_VOTE_MARCH, ease=E.in_out_cubic)
+cam.drift(T_VHS_FWD_END, T_VOTE_CARD - 0.15, zoom=1.08)
+cam.move(T_VOTE_CARD - 0.15, T_VOTE_CARD + 0.55, V_VOTE_DATA, ease=E.in_out_cubic)
+cam.drift(T_VOTE_CARD + 0.55, T_LONDON - 0.20, zoom=1.05)
+cam.whip(T_LONDON - 0.20, T_LONDON + 0.75, V_PETITION, arc_zoom=1.15)
+cam.drift(T_LONDON + 0.75, T_CTA, zoom=1.05)
+cam.fly(T_CTA, T_CTA + 1.10, V_CTA, ease=E.in_out_cubic, rho=1.22)
+cam.drift(T_CTA + 1.10, DURATION, zoom=1.06)
 
-# ---- Tactile Editorial SFX Cue List (ms-accurate to visual events) ----
+# Non-destructive kinetic camera punches, impact shakes & subtle handheld breathe
+cam.punch(0.08, dur=0.52, zoom=1.12)
+cam.shake(0.10, dur=0.28, px=12.0)
+cam.shake(T_TEXAS + 0.42, dur=0.32, px=16.0)        # Texas landing impact
+cam.punch(T_WHY, dur=0.45, zoom=1.09)               # "왜 호주를 떠나려 했을까요?"
+cam.punch(T_MICRO, dur=0.48, zoom=1.11)             # Micro-hook punch!
+cam.shake(T_MEME_AT, dur=0.24, px=10.0)             # Meme cutaway pop!
+cam.punch(T_VOTE_CARD, dur=0.42, zoom=1.08)         # 66.2% reveal
+cam.shake(T_REJECT - 0.05, dur=0.40, px=22.0)       # Gavel + 전면 기각 slam!
+cam.punch(T_CTA + 0.40, dur=0.45, zoom=1.06)        # CTA card pop
+cam.breathe(0.010)
+
+# ---- Tactile Editorial SFX Cue List ----
 SFX = [
-    (T_SPOTLIGHT, "shimmer", dict(gain=0.22, dur=0.75)),
-    (T_QMARK, "pop", dict(gain=0.52)),
-    (T_FLY_WA, "whoosh", dict(dur=1.05, gain=0.40)),
+    (0.05, "boom", dict(gain=0.62)),
+    (T_PAPER, "paper_flip", dict(gain=0.44)),
+    (T_WA_FLY, "whoosh", dict(dur=0.72, gain=0.42)),
     (T_WA_FLAG, "paper_flip", dict(gain=0.38)),
-    (T_TEXAS, "swish", dict(dur=0.32, gain=0.30)),
-    (T_MULT, "thump", dict(gain=0.50)),
-    (T_MULT + 0.08, "pop", dict(gain=0.45)),
-    (T_VOTE_CARD, "paper_flip", dict(gain=0.42)),
-    (T_BALLOTS, "click", dict(gain=0.46)),
-    (T_BALLOTS + 0.24, "click", dict(gain=0.46)),
-    (T_PEOPLE, "pop", dict(gain=0.42)),
-    (T_VHS_START, "vhs_ff", dict(dur=0.72, gain=0.46)),
+    (T_TEXAS, "swish", dict(dur=0.32, gain=0.32)),
+    (T_TEXAS + 0.42, "thump", dict(gain=0.58)),
+    (T_MULT, "ding", dict(gain=0.40)),
+    (T_WHY, "pop", dict(gain=0.54)),
+    (T_VHS_BACK, "vhs_ff", dict(dur=0.72, gain=0.46)),
     (T_GOLD, "pop", dict(gain=0.48)),
-    (T_WEALTH, "click", dict(gain=0.44)),
-    (T_FLY_EAST, "whoosh", dict(dur=1.15, gain=0.40)),
-    (T_DESERT, "thump", dict(gain=0.48)),
-    (T_TARIFF, "pop", dict(gain=0.46)),
-    (T_VOTERS, "pop", dict(gain=0.42)),
-    (T_POLL, "paper_flip", dict(gain=0.42)),
-    (T_LONDON, "swish", dict(dur=0.45, gain=0.35)),
-    (T_REJECT, "thump", dict(gain=0.62)),
-    (T_FINALE, "whoosh", dict(dur=1.20, gain=0.34)),
+    (T_GOLD + 0.35, "click", dict(gain=0.44)),
+    (T_EAST_FLY, "whoosh", dict(dur=0.85, gain=0.42)),
+    (T_SYDNEY, "pop", dict(gain=0.48)),
+    (T_TARIFF, "thump", dict(gain=0.54)),
+    (T_MICRO - 0.35, "riser", dict(dur=0.60, gain=0.34)),
+    (T_MICRO, "boom", dict(gain=0.50)),
+    (T_MONEY_FLOW, "swish", dict(dur=0.40, gain=0.34)),
+    (T_MEME_AT - 0.14, "record_scratch", dict(gain=0.48)),
+    (T_MEME_AT, "pop", dict(gain=0.52)),
+    (T_VHS_FWD, "vhs_ff", dict(dur=0.68, gain=0.46)),
+    (T_MARCH, "pop", dict(gain=0.46)),
+    (T_POLL, "paper_flip", dict(gain=0.44)),
+    (T_VOTE_CARD, "ding", dict(gain=0.44)),
+    (T_BALLOTS, "click", dict(gain=0.48)),
+    (T_BALLOTS + 0.24, "click", dict(gain=0.48)),
+    (T_LONDON, "whoosh", dict(dur=0.75, gain=0.38)),
+    (T_UK_ARC, "swish", dict(dur=0.48, gain=0.34)),
+    (T_GAVEL + 0.20, "gavel", dict(gain=0.64)),
+    (T_REJECT - 0.04, "boom", dict(gain=0.60)),
+    (T_CTA, "whoosh", dict(dur=0.95, gain=0.36)),
+    (T_CTA + 0.45, "ding", dict(gain=0.42)),
+]
+
+BEAT_MARKS = [
+    T_WA_FLY / DURATION,
+    T_VHS_BACK / DURATION,
+    T_MICRO / DURATION,
+    T_VHS_FWD / DURATION,
+    T_LONDON / DURATION,
+    T_CTA / DURATION,
 ]
 
 
+def _chapter_for(t: float) -> tuple[str, str]:
+    """Returns (chapter_label, accent_hex) for the top brand pill."""
+    if t < T_WA_FLY:
+        return ("01 · 호주 분리독립 미스터리", BR.CRIMSON)
+    if t < T_VHS_BACK:
+        return ("02 · 텍사스 3.6배 거대 영토", BR.GOLD)
+    if t < T_MICRO:
+        return ("03 · 1900 황금 러시 vs 관세", BR.GOLD)
+    if t < T_VHS_FWD:
+        return ("04 · 불공정 게임의 실체", BR.CRIMSON)
+    if t < T_LONDON:
+        return ("05 · 1933 충격의 주민투표", BR.GOLD)
+    if t < T_CTA:
+        return ("06 · 영국 의회 전면 기각", BR.CRIMSON)
+    return ("07 · 여러분의 선택은?", BR.EMERALD)
+
+
 def setup() -> dict:
-    return dict(global_borders=all_borders())
+    from engine.memes import MemeRenderer
+
+    return dict(
+        global_borders=all_borders(),
+        meme_renderer=MemeRenderer(HERE, fps=FPS),
+    )
 
 
 def camera(t: float) -> View:
@@ -153,218 +262,304 @@ def draw(fr, st: dict) -> None:
     t = fr.t
     c = fr.ctx
 
-    # 1. Era color grading (Satellite 1933 <-> Antique Parchment 1900)
-    vintage_in = E.prog(t, T_VHS_START + 0.15, T_VHS_END, E.smooth)
-    vintage_out = E.prog(t, T_LONDON - 0.35, T_LONDON + 0.25, E.smooth)
+    # 1. Era color grading (Modern Satellite <-> 1900 Antique Parchment Atlas)
+    vintage_in = E.prog(t, T_VHS_BACK + 0.15, T_VHS_BACK_END, E.smooth)
+    vintage_out = E.prog(t, T_VHS_FWD + 0.15, T_VHS_FWD_END, E.smooth)
     vintage = vintage_in * (1.0 - vintage_out)
 
-    fr.grade_era(vintage=vintage, darken=0.14 * (1.0 - vintage * 0.5), desat=0.06)
-    fr.vignette(0.36 + 0.08 * vintage)
+    fr.grade_era(vintage=vintage, darken=0.16 * (1.0 - vintage * 0.45), desat=0.06)
+    fr.vignette(0.40 + 0.08 * vintage)
 
-    # 2. Context borders (subtle white on satellite; crisp thin dashed/solid sepia on 1900 antique map)
+    # 2. Borders
     fr.draw_global_borders(st["global_borders"], alpha=0.18 * (1.0 - vintage * 0.5), color="#FFFFFF", width=1.2)
     if vintage > 0.05:
-        fr.draw_shapes_borders(AUS_STATES, alpha=0.62 * vintage, color="#4A4235", width=2.0, dash=[8, 6])
+        fr.draw_shapes_borders(AUS_STATES, alpha=0.65 * vintage, color="#4A4235", width=2.2, dash=[8, 6])
     else:
-        fr.draw_shapes_borders(AUS_STATES, alpha=0.22, color="#E8EEF5", width=1.3)
+        fr.draw_shapes_borders(AUS_STATES, alpha=0.24, color="#E8EEF5", width=1.4)
 
-    # 3. Spotlight & Dimming on Western Australia (vivid terrain inside, soft slate dim outside)
-    spot_a = E.prog(t, T_SPOTLIGHT - 0.1, T_SPOTLIGHT + 0.45) * (1.0 - vintage * 0.82)
-    spot_border = E.prog(t, T_SPOTLIGHT - 0.05, T_SPOTLIGHT + 0.85, E.in_out_cubic)
+    # 3. Spotlight & Dimming on Western Australia
+    spot_a = E.prog(t, 0.0, 0.35) * (1.0 - vintage * 0.80)
+    spot_border = E.prog(t, 0.05, 0.85, E.in_out_cubic)
     wa_sr = fr.spotlight(
         WA,
-        dim_alpha=0.44 * spot_a,
-        dim_color="#0A1424",
-        glow_color="#FAF3DE",
+        dim_alpha=0.46 * spot_a,
+        dim_color=BR.OCEAN_DIM,
+        glow_color="#FFE8A3",
         border_color="#FFFFFF",
-        border_w=3.2,
+        border_w=3.6,
         border_progress=spot_border,
         alpha=spot_a,
     )
     if not wa_sr:
         wa_sr = fr.screen_rings(fr.wrap_rings(WA.merc_rings))
-
-    # Subtle WA highlight outline in 1900 antique mode too
     if vintage > 0.08 and wa_sr:
-        fr.stroke(wa_sr, width=3.2, color="#8C3B2B", alpha=0.80 * vintage)
+        fr.stroke(wa_sr, width=3.6, color="#9C382A", alpha=0.84 * vintage)
 
-    # 4. Beat 2: WA Flag Polygon Masking + Spherical True-Size Texas Overlay (x 3.6)
-    flag_a = E.envelope(t, T_WA_FLAG, T_VOTE_MOVE + 0.45, fade_in=0.22, fade_out=0.40)
+    # 4. HOOK (0~T_WA_FLY): Shocked jumping citizens + flying ballot/document on WA
+    hook_env = E.envelope(t, 0.05, T_WA_FLY + 0.25, fade_in=0.12, fade_out=0.22)
+    if hook_env > 0.01:
+        wx, wy = fr.ll_to_screen(WA.centroid[0], WA.centroid[1] - 3.5)
+        SP.radar_pulse(c, wx, wy, t=t, color=BR.CRIMSON, max_r=110.0, alpha=hook_env)
+        p1 = E.prog(t, 0.12, 0.48)
+        p2 = E.prog(t, 0.24, 0.60)
+        SP.person(c, wx - 110, wy + 55, scale=1.35, role="voter", facing=1, alpha=hook_env,
+                  t=t, phase=0.0, action="cheer", mood="happy", pop_p=p1, prop="sign", sign_text="독립!")
+        SP.person(c, wx + 108, wy + 60, scale=1.35, role="citizen", facing=-1, alpha=hook_env,
+                  t=t, phase=0.4, action="shock", mood="shocked", pop_p=p2)
+        if t >= T_PAPER - 0.15:
+            bp = E.prog(t, T_PAPER - 0.15, T_PAPER + 0.45, E.out_back)
+            SP.ballot_paper(c, wx + 6, wy - 70 + math.sin(t * 9.0) * 6, scale=1.55 * bp,
+                            angle_deg=-14 + math.sin(t * 7.0) * 8, checked=True, alpha=hook_env)
+
+    # 5. OPEN LOOP: WA Flag Masking + Spherical True-Size Texas Slam (× 3.6배) + Giant '?!'
+    flag_a = E.envelope(t, T_WA_FLAG - 0.05, T_VHS_BACK + 0.15, fade_in=0.18, fade_out=0.25)
     if flag_a > 0.01 and wa_sr:
-        wipe = E.prog(t, T_WA_FLAG, T_WA_FLAG + 0.72, E.in_out_cubic)
-        fr.fill_flag(wa_sr, "au-wa", alpha=0.90 * flag_a, wipe=wipe, preserve_relief=0.14)
-        fr.glow_stroke(wa_sr, width=3.2, color="#FFFFFF", alpha=flag_a, glow=10.0)
+        wipe = E.prog(t, T_WA_FLAG - 0.05, T_WA_FLAG + 0.65, E.in_out_cubic)
+        fr.fill_flag(wa_sr, "au-wa", alpha=0.90 * flag_a, wipe=wipe, preserve_relief=0.12)
+        fr.glow_stroke(wa_sr, width=3.8, color="#FFFFFF", glow_color=BR.GOLD, alpha=flag_a, glow=12.0)
 
-    tx_a = E.envelope(t, T_TEXAS, T_VOTE_MOVE + 0.40, fade_in=0.18, fade_out=0.35)
+    tx_a = E.envelope(t, T_TEXAS - 0.05, T_WHY + 0.35, fade_in=0.14, fade_out=0.28)
     if tx_a > 0.01:
-        drop_p = E.prog(t, T_TEXAS, T_TEXAS + 0.55, E.out_cubic)
+        drop_p = E.prog(t, T_TEXAS - 0.05, T_TEXAS + 0.44, E.out_bounce)
         tx_raw = fr.screen_rings(fr.wrap_rings(TX_ON_WA_MERC))
         if tx_raw:
             x0, y0, x1, y1 = rings_bbox(tx_raw)
             tcx, tcy = (x0 + x1) * 0.5, (y0 + y1) * 0.5
-            lift_k = 1.0 + (1.0 - drop_p) * 0.16
+            lift_k = 1.0 + (1.0 - drop_p) * 0.24
             tx_sr = [scale_about(tcx, tcy, lift_k)(r) for r in tx_raw]
-            fr.shadow(tx_sr, dx=10 + (1 - drop_p) * 14, dy=14 + (1 - drop_p) * 20, blur=20, alpha=0.48 * tx_a)
-            fr.fill_flag(tx_sr, "us-tx", alpha=0.94 * tx_a, wipe=1.0, preserve_relief=0.06)
-            fr.stroke(tx_sr, width=3.0, color="#F6F3EB", alpha=tx_a)
-            # Clean Texas label & x 3.6 scale badge
+            fr.shadow(tx_sr, dx=12 + (1 - drop_p) * 18, dy=16 + (1 - drop_p) * 26, blur=22, alpha=0.52 * tx_a)
+            fr.fill_flag(tx_sr, "us-tx", alpha=0.95 * tx_a, wipe=1.0, preserve_relief=0.05)
+            fr.stroke(tx_sr, width=3.8, color="#F7F3E9", alpha=tx_a)
             TY.paint_text(
-                c, "텍사스", tcx, y1 + 32, alpha=tx_a,
-                family="sans_bold", size=34, fill=(255, 255, 255, 255),
-                stroke_width=3, stroke_fill=(14, 18, 26, 225), shadow_blur=5,
+                c, "텍사스", tcx, y1 + 38, alpha=tx_a,
+                family="gmarket_bold", size=44, fill=(255, 255, 255, 255),
+                stroke_width=6, stroke_fill=(14, 18, 26, 240), shadow_blur=6,
             )
-            mult_p = E.prog(t, T_MULT, T_MULT + 0.32, E.out_back)
-            IG.multiplier_badge(c, min(W - 185, x1 + 82), tcy - 18, text="× 3.6", scale=mult_p, alpha=tx_a)
+            mult_p = E.prog(t, T_MULT - 0.05, T_MULT + 0.32, E.out_back)
+            IG.multiplier_badge(c, min(W - 195, x1 + 60), tcy - 28, text="× 3.6배", scale=mult_p, alpha=tx_a)
 
-    # 5. Beat 1: Opening Hook big white '?'
-    q_a = E.envelope(t, T_QMARK, T_FLY_WA + 0.15, fade_in=0.12, fade_out=0.22)
-    if q_a > 0.01:
-        q_sc = E.prog(t, T_QMARK, T_QMARK + 0.34, E.out_back)
-        wx, wy = fr.ll_to_screen(WA.centroid[0], WA.centroid[1])
-        SP.hook_question(c, wx, wy - 10, scale=q_sc, symbol="?", alpha=q_a)
+    why_a = E.envelope(t, T_WHY - 0.05, T_VHS_BACK + 0.12, fade_in=0.10, fade_out=0.18)
+    if why_a > 0.01:
+        q_sc = E.prog(t, T_WHY - 0.05, T_WHY + 0.28, E.out_back)
+        wx, wy = fr.ll_to_screen(WA.centroid[0], WA.centroid[1] - 0.5)
+        SP.hook_question(c, wx, wy, scale=q_sc, symbol="?!", alpha=why_a, t=t)
 
-    # 6. Beat 3: Minimal Cream-White Infographic Card + 3-Ballot Diagram + People Silhouette Grid
-    vote_a = E.envelope(t, T_VOTE_CARD, T_VHS_START + 0.12, fade_in=0.16, fade_out=0.20)
-    if vote_a > 0.01:
-        card_sc = E.prog(t, T_VOTE_CARD, T_VOTE_CARD + 0.34, E.out_back)
-        chk_p = E.prog(t, T_BALLOTS - 0.15, T_BALLOTS + 0.35, E.out_cubic)
-        IG.cream_card(
-            c, W * 0.5, 575,
-            headline="3명 중 2명",
-            subline="유권자 438,000명 · 탈퇴 찬성 68%",
-            width=630, height=162,
-            show_checkbox=True, check_progress=chk_p,
-            scale=card_sc, alpha=vote_a,
-        )
-        ballot_p = E.prog(t, T_BALLOTS - 0.1, T_BALLOTS + 0.75, E.linear)
-        IG.ballot_ratio_diagram(c, W * 0.5, 755, total=3, checked=2, progress=ballot_p, alpha=vote_a)
-
-        ppl_p = E.prog(t, T_PEOPLE - 0.1, T_PEOPLE + 0.70, E.out_cubic)
-        IG.people_pictogram_grid(c, W * 0.5, 925, cols=10, rows=2, ratio=0.66, progress=ppl_p, alpha=vote_a)
-
-    # 7. Beat 5 (1900 Vintage Era): Goldfields, Miners, Banknotes, Steamship, Desert Barrier
-    era1900_a = E.envelope(t, T_VHS_END - 0.10, T_LONDON - 0.10, fade_in=0.22, fade_out=0.30)
+    # 6. BEAT 1 (1900 Antique Era): Gold Mine + Cheering Miners + Steamship + Sydney Factory + Protesters
+    era1900_a = E.envelope(t, T_VHS_BACK_END - 0.12, T_VHS_FWD + 0.12, fade_in=0.20, fade_out=0.22)
+    gold_env = era1900_a * (1.0 - E.prog(t, T_EAST_FLY, T_EAST_FLY + 0.50, E.smooth))
     if era1900_a > 0.01:
-        # Goldfields Mine Tower + Miners + Money Stack (cleanly fades out when Polling Place enters)
-        gold_env = era1900_a * (1.0 - E.prog(t, T_VOTERS - 0.45, T_VOTERS - 0.05, E.smooth))
-        gold_p = E.prog(t, T_GOLD, T_GOLD + 0.36, E.out_back)
+        # Goldfields Mine + Miners + Money Stack (fades cleanly when east conflict enters)
+        gold_p = E.prog(t, T_GOLD - 0.10, T_GOLD + 0.36)
         if gold_p > 0.01 and gold_env > 0.01:
             gx, gy = fr.ll_to_screen(*GOLDFIELDS)
-            SP.mine_tower(c, gx, gy, scale=1.22 * gold_p, t=t, alpha=gold_env)
-            m1_p = E.prog(t, T_GOLD + 0.14, T_GOLD + 0.44, E.out_back)
-            m2_p = E.prog(t, T_GOLD + 0.24, T_GOLD + 0.54, E.out_back)
-            SP.person(c, gx - 88, gy + 24, scale=1.05 * m1_p, role="miner", facing=1, alpha=gold_env)
-            SP.person(c, gx + 86, gy + 28, scale=0.98 * m2_p, role="miner", facing=-1, alpha=gold_env)
+            SP.mine_tower(c, gx, gy, scale=1.35, t=t, alpha=gold_env, pop_p=gold_p)
+            m1_p = E.prog(t, T_GOLD + 0.08, T_GOLD + 0.42)
+            m2_p = E.prog(t, T_GOLD + 0.18, T_GOLD + 0.52)
+            SP.person(c, gx - 98, gy + 32, scale=1.18, role="miner", facing=1, alpha=gold_env,
+                      t=t, phase=0.0, action="cheer", mood="happy", pop_p=m1_p, prop="pickaxe")
+            SP.person(c, gx + 96, gy + 34, scale=1.12, role="miner", facing=-1, alpha=gold_env,
+                      t=t, phase=0.5, action="walk", mood="happy", pop_p=m2_p, prop="gold")
 
-        # Rising money stack near Perth/Goldfields
-        wealth_p = E.prog(t, T_WEALTH, T_WEALTH + 0.65, E.out_cubic)
+        wealth_p = E.prog(t, T_GOLD + 0.45, T_GOLD + 1.15, E.linear)
         if wealth_p > 0.01 and gold_env > 0.01:
             px, py = fr.ll_to_screen(*PERTH)
-            SP.money_stack(c, px + 74, py - 92, scale=1.18, count=5, progress=wealth_p, alpha=gold_env)
+            SP.money_stack(c, px + 76, py - 95, scale=1.30, count=5, progress=wealth_p, alpha=gold_env, t=t)
 
-        # Coastal steamship sailing south-to-north along WA coast
-        ship_a = E.envelope(t, T_VHS_END, T_TARIFF + 0.25, fade_in=0.3, fade_out=0.35)
+        # Coastal Steamship pitching & sailing up the WA coast
+        ship_a = E.envelope(t, T_VHS_BACK_END, T_MICRO + 0.30, fade_in=0.25, fade_out=0.30)
         if ship_a > 0.01:
-            sp_frac = E.prog(t, T_VHS_END, T_TARIFF + 0.25, E.linear)
-            slon = 113.2 + 0.8 * math.sin(sp_frac * 2.5)
-            slat = -34.2 + sp_frac * 6.5
+            sp_frac = E.prog(t, T_VHS_BACK_END, T_MICRO + 0.30, E.linear)
+            slon = 112.8 + 0.9 * math.sin(sp_frac * 2.8)
+            slat = -34.6 + sp_frac * 7.2
             sx, sy = fr.ll_to_screen(slon, slat)
-            SP.steamship(c, sx, sy, scale=1.05, t=t, facing=1, alpha=ship_a)
+            SP.steamship(c, sx, sy, scale=1.15, t=t, facing=1, alpha=ship_a)
 
-        # Striped Border Barrier on WA-SA frontier when desert/isolation mentioned
-        bar_a = E.envelope(t, T_DESERT - 0.1, T_LONDON - 0.15, fade_in=0.18, fade_out=0.25)
-        if bar_a > 0.01:
-            bar_sc = E.prog(t, T_DESERT - 0.1, T_DESERT + 0.28, E.out_back)
+        # Sydney Chugging Factory + Warning Border Barrier + Angry Protesters
+        if t >= T_EAST_FLY + 0.25:
+            fac_p = E.prog(t, T_SYDNEY - 0.15, T_SYDNEY + 0.30)
+            fx_s, fy_s = fr.ll_to_screen(SYDNEY[0] - 2.6, SYDNEY[1] - 0.5)
+            SP.factory(c, fx_s, fy_s, scale=1.28, t=t, alpha=era1900_a, pop_p=fac_p)
+
+            bar_p = E.prog(t, T_TARIFF - 0.15, T_TARIFF + 0.28, E.out_back)
             bx, by = fr.ll_to_screen(*BORDER_PT)
-            SP.border_barrier(c, bx, by, scale=1.15 * bar_sc, open_p=0.0, alpha=bar_a)
+            SP.border_barrier(c, bx, by, scale=1.24 * bar_p, open_p=0.0, alpha=era1900_a, t=t, alarm=True)
 
-        # Beat 6: Smoking Factory in Sydney + Polling Place & Voters + Flying Ballots in WA
-        fac_a = E.envelope(t, T_TARIFF - 0.05, T_LONDON - 0.10, fade_in=0.16, fade_out=0.25)
-        if fac_a > 0.01:
-            fac_sc = E.prog(t, T_TARIFF - 0.05, T_TARIFF + 0.30, E.out_back)
-            fx_s, fy_s = fr.ll_to_screen(SYDNEY[0] - 3.0, SYDNEY[1] - 0.5)
-            SP.factory(c, fx_s, fy_s, scale=1.12 * fac_sc, t=t, alpha=fac_a)
+            # Angry protesting WA citizens shaking signs at the border!
+            ang_p = E.prog(t, T_TARIFF + 0.05, T_TARIFF + 0.40)
+            if ang_p > 0.01:
+                SP.person(c, bx - 115, by + 58, scale=1.18, role="citizen", facing=1, alpha=era1900_a,
+                          t=t, phase=0.1, action="angry", mood="angry", pop_p=ang_p, prop="sign", sign_text="관세!")
+                SP.person(c, bx - 200, by + 44, scale=1.14, role="voter", facing=1, alpha=era1900_a,
+                          t=t, phase=0.7, action="protest", mood="angry", pop_p=ang_p, prop="sign", sign_text="반대!")
 
-        poll_a = E.envelope(t, T_VOTERS - 0.15, T_LONDON - 0.10, fade_in=0.16, fade_out=0.25)
-        if poll_a > 0.01:
-            px, py = fr.ll_to_screen(PERTH[0] + 2.8, PERTH[1] + 2.5)
-            p_sc = E.prog(t, T_POLL - 0.32, T_POLL + 0.08, E.out_back)
-            SP.polling_place(c, px + 18, py - 24, scale=1.12 * p_sc, label="POLLING PLACE", alpha=poll_a)
-            for idx, (ox, oy, dt) in enumerate(((-96, 38, 0.0), (-42, 48, 0.09), (102, 40, 0.16))):
-                vp = E.prog(t, T_VOTERS + dt, T_VOTERS + dt + 0.28, E.out_back)
-                SP.person(c, px + ox, py + oy, scale=0.95 * vp, role="voter", facing=1 if ox < 0 else -1, alpha=poll_a)
-            # Flying ballots arcing into polling place
-            for b_i, dt in enumerate((0.0, 0.16, 0.32)):
-                bp = E.prog(t, T_POLL + dt, T_POLL + dt + 0.60, E.out_cubic)
-                if 0.01 < bp < 0.98:
-                    bx0, by0 = px - 98 + b_i * 25, py + 15
-                    bx1, by1 = px + 18, py - 58
-                    cur_x = bx0 + (bx1 - bx0) * bp
-                    cur_y = by0 + (by1 - by0) * bp - math.sin(math.pi * bp) * 65.0
-                    SP.ballot_paper(c, cur_x, cur_y, scale=0.88, angle_deg=-22 + bp * 32, checked=True, alpha=poll_a * (1.0 - bp * 0.4))
+        # Micro-hook: Animated money-drain arc siphoning wealth from Perth -> Sydney!
+        if t >= T_MONEY_FLOW - 0.15:
+            flow_p = E.prog(t, T_MONEY_FLOW - 0.15, T_MONEY_FLOW + 1.05, E.in_out_cubic)
+            fr.arc(PERTH, (SYDNEY[0] - 2.6, SYDNEY[1] - 0.5), progress=flow_p,
+                   color=BR.GOLD, width=7.5, alpha=era1900_a, bend=-0.22, dash=[16, 10], arrow=True, head=26.0)
+            if flow_p > 0.45:
+                fx_s, fy_s = fr.ll_to_screen(SYDNEY[0] - 5.5, SYDNEY[1] - 6.0)
+                SP.money_stack(c, fx_s, fy_s, scale=1.35, count=6, progress=E.prog(flow_p, 0.45, 1.0), alpha=era1900_a, t=t)
 
-    # 8. Beat 7: Petition Arc toward UK Parliament + Cream Card & Red '기각' Stamp
-    pet_a = E.envelope(t, T_LONDON - 0.05, T_FINALE + 0.20, fade_in=0.18, fade_out=0.28)
-    if pet_a > 0.01:
-        arc_p = E.prog(t, T_LONDON, T_LONDON + 0.90, E.in_out_cubic)
-        fr.arc(WA.centroid, (96.0, -5.0), progress=arc_p, color="#F6F3EB", width=5.5, alpha=pet_a, bend=0.14, dash=[14, 10], arrow=True)
-        # Destination label near top-left edge along arc
-        if arc_p > 0.35:
-            lx, ly = fr.ll_to_screen(102.0, -7.5)
-            TY.paint_text(
-                c, "↖ 영국 의회 (런던)", max(230, lx), max(380, ly - 24), alpha=pet_a * E.prog(arc_p, 0.35, 0.75),
-                family="sans_bold", size=34, fill=(252, 248, 238, 255),
-                stroke_width=3, stroke_fill=(14, 18, 26, 220),
+    # 7. BEAT 2 (1933 Referendum): Marching Voter Crowd -> Polling Place + Count-up Infographic Card
+    vote_scene_a = E.envelope(t, T_VHS_FWD_END - 0.10, T_LONDON - 0.05, fade_in=0.18, fade_out=0.22)
+    if vote_scene_a > 0.01:
+        # Cleanly fade marching crowd & polling place out completely as data card takes stage
+        march_fade = vote_scene_a * (1.0 - E.prog(t, T_VOTE_CARD - 0.15, T_VOTE_CARD + 0.22, E.smooth))
+        if march_fade > 0.01:
+            px, py = fr.ll_to_screen(*POLL_PT)
+            poll_pop = E.prog(t, T_MARCH - 0.10, T_MARCH + 0.35)
+            SP.polling_place(c, px + 36, py - 10, scale=1.32, label="1933 투표소", alpha=march_fade, t=t, pop_p=poll_pop)
+
+            march_p = E.prog(t, T_MARCH - 0.15, T_VOTE_CARD + 0.10, E.linear)
+            SP.marching_crowd(
+                fr, (115.0, -32.2), (118.0, -29.2), progress=march_p,
+                count=4, role="voter", scale=1.10, alpha=march_fade, prop="ballot",
             )
-        card_sc = E.prog(t, T_LONDON + 0.22, T_LONDON + 0.52, E.out_back)
-        IG.cream_card(
-            c, W * 0.5, 650,
-            headline="독립 청원서",
-            subline="영국 의회 심사 · 1935",
-            width=520, height=148,
-            show_checkbox=False, scale=card_sc, alpha=pet_a,
-        )
-        stamp_p = E.prog(t, T_REJECT - 0.05, T_REJECT + 0.24, E.out_cubic)
-        if stamp_p > 0.01:
-            IG.editorial_stamp(c, W * 0.5 + 150, 765, text="기각", progress=stamp_p, color="#B8292F", angle_deg=-11.0, alpha=pet_a)
+            for b_i, dt in enumerate((0.0, 0.18, 0.36, 0.54)):
+                bp = E.prog(t, T_POLL + dt, T_POLL + dt + 0.65, E.out_cubic)
+                if 0.01 < bp < 0.98:
+                    bx0, by0 = px - 135 + b_i * 22, py + 35
+                    bx1, by1 = px + 36, py - 68
+                    cur_x = bx0 + (bx1 - bx0) * bp
+                    cur_y = by0 + (by1 - by0) * bp - math.sin(math.pi * bp) * 95.0
+                    SP.ballot_paper(c, cur_x, cur_y, scale=1.08, angle_deg=-26 + bp * 52,
+                                    checked=True, alpha=march_fade * (1.0 - bp * 0.35))
 
-    # 9. Clean Editorial Map Place Labels (direct on map, zero boxes! Note: Southern Hemisphere +lat = North)
-    if t < T_VOTE_CARD - 0.1 or t > T_FINALE + 0.2:
-        la = 1.0 if t > T_FINALE + 0.4 else E.envelope(t, 0.6, T_VOTE_CARD, fade_in=0.4, fade_out=0.3)
-        TY.map_label(fr, "서호주", WA.centroid[0] - 0.5, WA.centroid[1] + 11.2, alpha=la, size=42, uppercase=False)
-        if t < T_FLY_WA or t > T_FINALE + 0.5:
-            TY.map_label(fr, "호주", 141.0, -25.2, alpha=la * 0.78, size=36, italic=True)
+        # Odometer Count-Up Cream Card + 3-Ballot Diagram + Gold People Pictogram Grid
+        card_a = E.envelope(t, T_VOTE_CARD - 0.05, T_LONDON - 0.05, fade_in=0.14, fade_out=0.20)
+        if card_a > 0.01:
+            card_sc = E.prog(t, T_VOTE_CARD - 0.05, T_VOTE_CARD + 0.30, E.out_back)
+            cnt_p = E.prog(t, T_VOTE_CARD, T_VOTE_CARD + 0.95)
+            chk_p = E.prog(t, T_VOTE_CARD + 0.10, T_VOTE_CARD + 0.55, E.out_cubic)
+            pct_str = IG.animated_counter(66.2, cnt_p, prefix="찬성 ", suffix="%", decimals=1)
+            ppl_str = IG.animated_counter(438000, cnt_p, prefix="유권자 ", suffix="명 · 3명 중 2명")
+            IG.cream_card(
+                c, W * 0.5, 555,
+                headline=pct_str,
+                subline=ppl_str,
+                kicker="1933 주민투표",
+                width=710, height=180,
+                show_checkbox=True, check_progress=chk_p,
+                scale=card_sc, alpha=card_a, headline_size=64,
+            )
+            ballot_p = E.prog(t, T_BALLOTS - 0.20, T_BALLOTS + 0.72, E.linear)
+            IG.ballot_ratio_diagram(c, W * 0.5, 765, total=3, checked=2, progress=ballot_p, alpha=card_a)
+
+            ppl_p = E.prog(t, T_BALLOTS + 0.15, T_BALLOTS + 1.05, E.out_cubic)
+            IG.people_pictogram_grid(c, W * 0.5, 960, cols=10, rows=2, ratio=0.66, progress=ppl_p, alpha=card_a)
+
+    # 8. Clean Bold Gmarket Sans Map Place Labels (drawn BEFORE Payoff/CTA cards so cards sit cleanly on top)
+    if t < T_VHS_BACK:
+        la = E.envelope(t, 0.35, T_WHY + 0.3, fade_in=0.3, fade_out=0.25)
+        TY.map_label(fr, "서호주", WA.centroid[0] - 0.5, WA.centroid[1] + 11.4, alpha=la, size=48)
+        if t < T_WA_FLY:
+            TY.map_label(fr, "호주", 141.5, -25.2, alpha=la * 0.85, size=40, italic=True)
 
     if era1900_a > 0.05:
-        TY.map_label(fr, "퍼스", PERTH[0], PERTH[1], alpha=era1900_a, size=32, dy=40, dot=True)
+        TY.map_label(fr, "퍼스", PERTH[0], PERTH[1], alpha=era1900_a, size=38, dy=46, dot=True, pulse=True)
         if gold_env > 0.05:
-            TY.map_label(fr, "금광 지대", GOLDFIELDS[0], GOLDFIELDS[1], alpha=gold_env, size=30, dy=48, italic=True)
-        if t > T_FLY_EAST + 0.5:
-            TY.map_label(fr, "시드니", SYDNEY[0] - 3.0, SYDNEY[1], alpha=era1900_a, size=32, dy=42, dot=True)
+            TY.map_label(fr, "금광 지대", GOLDFIELDS[0], GOLDFIELDS[1], alpha=gold_env, size=34, dy=56, italic=True)
+        if t > T_EAST_FLY + 0.45:
+            TY.map_label(fr, "시드니", SYDNEY[0] - 2.6, SYDNEY[1], alpha=era1900_a, size=38, dy=48, dot=True, pulse=True)
 
-    # 10. Top Safe-Zone Classic Serif Year Header (1933 <-> 1900)
-    if t < T_VHS_START + 0.25:
-        ya = E.prog(t, T_HOOK_1933 - 0.1, T_HOOK_1933 + 0.35)
-        TY.year_header(c, "1933", alpha=ya, W=W, y=205)
-    elif t < T_LONDON - 0.15:
-        ya = E.prog(t, T_VHS_START + 0.30, T_VHS_END + 0.15)
-        TY.year_header(c, "1900", alpha=ya, W=W, y=205)
+    # 9. PAYOFF: Petition Arc to London + Gavel Slam + '전면 기각' Stamp + Shocked Citizens
+    pet_a = E.envelope(t, T_LONDON - 0.05, T_CTA + 0.15, fade_in=0.16, fade_out=0.22)
+    if pet_a > 0.01:
+        arc_p = E.prog(t, T_LONDON, T_LONDON + 1.05, E.in_out_cubic)
+        fr.arc(WA.centroid, LONDON_EDGE, progress=arc_p, color="#F7F3E9", width=6.5,
+               alpha=pet_a, bend=0.16, dash=[16, 10], arrow=True, head=24.0)
+        if arc_p > 0.30:
+            lx, ly = fr.ll_to_screen(100.0, -7.0)
+            TY.paint_text(
+                c, "↖ 영국 의회 (런던)", max(255, lx), max(385, ly - 24),
+                alpha=pet_a * E.prog(arc_p, 0.30, 0.70),
+                family="gmarket_bold", size=38, fill=(255, 248, 232, 255),
+                stroke_width=5, stroke_fill=(14, 18, 26, 235),
+            )
+        card_sc = E.prog(t, T_LONDON + 0.15, T_LONDON + 0.48, E.out_back)
+        IG.cream_card(
+            c, W * 0.5, 650,
+            headline="서호주 독립 청원서",
+            subline="영국 의회 심사 · 1935",
+            kicker="런던 직송",
+            width=640, height=168,
+            show_checkbox=False, scale=card_sc, alpha=pet_a, headline_size=52,
+        )
+        if t >= T_GAVEL:
+            gp = E.prog(t, T_GAVEL, T_GAVEL + 0.48, E.linear)
+            SP.gavel_slam(c, W * 0.5 + 170, 520, progress=gp, scale=1.22, alpha=pet_a)
+        stamp_p = E.prog(t, T_REJECT - 0.12, T_REJECT + 0.24, E.linear)
+        if stamp_p > 0.01:
+            IG.editorial_stamp(c, W * 0.5 + 120, 775, text="전면 기각", progress=stamp_p,
+                               color=BR.CRIMSON, angle_deg=-10.0, alpha=pet_a)
+            sh_p = E.prog(t, T_REJECT, T_REJECT + 0.32)
+            SP.person(c, W * 0.5 - 190, 1020, scale=1.35, role="voter", facing=1, alpha=pet_a,
+                      t=t, phase=0.0, action="shock", mood="shocked", pop_p=sh_p, prop="none")
+            SP.person(c, W * 0.5 + 190, 1020, scale=1.35, role="citizen", facing=-1, alpha=pet_a,
+                      t=t, phase=0.35, action="angry", mood="angry", pop_p=sh_p, prop="none")
+
+    # 10. OPINION CTA (Ending 5s): Debate Question Card + Pro/Con Animated Characters (zero label clutter)
+    cta_a = E.envelope(t, T_CTA + 0.15, DURATION - 0.10, fade_in=0.22, fade_out=0.25)
+    if cta_a > 0.01:
+        cta_sc = E.prog(t, T_CTA + 0.15, T_CTA + 0.52, E.out_back)
+        BR.cta_question_card(
+            c,
+            question="지금 서호주 독립,\n찬성 vs 반대?",
+            option_a="찬성한다",
+            option_b="반대한다",
+            kicker="댓글로 투표하세요!",
+            W=W, y=1040.0, scale=cta_sc, alpha=cta_a, t=t,
+        )
+        SP.person(c, 225, 865, scale=1.28, role="voter", facing=1, alpha=cta_a,
+                  t=t, phase=0.0, action="cheer", mood="happy", pop_p=cta_sc, prop="sign", sign_text="찬성!")
+        SP.person(c, 855, 865, scale=1.28, role="official", facing=-1, alpha=cta_a,
+                  t=t, phase=0.4, action="protest", mood="determined", pop_p=cta_sc, prop="sign", sign_text="반대!")
+
+    # 11. Consistent Atlas Geo Brand Chrome (Progress Bar + Dynamic Chapter Pill + Year Header)
+    BR.progress_bar(c, t / max(1.0, DURATION), W=W, y=114.0, beat_marks=BEAT_MARKS, accent=BR.GOLD)
+    ch_label, ch_accent = _chapter_for(t)
+    BR.chapter_pill(c, ch_label, series="ATLAS GEO", W=W, y=166.0, accent=ch_accent)
+
+    if t < T_VHS_BACK + 0.25:
+        TY.year_header(c, "1933", alpha=E.prog(t, 0.0, 0.30), W=W, y=248.0)
+    elif t < T_VHS_FWD + 0.20:
+        TY.year_header(c, "1900", alpha=E.prog(t, T_VHS_BACK + 0.30, T_VHS_BACK_END + 0.15), W=W, y=248.0)
     else:
-        ya = E.prog(t, T_LONDON - 0.10, T_LONDON + 0.30)
-        TY.year_header(c, "1933", alpha=ya, W=W, y=205)
+        TY.year_header(c, "1933", alpha=E.prog(t, T_VHS_FWD + 0.25, T_VHS_FWD_END + 0.15), W=W, y=248.0)
 
-    # 11. VHS Analog Scanline + Bold White '<<' Rewind Transition (Section 4)
-    if T_VHS_START <= t <= T_VHS_END:
-        vp = (t - T_VHS_START) / max(0.01, T_VHS_END - T_VHS_START)
+    # 12. 0~2.6s 3-Way Aligned Huge Centered Opening Hook Banner (generous gap below 1933)
+    hook_banner_a = E.envelope(t, 0.0, T_PAPER - 0.05, fade_in=0.10, fade_out=0.22)
+    if hook_banner_a > 0.01:
+        hb_sc = E.prog(t, 0.0, 0.28, E.out_back)
+        BR.hook_banner(
+            c, HOOK_LINES[0], HOOK_LINES[1],
+            kicker="역사 충격 실화",
+            W=W, y=500.0, scale=hb_sc, alpha=hook_banner_a,
+            accent=BR.GOLD, kicker_bg=BR.CRIMSON, t=t,
+        )
+
+    # 13. VHS Analog Scanline Transitions (<< 1900 rewind & >> 1933 fast-forward)
+    if T_VHS_BACK <= t <= T_VHS_BACK_END:
+        vp = (t - T_VHS_BACK) / max(0.01, T_VHS_BACK_END - T_VHS_BACK)
         TR.vhs_fast_forward(fr, progress=vp, direction="rewind", intensity=1.0)
+    if T_VHS_FWD <= t <= T_VHS_FWD_END:
+        vp = (t - T_VHS_FWD) / max(0.01, T_VHS_FWD_END - T_VHS_FWD)
+        TR.vhs_fast_forward(fr, progress=vp, direction="forward", intensity=1.0)
 
-    # 12. Voiceover-Synced Korean Subtitles (2-5 words, boxless, above bottom 22% Shorts UI!)
-    sub_txt, sub_a = active_subtitle(SUBS, t)
+    # 14. Mid-video Meme / Reaction Cutaway (rendered via engine/memes.py above map, below subtitles!)
+    st["meme_renderer"].draw(fr, MEMES)
+
+    # 15. Big Centered Gmarket Sans Bold Korean Subtitles (70px, keyword highlights, kinetic pop-in!)
+    sub_txt, sub_a, sub_age = active_subtitle_ex(SUBS, t)
     if sub_txt:
-        TY.voiceover_subtitle(c, sub_txt, alpha=sub_a, W=W, y=1430, size=54)
+        TY.voiceover_subtitle(
+            c, sub_txt, alpha=sub_a, age=sub_age,
+            W=W, y=1365.0, size=70, highlights=HIGHLIGHTS, max_chars_per_line=11,
+        )
 
-    # 13. Subtle documentary fade-out at very end
-    tail_fade = E.prog(t, DURATION - 0.55, DURATION, E.in_cubic)
+    # 16. Brief clean fade at tail
+    tail_fade = E.prog(t, DURATION - 0.45, DURATION, E.in_cubic)
     if tail_fade > 0.005:
         c.set_source_rgba(0.02, 0.04, 0.07, tail_fade)
         c.rectangle(0, 0, W, H)

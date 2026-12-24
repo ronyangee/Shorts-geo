@@ -1,41 +1,61 @@
-# 시각 연출 레시피 사전 (Visual Recipes)
+# 시각 연출 레시피 사전 v2 (Visual Recipes)
 
-내레이션 문장의 의도에 따라 바로 조합해 쓸 수 있는 에디토리얼 다큐멘터리 시각 패턴 모음입니다.
+내레이션 비트와 감정 곡선에 맞춰 바로 조합해 쓰는 Atlas Shorts v2 모션·밈·브랜드 연출 사전입니다.
 
 ---
 
-## 1. 도입부 훅 (`?` 심볼 + 스포트라이트 + 세리프 연도 헤더)
-- **사용 시점**: *"1933년, 호주의 3분의 1이 나라를 떠나려 했다면?"*
-- **연출**: 넓은 위성 지도 미세 줌인 드리프트 + 주인공 지역 `fr.spotlight(shape)` + 상단 `typo.year_header(ctx, "1933", ...)` + 중앙 `sprites.hook_question(ctx, W/2, H*0.47, pop_p)` + `pop` SFX.
-
-## 2. 국기 폴리곤 마스킹 + 구면 실크기 비교 (`× 3.6`)
-- **사용 시점**: *"면적만 텍사스의 3.6배에 달하는 거대한 땅입니다."*
+## 1. 0~2.5초 3중 일치 오프닝 훅 (`hook_banner` + `punch` + `boom`)
+- **내레이션**: *"호주 땅의 3분의 1이 진짜로 독립에 찬성했는데, 딱 한 장의 서류 때문에 무산됐습니다."*
 - **연출**:
-  - 주인공 지역에 `fr.fill_flag(rings, flag_img, wipe=p)` 원형 와이프.
-  - 비교 대상(`admin1("Texas", "USA")`)을 `tx.moved_to(target_lon, target_lat)`로 구면 투영 이동 → 드롭 섀도 + 국기/머스터드 틴트 채우기 + `infographics.multiplier_badge(ctx, x, y, "× 3.6", p)`.
+  - `cam.punch(0.10, dur=0.50, zoom=1.12)` + `cam.shake(0.12, dur=0.28, px=12)` + `SFX: (0.05, "boom")`
+  - 주인공 지역 즉시 스포트라이트 + `brand.hook_banner(c, "호주 1/3이 독립했다?!", "서류 한 장에 무산", kicker="역사 충격 실화", t=t)`
+  - 중앙 Gmarket Sans Bold 대형 훅 텍스트 + 스쿼시 팝인 물음표/충격 캐릭터.
 
-## 3. 크림 화이트 수치 카드 + 투표용지/픽토그램 도식
-- **사용 시점**: *"유권자 3명 중 2명이 탈퇴에 찬성했습니다."*
+## 2. 국기 폴리곤 마스킹 + 구면 실크기 착지 (`moved_to` + `shake`)
+- **내레이션**: *"그것도 텍사스 3.6배 크기 땅이었는데요..."*
 - **연출**:
-  - `infographics.cream_card(ctx, cx, cy, headline="3명 중 2명", subline="438,000명 참여", checked=True, check_p=p)`
-  - 바로 아래에 `infographics.ballot_ratio(ctx, cx, cy+135, total=3, checked=2, progress=p)` 또는 `infographics.people_grid(ctx, cx, cy+140, cols=10, rows=2, ratio=0.66, progress=p)` 배치 + `click` / `paper_flip` SFX.
+  - `fr.fill_flag(wa_sr, "au-wa", wipe=p)` 원형 와이프.
+  - `TX.moved_to(...)` 공중 리프트 착지 + 착지 순간 `cam.shake(t_land, 0.30, px=16)` + `thump` SFX + `IG.multiplier_badge(c, ..., "× 3.6배")` + `TY.kinetic_callout(...)`.
 
-## 4. 시대 전환 (VHS 스캔라인 + `>>` / `<<` + 빈티지 고지도)
-- **사용 시점**: *"시간을 1900년으로 돌려보면 이유가 보입니다."*
+## 3. 살아 움직이는 2D 캐릭터 행진 & 시위 (`marching_crowd` & `person`)
+- **내레이션**: *"광부들은 금광에서 부를 쌓았지만, 동부 공장만 보호하는 관세에 분노해 투표소로 몰려갔습니다."*
 - **연출**:
-  - `vintage = E.prog(t, t_switch - 0.15, t_switch + 0.35)` 로 `fr.grade_era(vintage)` 구동.
-  - 전환 0.65초 동안 `transitions.vhs_fast_forward(fr, progress, direction="rewind"|"forward")` 오버레이 + `vhs_ff` SFX.
-  - 고지도 구간에서는 `fr.draw_borders(..., dashed=True, vintage=vintage)`로 행정 경계선을 명확히 표시.
+  - 금광 위 `SP.mine_tower(..., t=t)` + `SP.person(..., role="miner", action="cheer", mood="happy", t=t)`
+  - 동부→서부 갈등: `SP.factory(..., t=t)` + `SP.border_barrier(..., t=t, alarm=True)` + `SP.person(..., action="angry", mood="angry", prop="sign", sign_text="반대!", t=t)`
+  - 유권자 행렬: `SP.marching_crowd(fr, PERTH, POLL_PT, progress=p, count=4, role="voter", prop="ballot")` — 실제 지도 좌표를 걸어가는 보행 사이클 + 먼지 구름!
 
-## 5. 2D 카툰 스프라이트 서사 연출 (지도 좌표 고정)
-- **사용 시점**: *"금광 러시로 부를 쌓았지만, 동부 공장을 보호하려는 관세에 분노해 투표소로 향했습니다."*
-- **연출**: `x, y = fr.ll_to_screen(lon, lat)`로 지도 좌표에 정확히 앵커링:
-  - `sprites.mine_tower(ctx, x, y, scale, t)` + `sprites.money_stack(ctx, x+95, y+10, scale, p)`
-  - `sprites.person(ctx, x, y, role="miner"|"voter"|"citizen", scale=s)` 여러 명을 `0.08s` 시차로 `out_back` 팝인
-  - `sprites.steamship(ctx, x, y, scale, t)` 해안선 경로를 따라 이동
-  - `sprites.factory(ctx, x, y, scale, t)` + `sprites.border_barrier(ctx, x, y, open_p=0.0)`
-  - `sprites.polling_place(ctx, x, y, scale)` + 날아드는 `sprites.flying_ballot(ctx, x0, y0, x1, y1, p)`
+## 4. 중반 마이크로 훅 + 밈 컷어웨이 (`MEMES` + `record_scratch`)
+- **내레이션**: *"근데 진짜 문제는 여기서부터입니다. 돈은 서쪽이 다 벌고 세금 혜택은 동쪽만 가져갔죠."*
+- **연출**:
+  - `SFX: (t_meme - 0.15, "record_scratch")`
+  - `scene.py`의 `MEMES` 리스트에 선언:
+    ```python
+    MEMES = [
+        dict(
+            at=T_MEME,
+            duration=2.2,
+            src="comic:shocked",  # 또는 agent-memes로 받은 "assets/memes/vlipsy_xxx.mp4"
+            mode="pip",           # "pip" | "cut" | "overlay"
+            top_text="돈은 내가 다 벌었는데",
+            bottom_text="세금은 2배라고?!",
+            role="citizen",
+            y=830,
+        )
+    ]
+    ```
+  - Vlipsy 실제 클립으로 교체 시: `python3 make.py meme fetch <project> vlipsy:<ID>` 후 `src="assets/memes/<file>.mp4"`로 한 줄만 변경하면 영상·오디오·`.meme.json` 크레딧이 자동 통합됩니다.
 
-## 6. 결론 대권 경로 + 에디토리얼 스탬프
-- **사용 시점**: *"영국 의회에 청원을 보냈지만 결국 기각되고 맙니다."*
-- **연출**: `fr.arc(from_ll, to_ll, progress, dash=[14, 10], arrow=True)` + 크림 카드 + `infographics.editorial_stamp(ctx, cx, cy, "기각", progress)` + `thump` SFX.
+## 5. 카운트업 크림 카드 + 투표용지 + 사람 픽토그램
+- **내레이션**: *"결국 1933년 주민투표에서 43만 8천 명 중 66.2%, 무려 3명 중 2명이 탈퇴에 찬성했습니다."*
+- **연출**:
+  - `pct_txt = IG.animated_counter(66.2, p, prefix="찬성 ", suffix="%", decimals=1)`
+  - `cnt_txt = IG.animated_counter(438000, p, prefix="유권자 ", suffix="명 참여")`
+  - `IG.cream_card(c, W*0.5, 565, headline=pct_txt, subline=cnt_txt, kicker="1933 주민투표", check_progress=chk_p)`
+  - 바로 아래 `IG.ballot_ratio_diagram(...)` + `IG.people_pictogram_grid(...)` + `ding`/`click` SFX.
+
+## 6. 런던행 대권 경로 + 의사봉 타격 + `기각` 스탬프 + 논쟁 CTA
+- **내레이션**: *"하지만 영국 의회는 단칼에 기각했고... 여러분이라면 지금 독립 찬성 vs 반대?"*
+- **연출**:
+  - `fr.arc(PERTH, LONDON_DIR, progress=p, dash=[14, 10], arrow=True)` + `SP.gavel_slam(c, ..., progress=gp)` + `SFX: "gavel"` + `cam.shake(...)`
+  - `IG.editorial_stamp(c, ..., "전면 기각", progress=sp)` + 놀란 시민 캐릭터 `SP.person(..., action="shock")`
+  - 엔딩 4~5초: `brand.cta_question_card(c, "지금이라면 서호주 독립,", option_a="찬성", option_b="반대", kicker="댓글로 투표하세요!", t=t)` + `ding` SFX.

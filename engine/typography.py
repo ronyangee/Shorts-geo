@@ -1,35 +1,53 @@
 """Korean & Latin editorial typography rendered via Pillow FreeType -> cached PyCairo surfaces.
 
-Uses verified Noto Serif CJK KR (index=1) for classic serif year headers
-and Noto Sans CJK KR (index=1) for crisp map labels and clean boxless Korean subtitles.
+Primary Korean display & subtitle typeface:
+- Gmarket Sans Bold / Medium / Light (`assets/fonts/GmarketSansTTF*.ttf`) — crisp, bold, geometric,
+  commercial-free Korean typography optimized for mobile YouTube Shorts readability.
+- Noto Serif CJK KR (index=1) for classic archival documentary year headers,
+  with Noto Sans CJK KR fallback when needed.
 """
 from __future__ import annotations
 
 import math
 import os
+import re
 from functools import lru_cache
 
 import cairo
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-FONT_SANS_BOLD = ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 1)
-FONT_SANS_REG = ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 1)
+from .geo import ROOT
+
+FONTS_DIR = os.path.join(ROOT, "assets", "fonts")
+FONT_GMARKET_BOLD = (os.path.join(FONTS_DIR, "GmarketSansTTFBold.ttf"), 0)
+FONT_GMARKET_MED = (os.path.join(FONTS_DIR, "GmarketSansTTFMedium.ttf"), 0)
+FONT_GMARKET_LIGHT = (os.path.join(FONTS_DIR, "GmarketSansTTFLight.ttf"), 0)
+
+FONT_NOTO_SANS_BOLD = ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 1)
+FONT_NOTO_SANS_REG = ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 1)
 FONT_SERIF_BOLD = ("/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc", 1)
 FONT_SERIF_REG = ("/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc", 1)
 
 
-@lru_cache(maxsize=64)
-def get_font(family: str = "sans_bold", size: int = 48) -> ImageFont.FreeTypeFont:
+@lru_cache(maxsize=96)
+def get_font(family: str = "gmarket_bold", size: int = 48) -> ImageFont.FreeTypeFont:
     mapping = {
-        "sans_bold": FONT_SANS_BOLD,
-        "sans": FONT_SANS_REG,
-        "serif_bold": FONT_SERIF_BOLD,
-        "serif": FONT_SERIF_REG,
+        "gmarket_bold": (FONT_GMARKET_BOLD, FONT_NOTO_SANS_BOLD),
+        "gmarket_medium": (FONT_GMARKET_MED, FONT_NOTO_SANS_REG),
+        "gmarket_light": (FONT_GMARKET_LIGHT, FONT_NOTO_SANS_REG),
+        # Default sans_bold / sans now upgrade cleanly to Gmarket Sans Bold/Medium!
+        "sans_bold": (FONT_GMARKET_BOLD, FONT_NOTO_SANS_BOLD),
+        "sans": (FONT_GMARKET_MED, FONT_NOTO_SANS_REG),
+        "noto_bold": (FONT_NOTO_SANS_BOLD, FONT_GMARKET_BOLD),
+        "noto": (FONT_NOTO_SANS_REG, FONT_GMARKET_MED),
+        "serif_bold": (FONT_SERIF_BOLD, FONT_GMARKET_BOLD),
+        "serif": (FONT_SERIF_REG, FONT_GMARKET_MED),
     }
-    path, idx = mapping.get(family, FONT_SANS_BOLD)
-    if os.path.exists(path):
-        return ImageFont.truetype(path, size=size, index=idx)
+    candidates = mapping.get(family, (FONT_GMARKET_BOLD, FONT_NOTO_SANS_BOLD))
+    for path, idx in candidates:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size=size, index=idx)
     return ImageFont.load_default()
 
 
@@ -50,27 +68,50 @@ def _pil_rgba_to_cairo(im: Image.Image) -> cairo.ImageSurface:
     return owned
 
 
-@lru_cache(maxsize=256)
+def _wrap_korean_lines(text: str, max_chars: int = 12) -> list[str]:
+    """Wraps Korean subtitle text cleanly into <=2 balanced centered lines so big fonts stay inside safe zone."""
+    text = text.strip()
+    if "\n" in text:
+        return [ln.strip() for ln in text.split("\n") if ln.strip()]
+    if len(text) <= max_chars:
+        return [text]
+    words = text.split()
+    if len(words) <= 1:
+        return [text]
+    # Pick split point that balances visual line widths best
+    best_split = 1
+    best_score = 10**9
+    for i in range(1, len(words)):
+        l1 = " ".join(words[:i])
+        l2 = " ".join(words[i:])
+        score = abs(len(l1) - len(l2)) + max(0, len(l1) - max_chars) * 4 + max(0, len(l2) - max_chars) * 4
+        if score < best_score:
+            best_score = score
+            best_split = i
+    return [" ".join(words[:best_split]), " ".join(words[best_split:])]
+
+
+@lru_cache(maxsize=384)
 def render_text_surface(
     text: str,
-    family: str = "sans_bold",
+    family: str = "gmarket_bold",
     size: int = 48,
     fill: tuple[int, int, int, int] = (255, 255, 255, 255),
     stroke_width: int = 0,
-    stroke_fill: tuple[int, int, int, int] = (14, 18, 26, 235),
-    shadow_offset: tuple[int, int] = (0, 4),
-    shadow_blur: int = 6,
-    shadow_alpha: int = 160,
+    stroke_fill: tuple[int, int, int, int] = (14, 18, 26, 240),
+    shadow_offset: tuple[int, int] = (0, 5),
+    shadow_blur: int = 7,
+    shadow_alpha: int = 175,
     tracking: int = 0,
     italic_slant: float = 0.0,
     align: str = "center",
-    line_spacing: int = 10,
+    line_spacing: int = 12,
+    highlights: tuple[tuple[str, tuple[int, int, int, int]], ...] = (),
 ) -> tuple[cairo.ImageSurface, int, int]:
-    """Renders crisp Unicode/Korean text with outline, optional tracking/italic slant, and soft drop shadow."""
+    """Renders crisp Unicode/Korean text with thick outline, optional keyword highlights, and soft shadow."""
     font = get_font(family, size)
     lines = text.split("\n")
 
-    # Measure line boxes
     dummy = Image.new("RGBA", (4, 4))
     dd = ImageDraw.Draw(dummy)
     line_dims = []
@@ -82,16 +123,25 @@ def render_text_surface(
         else:
             bb = dd.textbbox((0, 0), ln, font=font, stroke_width=stroke_width)
             tw, th = bb[2] - bb[0], bb[3] - bb[1]
-        line_dims.append((int(math.ceil(tw)), int(math.ceil(th))))
+        line_dims.append((int(math.ceil(tw)), int(math.ceil(max(th, size * 0.92)))))
 
     max_w = max((w for w, _ in line_dims), default=10)
     total_h = sum(h for _, h in line_dims) + max(0, len(lines) - 1) * line_spacing
-    pad = max(16, shadow_blur * 3 + stroke_width * 2 + int(abs(italic_slant) * size))
+    pad = max(20, shadow_blur * 3 + stroke_width * 2 + int(abs(italic_slant) * size) + 8)
     W = max_w + pad * 2
     H = total_h + pad * 2
 
     fg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(fg)
+
+    hl_list = list(highlights)
+
+    def _token_color(tok: str) -> tuple[int, int, int, int]:
+        clean = re.sub(r"[^\w가-힣.%×x]", "", tok)
+        for kw, col in hl_list:
+            if kw and (kw in tok or (clean and kw in clean)):
+                return col
+        return fill
 
     y_cur = pad
     for idx, ln in enumerate(lines):
@@ -115,6 +165,23 @@ def render_text_surface(
                     stroke_fill=stroke_fill if stroke_width > 0 else None,
                 )
                 xc += dd.textlength(ch, font=font) + tracking
+        elif hl_list:
+            # Render token-by-token so highlight keywords pop in Gold / Crimson while staying strictly centered
+            parts = re.split(r"(\s+)", ln)
+            xc = float(x_start)
+            for part in parts:
+                if not part:
+                    continue
+                col = fill if part.isspace() else _token_color(part)
+                draw.text(
+                    (xc, y_cur),
+                    part,
+                    font=font,
+                    fill=col,
+                    stroke_width=stroke_width,
+                    stroke_fill=stroke_fill if stroke_width > 0 else None,
+                )
+                xc += dd.textlength(part, font=font)
         else:
             draw.text(
                 (x_start, y_cur),
@@ -127,7 +194,6 @@ def render_text_surface(
         y_cur += lh + line_spacing
 
     if abs(italic_slant) > 1e-3:
-        # Subtle editorial italic shear around vertical center
         fg = fg.transform(
             (W, H),
             Image.Transform.AFFINE,
@@ -163,6 +229,9 @@ def paint_text(
 ) -> tuple[int, int]:
     if alpha <= 0.005 or not text:
         return (0, 0)
+    # Normalize highlights dict -> hashable tuple for lru_cache
+    if "highlights" in style_kwargs and isinstance(style_kwargs["highlights"], dict):
+        style_kwargs["highlights"] = tuple(style_kwargs["highlights"].items())
     surf, w, h = render_text_surface(text, **style_kwargs)
     ctx.save()
     ctx.translate(x, y)
@@ -187,9 +256,19 @@ def paint_text(
 
 
 # -------------------------------------------------------------- Style Guide Presets
-def year_header(ctx: cairo.Context, year_text: str, alpha: float = 1.0, W: int = 1080,
-                y: float = 210.0, scale: float = 1.0) -> None:
-    """Section 5: Classic Serif large white year header in top safe zone with soft shadow."""
+def year_header(
+    ctx: cairo.Context,
+    year_text: str,
+    alpha: float = 1.0,
+    W: int = 1080,
+    y: float = 248.0,
+    scale: float = 1.0,
+    family: str = "gmarket_bold",
+    accent_bar: bool = True,
+) -> None:
+    """Centered bold editorial year/era header in the top safe zone."""
+    if alpha <= 0.01 or not year_text:
+        return
     paint_text(
         ctx,
         year_text,
@@ -198,16 +277,23 @@ def year_header(ctx: cairo.Context, year_text: str, alpha: float = 1.0, W: int =
         anchor="center",
         alpha=alpha,
         scale=scale,
-        family="serif_bold",
-        size=108,
+        family=family,
+        size=106,
         fill=(252, 250, 245, 255),
-        stroke_width=2,
-        stroke_fill=(14, 18, 26, 140),
-        shadow_offset=(0, 6),
-        shadow_blur=10,
-        shadow_alpha=175,
+        stroke_width=6,
+        stroke_fill=(14, 18, 26, 225),
+        shadow_offset=(0, 7),
+        shadow_blur=12,
+        shadow_alpha=195,
         tracking=6,
     )
+    if accent_bar:
+        ctx.save()
+        ctx.set_source_rgba(0.96, 0.75, 0.22, 0.92 * alpha)
+        bw = 110.0 * scale
+        ctx.rectangle(W * 0.5 - bw * 0.5, y + 54.0 * scale, bw, 6.0 * scale)
+        ctx.fill()
+        ctx.restore()
 
 
 def map_label(
@@ -216,29 +302,36 @@ def map_label(
     lon: float,
     lat: float,
     alpha: float = 1.0,
-    size: int = 34,
+    size: int = 42,
     italic: bool = False,
     uppercase: bool = False,
     dx: float = 0.0,
     dy: float = 0.0,
     dot: bool = False,
+    pulse: bool = False,
     color: tuple[int, int, int, int] = (255, 255, 255, 255),
     angle_deg: float = 0.0,
 ) -> None:
-    """Section 5: Clean white editorial place name directly over terrain (no heavy box!)."""
+    """Bold centered Gmarket Sans place label directly over terrain with optional pulsing city beacon."""
     if alpha <= 0.01:
         return
     sx, sy = fr.ll_to_screen(lon, lat)
-    if sx < -120 or sx > fr.W + 120 or sy < -80 or sy > fr.H + 80:
+    if sx < -140 or sx > fr.W + 140 or sy < -100 or sy > fr.H + 100:
         return
     if dot:
         c = fr.ctx
         c.save()
-        c.set_source_rgba(0.08, 0.10, 0.15, 0.85 * alpha)
-        c.arc(sx, sy, 8.5, 0, 2 * math.pi)
+        if pulse:
+            ph = (fr.t * 1.35) % 1.0
+            c.set_source_rgba(0.96, 0.75, 0.22, (1.0 - ph) * 0.72 * alpha)
+            c.set_line_width(3.2)
+            c.arc(sx, sy, 10.0 + ph * 28.0, 0, 2 * math.pi)
+            c.stroke()
+        c.set_source_rgba(0.08, 0.10, 0.15, 0.92 * alpha)
+        c.arc(sx, sy, 10.5, 0, 2 * math.pi)
         c.fill()
-        c.set_source_rgba(1.0, 0.99, 0.96, alpha)
-        c.arc(sx, sy, 5.5, 0, 2 * math.pi)
+        c.set_source_rgba(1.0, 0.98, 0.92, alpha)
+        c.arc(sx, sy, 6.5, 0, 2 * math.pi)
         c.fill()
         c.restore()
 
@@ -251,16 +344,16 @@ def map_label(
         anchor="center",
         alpha=alpha,
         angle_deg=angle_deg,
-        family="sans_bold",
+        family="gmarket_bold",
         size=size,
         fill=color,
-        stroke_width=3,
-        stroke_fill=(14, 18, 26, 215),
-        shadow_offset=(0, 3),
-        shadow_blur=5,
-        shadow_alpha=165,
+        stroke_width=5,
+        stroke_fill=(14, 18, 26, 235),
+        shadow_offset=(0, 4),
+        shadow_blur=6,
+        shadow_alpha=185,
         tracking=3 if uppercase else 0,
-        italic_slant=0.14 if italic else 0.0,
+        italic_slant=0.12 if italic else 0.0,
     )
 
 
@@ -272,10 +365,10 @@ def curved_region_label(
     radius_px: float = 240.0,
     arc_span_deg: float = 34.0,
     alpha: float = 1.0,
-    size: int = 34,
+    size: int = 40,
     color: tuple[int, int, int, int] = (252, 249, 240, 255),
 ) -> None:
-    """Renders a region/coastline name gently curved along a circular arc (Section 5)."""
+    """Renders a region/coastline name gently curved along a circular arc."""
     if alpha <= 0.01 or not text:
         return
     cx, cy = fr.ll_to_screen(lon, lat)
@@ -300,37 +393,102 @@ def curved_region_label(
             anchor="center",
             alpha=alpha,
             angle_deg=ang_deg,
-            family="sans_bold",
+            family="gmarket_bold",
             size=size,
             fill=color,
-            stroke_width=3,
-            stroke_fill=(14, 18, 26, 220),
-            shadow_offset=(0, 3),
-            shadow_blur=4,
-            shadow_alpha=160,
+            stroke_width=5,
+            stroke_fill=(14, 18, 26, 235),
+            shadow_offset=(0, 4),
+            shadow_blur=5,
+            shadow_alpha=175,
         )
 
 
-def voiceover_subtitle(ctx: cairo.Context, text: str, alpha: float = 1.0, W: int = 1080,
-                       y: float = 1430.0, size: int = 54) -> None:
-    """Section 5: Clean white Korean voiceover subtitle with thin dark outline & soft shadow.
-    NO heavy box, NO neon glow. Strictly positioned above the bottom 22-25% Shorts UI safe zone."""
+def voiceover_subtitle(
+    ctx: cairo.Context,
+    text: str,
+    alpha: float = 1.0,
+    W: int = 1080,
+    y: float = 1365.0,
+    size: int = 72,
+    scale: float = 1.0,
+    age: float | None = None,
+    highlights: dict[str, tuple[int, int, int, int]] | tuple | None = None,
+    max_chars_per_line: int = 11,
+) -> None:
+    """Big, bold, centered Gmarket Sans Bold Korean voiceover subtitle in Shorts safe zone.
+
+    - Auto-wraps long phrases into 2 balanced centered lines so text never clips right Shorts icons.
+    - Supports kinetic pop-in scale when `age` (seconds since caption start) is supplied.
+    - Supports per-keyword accent colors (e.g. Gold / Crimson) via `highlights`.
+    """
     if alpha <= 0.01 or not text.strip():
         return
+    lines = _wrap_korean_lines(text.strip(), max_chars=max_chars_per_line)
+    wrapped = "\n".join(lines)
+
+    pop_sc = scale
+    if age is not None and 0.0 <= age < 0.16:
+        u = age / 0.16
+        # Quick tactile spring pop 0.86 -> 1.06 -> 1.00
+        pop_sc *= 0.86 + 0.14 * (1.0 + 2.2 * (u - 1.0) ** 3 + 1.2 * (u - 1.0) ** 2)
+
+    hl_tuple: tuple = ()
+    if isinstance(highlights, dict):
+        hl_tuple = tuple(highlights.items())
+    elif isinstance(highlights, (list, tuple)):
+        hl_tuple = tuple(highlights)
+
     paint_text(
         ctx,
-        text.strip(),
+        wrapped,
         W * 0.5,
         y,
         anchor="center",
         alpha=alpha,
-        family="sans_bold",
+        scale=pop_sc,
+        family="gmarket_bold",
         size=size,
         fill=(255, 255, 255, 255),
-        stroke_width=4,
-        stroke_fill=(12, 16, 22, 240),
-        shadow_offset=(0, 4),
-        shadow_blur=8,
-        shadow_alpha=190,
-        line_spacing=12,
+        stroke_width=8,
+        stroke_fill=(14, 18, 26, 248),
+        shadow_offset=(0, 6),
+        shadow_blur=12,
+        shadow_alpha=215,
+        line_spacing=16,
+        highlights=hl_tuple,
+    )
+
+
+def kinetic_callout(
+    ctx: cairo.Context,
+    text: str,
+    x: float,
+    y: float,
+    scale: float = 1.0,
+    alpha: float = 1.0,
+    size: int = 62,
+    fill: tuple[int, int, int, int] = (255, 212, 76, 255),
+    angle_deg: float = -4.0,
+) -> None:
+    """Punchy floating Gmarket Sans Bold callout text for dramatic map moments (e.g. '세금 폭탄!', '3.6배!')."""
+    if alpha <= 0.01 or scale <= 0.01 or not text:
+        return
+    paint_text(
+        ctx,
+        text,
+        x,
+        y,
+        anchor="center",
+        alpha=alpha,
+        scale=scale,
+        angle_deg=angle_deg,
+        family="gmarket_bold",
+        size=size,
+        fill=fill,
+        stroke_width=8,
+        stroke_fill=(16, 20, 28, 248),
+        shadow_offset=(0, 6),
+        shadow_blur=10,
+        shadow_alpha=210,
     )

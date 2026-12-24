@@ -1,67 +1,64 @@
-# Atlas Shorts 방법론 (Methodology)
+# Atlas Shorts 방법론 v2 (Methodology)
 
-> **목표**: 6개의 오픈소스 영상·지도 프로젝트를 비교·해부하고, 각 프로젝트의 강점만 결합하여 **한국어 에디토리얼 다큐멘터리 지도 쇼츠(9:16, 1080×1920, 30초 이내, 60MB 이하)**를 가장 빠르고 일관된 퀄리티로 양산하는 최적의 방법론을 확립합니다.
-
----
-
-## 1. 왜 기존 방식(브라우저 WebGL + 대시보드 UI)을 완전히 폐기했는가?
-
-1. **시각 언어의 불일치**: 다크 네온 UI 박스, 알약(pill) 배지, 텔레메트리 HUD는 앱 대시보드처럼 보일 뿐, 우리가 추구하는 **에디토리얼·인포그래픽 다큐멘터리(위성 지형 + 고지도 전환 + 2D 카툰 일러스트 + 미색 카드 + 깔끔한 자막)** 감성과 정반대입니다.
-2. **렌더링 병목**: GPU가 없는 환경에서 Headless Chrome + MapLibre WebGL(SwiftShader)은 프레임당 1.5~3초가 걸려 30초(900프레임) 영상 1편에 8~15분 이상 소요됩니다.
-3. **비결정적 타이밍**: 씬 단위 정적 JSON은 내레이션의 **특정 단어 순간**에 핀/국기/카드/효과음을 정확히 꽂는 촉각적 편집 리듬(2~4초 비트)을 구현하기 어렵습니다.
+> **목표**: 6개 오픈소스 레퍼런스의 강점과 YouTube Shorts 최신 알고리즘·수익화 전략(Part 3 & 4)을 결합하여, **한국어 에디토리얼 지도 다큐멘터리 쇼츠(9:16, 1080×1920, 30~60초, 60MB 이하)** 를 높은 조회수와 안정적 수익화 기준으로 제작·관리하는 통합 방법론입니다.
 
 ---
 
-## 2. 참조 오픈소스 6종 해부 및 채택 전략
+## 1. 참조 오픈소스 6종 통합 구조
 
-| # | 참조 프로젝트 | 핵심 강점 | 한계 (단독 사용 시) | Atlas Shorts 채택 요소 |
-|---|---|---|---|---|
-| 1 | [`ozguryrr-design/map-shorts`](https://github.com/ozguryrr-design/map-shorts) | Python + PyCairo + NumPy + FFmpeg 청크 병렬 렌더러, 상업용 안전 Sentinel-2 위성 타일(`s2`), 단어 앵커(`Words`), 구면 실크기 비교(`moved_to`), 컨택트 시트 QA(`sheet`), 절차적 SFX | 한글 폰트/자막 미지원, 빈티지 고지도 전환·스포트라이트 디밍·2D 카툰 스프라이트·미색 인포그래픽 카드·VHS 전환 부재 | **코어 렌더링 엔진 아키텍처**, 위성 타일 파이프라인, 구면 실크기 이동, 단어 앵커 타이밍, 컨택트 시트 사전 검수 워크플로 |
-| 2 | [`raisulsohan/LazyMapLayers`](https://github.com/raisulsohan/LazyMapLayers) | 오프라인 Natural Earth 국가·행정구역(Admin1) 폴리곤, 258개국·7,101개 도시·2,899개 해역 한국어 지명 DB(`labels.json`), van Wijk–Nuij 비행 곡선, Keep-out 세이프존 설계 | Adobe After Effects CEP 플러그인 종속 (AE 없이는 실행 불가) | **오프라인 지리 데이터셋(`countries/`, `admin1/`, `labels.json`)**, 한국어 지명 검색, van Wijk–Nuij 카메라 비행 수학, 숏츠 안전 영역 규칙 |
-| 3 | [`ManimCommunity/manim`](https://github.com/ManimCommunity/manim) | Python + Cairo 기반 수학적 벡터 모션 그래픽, `rate_functions`, 프로그레시브 스트로크 draw-on, 픽토그램 격자·도식 애니메이션 철학 | 지리 좌표계(Mercator/위성 타일/국경) 및 보이스오버 싱크 기능 없음 | **벡터 도식·픽토그램·스프라이트 애니메이션 프리미티브**(탄성 pop-in `out_back`, 투표용지 X 체크, 사람 실루엣 격자, 프로그레시브 테두리 그리기) |
-| 4 | [`midrender/revideo`](https://github.com/midrender/revideo) | Scene-as-Code 선언적 타임라인, 재사용 컴포넌트화, 워커 병렬 렌더링 | 브라우저 렌더링 의존으로 CPU 서버에서 속도 저하 | **컴포넌트 분리 원칙**: `scene.py`(스토리·비트 정의)와 `engine/`(재사용 시각 컴포넌트)의 명확한 계층 분리 |
-| 5 | [`gyoridavid/short-video-maker`](https://github.com/gyoridavid/short-video-maker) | 상업용/무출처 허용 YouTube Audio Library 무드별 BGM 라이브러리, 단어 기반 자막 싱크, 배치/MCP 자동화 구조 | 스톡 영상(Pexels) 전용이라 지도·역사 모션 그래픽 불가 | **다큐멘터리·미스터리 무드별 로열티 프리 BGM 카탈로그** 및 2~5단어 호흡의 보이스오버 동기화 자막 설계 |
-| 6 | [`exdzy/agent-memes`](https://github.com/exdzy/agent-memes) | AI 에이전트 친화 리포 구조(`SKILL.md`, `AGENTS.md`), 로컬 에셋/크레딧 사이드카 관리, FFmpeg 컷어웨이/PiP 합성 개념 | 밈 클립 검색·삽입 전용 | **깃헙 관리용 에이전트-퍼스트 리포 구조**, 자동 `credits.txt` 생성, 향후 로컬 컷어웨이/스프라이트 에셋 확장 표준 |
+| # | 참조 프로젝트 | 핵심 채택 요소 |
+|---|---|---|
+| 1 | [`ozguryrr-design/map-shorts`](https://github.com/ozguryrr-design/map-shorts) | Python + PyCairo + NumPy + FFmpeg 청크 병렬 엔진, Sentinel-2 위성 타일(`s2`), 단어 앵커(`Words`), 구면 실크기 이동(`moved_to`), 컨택트 시트 QA |
+| 2 | [`raisulsohan/LazyMapLayers`](https://github.com/raisulsohan/LazyMapLayers) | 오프라인 Natural Earth 국가·Admin1 폴리곤, 한국어 지명 DB(`labels.json`), van Wijk–Nuij 카메라 비행 수학, 세이프존 설계 |
+| 3 | [`ManimCommunity/manim`](https://github.com/ManimCommunity/manim) | Cairo 벡터 도식·픽토그램·탄성/스쿼시-스트레치 이징·카운트업·프로그레시브 스트로크 |
+| 4 | [`midrender/revideo`](https://github.com/midrender/revideo) | Scene-as-Code 선언적 컴포넌트 분리 (`scene.py` vs `engine/` 모듈화) |
+| 5 | [`gyoridavid/short-video-maker`](https://github.com/gyoridavid/short-video-maker) | 로열티 프리 YouTube Audio Library 무드별 BGM, 단어 단위 자막 동기화 |
+| 6 | [`exdzy/agent-memes`](https://github.com/exdzy/agent-memes) | **실전 밈 검색·프리뷰·다운로드(`make.py meme`), PiP/Cut 합성, `.meme.json` 자동 크레딧 수집, 에이전트-퍼스트 리포 구조** |
 
 ---
 
-## 3. 확립된 최종 제작 방법론 (6단계 워크플로)
+## 2. 7단계 프로덕션 워크플로 (v2)
 
 ```
-[1. 기획 & 30초 대본] → [2. 음성 & 단어 타임스탬프] → [3. 비트 시트 설계]
-          ↓                                                    ↓
-[6. 30초/60MB 최종 믹싱] ← [5. 청크 병렬 Cairo 렌더] ← [4. 컨택트 시트 시각 QA]
+[1. 훅 중심 38~52초 대본 + metadata.json] → [2. TTS / 음성 정렬 (words.json)]
+                       ↓                                      ↓
+[4. 비트 시트 & 역동적 scene.py 작성]     ← [3. 밈 후보 선정 (make.py meme / comic:*)]
+                       ↓
+[5. 컨택트 시트 시각 QA (make.py sheet)]  → [6. 청크 병렬 렌더 & 믹싱 (make.py final)]
+                                                              ↓
+                                            [7. 7항목 사전 검수 게이트 (make.py check)]
 ```
 
-### 단계 1: 30초 다큐멘터리 대본 작성 (`script.txt`)
-- **분량 기준**: 한국어 기준 **공백 포함 140~175자 (약 38~46단어, 5~6개 짧은 문장)** — 차분하면서 속도감 있는 다큐멘터리 톤(`+12% ~ +16%`)으로 **24~28초**에 정확히 안착.
-- **구조 공식**:
-  1. **0~3초 (Hook)**: 반전 질문 또는 충격적 수치 + 지도 위 단일 심볼(`?`) + 연도 헤더.
-  2. **3~10초 (Scale / Evidence)**: 국기 마스킹, 구면 실크기 비교(`× 3.6`), 또는 크림 화이트 수치 카드 + 픽토그램 도식.
-  3. **10~22초 (Backstory / Mechanism)**: 시대 전환(VHS `>>` + 고지도 양피지 톤) + 2D 카툰 스프라이트(인물·공장·투표소·선박·차단기)로 인과관계를 시각화.
-  4. **22~28초 (Climax & Outro)**: 결론 수치/스탬프 + 잔잔한 줌아웃(루프 친화적 엔딩).
+### 단계 1: 조회수 중심 대본 & 메타데이터 설계 (`script.txt`, `metadata.json`)
+- **목표 길이**: **30~60초** (한국어 스토리형 최적 구간 **38~52초**, 약 65~85단어 / 공백 포함 240~340자).
+- **필수 구조** (`docs/HOOKS_RETENTION.md` 참조):
+  - `0~2.5s HOOK` (무인사, 3중 일치 훅) → `2.5~8s OPEN LOOP` → `8~19s BEAT 1` → `19~24s MICRO-HOOK + MEME` → `24~35s BEAT 2` → `35~43s PAYOFF` → `43~48s OPINION CTA / LOOP`.
+- **메타데이터**: 21~40자 모바일 제목, 중복 없는 니치 해시태그 3~5개, 고정 댓글 질문, `containsSyntheticMedia` 플래그 명시.
 
-### 단계 2: 음성 생성 및 단어 단위 타임스탬프 확보 (`make.py tts` 또는 `make.py align`)
-- **프로토타입/자동화**: `edge-tts` (`WordBoundary` 스트림)로 한국어 음성 + 단어별 시작/종료 시각(`words.json`) 자동 추출. **29.0초 초과 시 자동으로 발화 속도를 보정**해 30초 이내를 보장.
-- **최종 상업 발행 시**: 직접 녹음한 내레이션(`vo/voice.mp3`)을 넣고 `make.py align`(`faster-whisper`)만 실행하면, `scene.py`가 초(second)가 아닌 **단어 앵커(`w("서호주")`)**에 묶여 있으므로 코드 수정 없이 영상 전체가 새 음성에 자동 재동기화됩니다.
+### 단계 2: 음성 생성 및 단어 타임스탬프 (`make.py tts` / `make.py align`)
+- `make.py tts <project>`는 30~60초 구간(`min_sec=28.5`, `max_sec=54.0`)에 맞게 한국어 발화 속도를 자동 조절하고 `vo/words.json`을 생성합니다.
+- 상업 발행 시 실제 녹음 음성(`vo/voice.mp3`)을 넣고 `make.py align <project>`만 실행하면 모든 애니메이션과 자막이 코드 수정 없이 자동 재동기화됩니다.
 
-### 단계 3: 비트 시트 & `scene.py` 작성
-- **2~4초 규칙**: 모든 절(clause)마다 최소 1개의 시각적 사건(카메라 이동, 스포트라이트, 국기 채우기, 스프라이트 팝인, 크림 카드, 시대 전환)을 배치합니다.
-- **선행 카메라 원칙**: 카메라 이동은 해당 지명 단어가 나오기 **0.15~0.25초 전**에 시작하고, 그래픽 팝업·효과음은 **정확히 단어 위**에 꽂습니다.
-- **음소거 가독성 70% 규칙**: 자막을 끄고 음소거로 봐도 지도 연출만으로 흐름의 70% 이상이 이해되어야 합니다.
+### 단계 3: 밈 리액션 삽입 (`make.py meme` & `scene.MEMES`)
+- **Vlipsy API 사용 시** (`.env` 또는 환경변수 `VLIPSY_API_KEY` 설정, 커밋 절대 금지):
+  ```bash
+  python3 make.py meme suggest "when taxes double unexpectedly" --limit 4
+  python3 make.py meme preview vlipsy:<ID>
+  python3 make.py meme fetch <project> vlipsy:<ID>
+  ```
+- **API 키가 없거나 오프라인일 때**:
+  - 로컬 밈 폴더(`AGENT_MEMES_LOCAL_DIRS=/path/to/clips`)를 연결하거나,
+  - 내장 저작권 프리 코믹 리액션(`src="comic:shocked"`)으로 즉시 PiP/Cut 밈 펀치라인을 배치할 수 있습니다.
+- `scene.py`의 `MEMES = [...]`에 선언하면 렌더러와 오디오 믹서가 영상·오디오·크레딧(`.meme.json`)을 자동 통합합니다.
 
-### 단계 4: 컨택트 시트 시각 QA (`make.py sheet` & `make.py stills`) — **필수 관문**
-- 풀 렌더링 전, 2~3초 만에 전체 영상을 1.0~1.5초 간격으로 뽑은 `contact_sheet.png`를 육안으로 검수합니다.
-- 체크리스트:
-  - [ ] 빈 바다만 보이는 프레임이 없는가? (장거리는 `move` 대신 `fly` 사용)
-  - [ ] 세로 안전 영역(우측 12%, 하단 22~25%, 상단 최상단)을 침범한 그래픽이 없는가?
-  - [ ] 자막과 지도 카드/스프라이트가 서로 겹치지 않는가?
-  - [ ] 2~4초마다 명확한 시각 변화가 보이는가?
+### 단계 4: 역동적 씬 & 브랜드 UI/UX 구성 (`scene.py`)
+- **브랜드 정체성**: `brand.progress_bar` + `brand.chapter_pill` + `brand.hook_banner` + `brand.cta_question_card`.
+- **타이포그래피**: 중앙 정렬 **Gmarket Sans Bold 70~72px** 자막 + 핵심 단어 골드/크림슨 부분 강조(`HIGHLIGHTS`) + 탄성 팝인.
+- **캐릭터·소품·카메라 역동성**: 보행(`walk`)·행진(`marching_crowd`)·만세(`cheer`)·충격(`shock`)·분노(`angry`) 캐릭터와 `cam.punch` / `cam.shake` / `cam.whip` / `cam.breathe` 결합.
 
-### 단계 5: 멀티프로세스 청크 병렬 PyCairo 렌더링 (`make.py render`)
-- 2초 단위 청크로 분할해 멀티코어 CPU에서 PyCairo로 1080×1920 30fps 프레임을 직접 FFmpeg 파이프로 인코딩합니다.
-- 중단되어도 완료된 청크가 재사용(resumable)되며, **4코어 CPU만으로 28초 1080×1920 30fps 영상을 약 45~90초 만에 렌더링**합니다.
-
-### 단계 6: 촉각 SFX + 다큐멘터리 BGM 마스터링 및 30초/60MB 최종 검증 (`make.py final`)
-- 이벤트 시점에 `pop`, `paper_flip`, `click`, `whoosh`, `thump`, `vhs_ff` 효과음을 정밀 배치하고, YouTube Audio Library 무출처 다큐멘터리 BGM을 저음량(-17~-19 dB)으로 깔아 방송 표준 `-14 LUFS`로 노멀라이징합니다.
-- **하드 가드레일 자동 검증**: 최종 MP4의 길이(`≤ 30.0s`)와 용량(`≤ 60.0MB`, 통상 8~18MB)을 자동 검사하고, 영상 설명란에 바로 붙여넣을 `credits.txt`(위성 타일 CC BY 4.0 출처 + Natural Earth + BGM)를 함께 출력합니다.
+### 단계 5~7: 컨택트 시트 QA → 최종 렌더 → 7항목 출고 검수
+```bash
+python3 make.py sheet <project> --every 2.0   # 3초 만에 전 구간 시각 검수
+python3 make.py final <project>               # 1080x1920 30fps MP4 + SFX + BGM + credits.txt + 7항목 자동 검수
+python3 make.py check <project>               # 정책·훅·CTA·밈·용량·길이 단독 검수
+```

@@ -1,28 +1,48 @@
 #!/usr/bin/env python3
-"""Atlas Shorts CLI — Editorial documentary Korean Map Shorts production tool.
+"""Atlas Shorts CLI — High-Retention Editorial Map Documentary Shorts (30–60s, <=60MB).
 
 Commands:
-  new     <name> [--text file.txt | --text-str "..."]  Scaffold a new Shorts project
-  tts     <project> [--voice ko-KR-InJoonNeural]       Synthesize Korean TTS + word timings (<=30s auto-fit)
+  new     <name> [--text file.txt | --text-str "..."]  Scaffold a new v2 Shorts project (+ metadata.json)
+  tts     <project> [--voice ko-KR-InJoonNeural]       Synthesize Korean TTS + word timings (30–60s auto-fit)
   align   <project> [--audio vo/voice.mp3]             Align custom human voiceover with faster-whisper
   words   <project>                                    Inspect word & subtitle timings
   find    <query>                                      Search countries/admin1/cities in Korean or English
-  sheet   <project> [--every 1.5]                      Render fast QA contact sheet before full render
+  meme    <doctor|suggest|search|preview|fetch|credits> Integrate reaction memes via exdzy/agent-memes
+  check   <project>                                    Run 7-item YouTube Shorts policy, hook & retention QA gate
+  sheet   <project> [--every 2.0]                      Render fast QA contact sheet before full render
   stills  <project> t1 t2 ...                          Render exact-second preview PNGs
   render  <project> [--res 1.0] [--workers 4]          Render video track only (chunked & resumable)
-  final   <project> [--mix-only] [--workers 4]         Full render + SFX + documentary BGM + <=30s/<=60MB QA
-  credits <project>                                    Print & save imagery/data/audio license credits
+  final   <project> [--mix-only] [--workers 4]         Full render + SFX + BGM + memes + 30–60s/<=60MB QA
+  credits <project>                                    Print & save imagery/data/font/audio/meme credits
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
+
+GREETING_PATTERNS = (
+    "안녕하세요",
+    "여러분 안녕",
+    "반갑습니다",
+    "오늘은 ",
+    "이번 영상에서는",
+    "알아보겠습니다",
+)
+BEGGING_CTA_PATTERNS = (
+    "구독과 좋아요",
+    "구독 좋아요",
+    "알림설정",
+    "알림 설정",
+    "끝까지 봐주셔서 감사",
+    "시청해주셔서 감사",
+)
 
 
 def project_dir(p: str) -> str:
@@ -37,45 +57,71 @@ def project_dir(p: str) -> str:
 def cmd_new(a) -> None:
     d = os.path.join(ROOT, "projects", a.project)
     os.makedirs(os.path.join(d, "vo"), exist_ok=True)
+    os.makedirs(os.path.join(d, "assets", "memes"), exist_ok=True)
     txt = a.text_str or (open(a.text, encoding="utf-8").read() if a.text else "")
     if txt:
         with open(os.path.join(d, "script.txt"), "w", encoding="utf-8") as f:
             f.write(txt.strip() + "\n")
+
+    meta_p = os.path.join(d, "metadata.json")
+    if not os.path.exists(meta_p):
+        meta = {
+            "title": f"{a.project} — 21~40자 모바일 최적 한국어 제목",
+            "hook_type": "반전 / 호기심 갭",
+            "hook_lines": ["첫 줄 8~12자", "핵심 반전 훅?!"],
+            "hashtags": ["#지도역사", "#지정학", "#세계사", "#미스터리"],
+            "pinned_comment": "여러분이라면 어떻게 선택하셨을까요? 댓글로 의견을 남겨주세요!",
+            "containsSyntheticMedia": False,
+            "ai_disclosure_note": "2D illustrated map documentary with non-realistic cartoon sprites (NO mandatory YouTube AI label unless realistic AI footage/music is added).",
+        }
+        with open(meta_p, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
+
     scene_p = os.path.join(d, "scene.py")
     if not os.path.exists(scene_p):
         with open(scene_p, "w", encoding="utf-8") as f:
             f.write(
-                '"""Starter Atlas Shorts scene — edit beats using docs/STYLE_GUIDE.md and docs/RECIPES.md."""\n'
+                '"""Starter Atlas Shorts v2 scene (30–60s, Gmarket Sans Bold, dynamic sprites, brand chrome & memes)."""\n'
                 "import os\n"
+                "from engine import brand as BR\n"
                 "from engine import ease as E\n"
                 "from engine.camera import CameraPath, View\n"
                 "from engine.geo import all_borders, country\n"
-                "from engine.timing import Words, active_subtitle, find_vo\n"
+                "from engine.timing import Words, active_subtitle_ex, find_vo\n"
                 "from engine.typography import voiceover_subtitle, year_header\n\n"
                 "HERE = os.path.dirname(os.path.abspath(__file__))\n"
                 "W, H, FPS = 1080, 1920, 30\n"
                 'TILE_PROVIDER = "s2"\n'
                 "ATTRIBUTION = True\n"
                 'MUSIC = ("contemplative", -18.0)\n'
-                "VW = Words(os.path.join(HERE, 'vo', 'words.json'), offset=0.25)\n"
-                "VO = [(find_vo(HERE), 0.25)]\n"
-                "DURATION = min(29.5, round(VW.last_end + 1.2, 2))\n"
-                "SUBS = VW.build_subtitles()\n"
-                "SFX = []\n"
+                'HOOK_LINES = ("첫 줄 8~12자", "핵심 반전 훅?!")\n'
+                "VW = Words(os.path.join(HERE, 'vo', 'words.json'), offset=0.20)\n"
+                "VO = [(find_vo(HERE), 0.20)]\n"
+                "DURATION = min(58.5, round(VW.last_end + 1.5, 2))\n"
+                "SUBS = VW.build_subtitles(max_words=4, max_chars=14)\n"
+                "HIGHLIGHTS = {}\n"
+                "SFX = [(0.05, 'boom', dict(gain=0.60))]\n"
+                "MEMES = []  # e.g. [dict(at=18.0, duration=2.0, src='comic:shocked', mode='pip', top_text='잠깐...', bottom_text='진짜라고?!')]\n"
                 "KOR = country('KOR')\n"
-                "cam = CameraPath(View.at(127.8, 36.2, 22)).drift(0, DURATION, zoom=1.08)\n"
+                "cam = CameraPath(View.at(127.8, 36.2, 22)).drift(0, DURATION, zoom=1.10).punch(0.15, 0.45, 1.09).breathe(0.010)\n"
                 "def setup(): return dict(borders=all_borders())\n"
                 "def camera(t): return cam(t)\n"
                 "def draw(fr, st):\n"
+                "    t = fr.t\n"
                 "    fr.grade_era(vintage=0.0, darken=0.14)\n"
                 "    fr.vignette(0.38)\n"
                 "    fr.draw_global_borders(st['borders'], alpha=0.20)\n"
-                "    fr.spotlight(KOR, border_progress=E.prog(fr.t, 0.3, 1.5))\n"
+                "    fr.spotlight(KOR, border_progress=E.prog(t, 0.2, 1.4))\n"
+                "    BR.progress_bar(fr.ctx, t / max(1.0, DURATION), W=W)\n"
+                "    BR.chapter_pill(fr.ctx, '지도 미스터리', W=W)\n"
                 "    year_header(fr.ctx, '2026', alpha=1.0, W=W)\n"
-                "    txt, a = active_subtitle(SUBS, fr.t)\n"
-                "    voiceover_subtitle(fr.ctx, txt, alpha=a, W=W)\n"
+                "    hook_a = E.envelope(t, 0.0, 2.4, fade_in=0.12, fade_out=0.25)\n"
+                "    if hook_a > 0.01:\n"
+                "        BR.hook_banner(fr.ctx, HOOK_LINES[0], HOOK_LINES[1], kicker='지도 실화', W=W, scale=E.prog(t, 0.0, 0.28, E.out_back), alpha=hook_a, t=t)\n"
+                "    txt, a, age = active_subtitle_ex(SUBS, t)\n"
+                "    voiceover_subtitle(fr.ctx, txt, alpha=a, age=age, W=W, highlights=HIGHLIGHTS)\n"
             )
-    print(f"Created project at {d}")
+    print(f"Created v2 project at {d} (+ metadata.json, assets/memes/)")
 
 
 def cmd_tts(a) -> None:
@@ -87,7 +133,12 @@ def cmd_tts(a) -> None:
         sys.exit(f"Missing {script_path}")
     text = open(script_path, encoding="utf-8").read().strip()
     mp3, words, dur = generate_korean_tts(
-        text, os.path.join(d, "vo"), voice=a.voice, rate=a.rate, max_duration=a.max_sec
+        text,
+        os.path.join(d, "vo"),
+        voice=a.voice,
+        rate=a.rate,
+        max_duration=a.max_sec,
+        min_duration=a.min_sec,
     )
     print(f"[tts] {len(words)} words, {dur:.2f}s -> {mp3} (+ vo/words.json)")
 
@@ -120,7 +171,7 @@ def cmd_words(a) -> None:
         print(f"  S({i}): {s:5.2f}s - {e:5.2f}s")
     print("\nWords:")
     print(" ".join(f"{st:.2f}:{raw}" for _, st, _, raw in vw.tokens))
-    print("\nAuto 2-5 word subtitles:")
+    print("\nAuto 2-4 word subtitles (Gmarket Sans Bold centered):")
     for st, en, txt in vw.build_subtitles():
         print(f"  [{st:5.2f} - {en:5.2f}] {txt}")
 
@@ -135,6 +186,190 @@ def cmd_find(a) -> None:
         return
     for h in hits:
         print(json.dumps(h, ensure_ascii=False))
+
+
+def cmd_meme(a) -> None:
+    from engine.memes import collect_meme_credits, run_agent_memes
+
+    act = a.meme_cmd
+    if act == "doctor":
+        res = run_agent_memes(["doctor"] + (["--online"] if a.online else []))
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif act == "suggest":
+        res = run_agent_memes(["suggest", a.query, "--limit", str(a.limit), "--safesearch", a.safesearch])
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif act == "search":
+        res = run_agent_memes(["search", a.query, "--limit", str(a.limit), "--safesearch", a.safesearch])
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif act == "preview":
+        res = run_agent_memes(["preview", a.ref])
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif act == "fetch":
+        d = project_dir(a.project)
+        out_dir = os.path.join(d, "assets", "memes")
+        os.makedirs(out_dir, exist_ok=True)
+        res = run_agent_memes(["fetch", a.ref, "--out", out_dir])
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif act == "credits":
+        d = project_dir(a.project)
+        items = collect_meme_credits(d)
+        if not items:
+            print("No .meme.json credit sidecars found in assets/memes/ (built-in comic:* cutaways need no credit).")
+        else:
+            for line in items:
+                print(f"- {line}")
+
+
+def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, list[str], list[str]]:
+    """Pre-publish 7-item QA gate based on YouTube Shorts Master Guide Part 3.7 & Part 4."""
+    from engine.audio import resolve_music_track
+    from engine.memes import collect_meme_credits, resolve_meme_path, validate_memes
+    from engine.render import MAX_DURATION_SEC, MAX_SIZE_MB, MIN_DURATION_SEC, load_scene
+    from engine.timing import probe_duration
+
+    fails: list[str] = []
+    warns: list[str] = []
+    passes: list[str] = []
+
+    scene_path = os.path.join(d, "scene.py")
+    scene = load_scene(scene_path)
+    dur = float(scene.DURATION)
+    W, H = int(scene.W), int(scene.H)
+
+    # 1. Length & Aspect Ratio (<=60s hard rule to avoid Content ID global block)
+    if (W, H) != (1080, 1920):
+        fails.append(f"[1. Ratio] Expected 1080x1920 (9:16), got {W}x{H}")
+    elif dur > MAX_DURATION_SEC:
+        fails.append(f"[1. Length] DURATION {dur:.2f}s > {MAX_DURATION_SEC:.0f}s (risk of >60s Content ID global block!)")
+    elif dur < MIN_DURATION_SEC:
+        warns.append(f"[1. Length] DURATION {dur:.2f}s < {MIN_DURATION_SEC:.0f}s (target 30–60s; sweet spot 38–52s)")
+    else:
+        passes.append(f"[1. Length & Ratio] PASS — 9:16 (1080x1920), {dur:.2f}s (inside 30–60s safe window)")
+
+    if mp4_path and os.path.exists(mp4_path):
+        actual_dur = probe_duration(mp4_path)
+        size_mb = os.path.getsize(mp4_path) / (1024 * 1024)
+        if actual_dur > MAX_DURATION_SEC:
+            fails.append(f"[1. MP4 Duration] Rendered MP4 is {actual_dur:.2f}s (> {MAX_DURATION_SEC:.0f}s)")
+        if size_mb > MAX_SIZE_MB:
+            fails.append(f"[1. MP4 Size] Rendered MP4 is {size_mb:.2f} MB (> {MAX_SIZE_MB:.0f} MB)")
+        else:
+            passes.append(f"[1. MP4 File] PASS — {actual_dur:.2f}s, {size_mb:.2f} MB (<= {MAX_SIZE_MB:.0f} MB)")
+
+    # 2. Triple-Aligned Hook & Zero-Greeting Lint
+    script_path = os.path.join(d, "script.txt")
+    if os.path.exists(script_path):
+        with open(script_path, encoding="utf-8") as sf:
+            script_txt = sf.read().strip()
+    else:
+        script_txt = ""
+    first_chunk = script_txt[:45]
+    if any(g in first_chunk for g in GREETING_PATTERNS):
+        fails.append("[2. Hook] Opening contains a greeting/filler ('안녕하세요'/'오늘은...'). Start directly with the hook!")
+    else:
+        passes.append("[2. Hook] PASS — Zero-greeting opening detected")
+
+    hook_lines = getattr(scene, "HOOK_LINES", None)
+    if hook_lines:
+        if len(hook_lines) > 2:
+            warns.append(f"[2. Hook Text] HOOK_LINES has {len(hook_lines)} lines (keep <=2 lines for 0–1.5s scan).")
+        elif any(len(str(ln).strip()) > 15 for ln in hook_lines):
+            warns.append(f"[2. Hook Text] A hook line exceeds 15 chars: {hook_lines} (8–12 chars/line converts best).")
+        else:
+            passes.append(f"[2. Hook Text] PASS — 2-line punchy hook: {' / '.join(hook_lines)}")
+    else:
+        warns.append("[2. Hook Text] HOOK_LINES not declared on scene.py (recommend 3-way aligned 0–2s centered hook).")
+
+    # 3. Begging / Exit-Signal CTA Lint
+    bad_cta = [p for p in BEGGING_CTA_PATTERNS if p in script_txt]
+    if bad_cta:
+        fails.append(f"[3. CTA] Begging/exit-signal CTA found ({bad_cta}). Use an opinion-question or seamless loop instead!")
+    else:
+        passes.append("[3. CTA] PASS — No begging/exit-signal CTA phrases")
+
+    # 4. Meme Reused-Content & Sidecar Credit Check
+    memes = getattr(scene, "MEMES", [])
+    meme_warns = validate_memes(memes, dur)
+    for mw in meme_warns:
+        warns.append(f"[4. Memes] {mw}")
+    ext_clips = [m for m in memes if not str(m.get("src", "")).startswith("comic:")]
+    if ext_clips:
+        sidecars = collect_meme_credits(d)
+        missing_files = [m.get("src") for m in ext_clips if not resolve_meme_path(d, str(m.get("src", "")))]
+        if missing_files:
+            warns.append(f"[4. Memes] Referenced clip(s) not found locally (will fall back to comic): {missing_files}")
+        if not sidecars:
+            warns.append("[4. Memes] External meme video used without `.meme.json` credit sidecar in assets/memes/.")
+    if not meme_warns:
+        passes.append(f"[4. Memes / Reused Content] PASS — {len(memes)} meme beat(s), <=20% ratio & <=3.5s/clip")
+
+    # 5. Copyright-Safe Royalty-Free Audio & CC BY Attribution
+    bgm_path, _ = resolve_music_track(getattr(scene, "MUSIC", None))
+    in_catalog = bool(bgm_path and os.path.abspath(bgm_path).startswith(os.path.join(ROOT, "assets", "music")))
+    if getattr(scene, "MUSIC", None) and not in_catalog:
+        warns.append(f"[5. Music] BGM '{bgm_path}' is outside bundled YouTube Audio Library catalog. Verify 0% Content ID risk!")
+    else:
+        passes.append("[5. Music] PASS — Bundled YouTube Audio Library royalty-free track")
+    if not getattr(scene, "ATTRIBUTION", True):
+        fails.append("[5. Attribution] ATTRIBUTION=False violates EOxCloudless Sentinel-2 CC BY 4.0 license!")
+    else:
+        passes.append("[5. Attribution] PASS — CC BY 4.0 satellite credit enabled")
+
+    # 6. Metadata (21–40 char mobile title, 3–5 hashtags, AI-use disclosure flag)
+    meta_path = os.path.join(d, "metadata.json")
+    if os.path.exists(meta_path):
+        with open(meta_path, encoding="utf-8") as mf:
+            meta = json.load(mf)
+        title = str(meta.get("title", "")).strip()
+        tags = meta.get("hashtags", [])
+        if not title:
+            fails.append("[6. Metadata] Empty title in metadata.json")
+        elif len(title) > 100:
+            fails.append(f"[6. Metadata] Title exceeds YouTube 100-char limit ({len(title)} chars)")
+        elif not (18 <= len(title) <= 44):
+            warns.append(f"[6. Metadata] Title is {len(title)} chars (sweet spot: 21–40 chars for mobile Shorts feed)")
+        else:
+            passes.append(f"[6. Metadata Title] PASS — '{title}' ({len(title)} chars)")
+        if len(tags) > 60:
+            fails.append("[6. Hashtags] >60 hashtags causes YouTube to ignore ALL hashtags!")
+        elif len(set(tags)) != len(tags):
+            fails.append("[6. Hashtags] Duplicate hashtags detected (spam filter risk)")
+        elif not (3 <= len(tags) <= 5):
+            warns.append(f"[6. Hashtags] {len(tags)} hashtags (3–5 niche hashtags recommended)")
+        else:
+            passes.append(f"[6. Hashtags] PASS — {' '.join(tags)}")
+        if "containsSyntheticMedia" not in meta:
+            warns.append("[6. AI Disclosure] Set boolean `containsSyntheticMedia` in metadata.json.")
+        else:
+            passes.append(f"[6. AI Disclosure] PASS — containsSyntheticMedia={meta['containsSyntheticMedia']}")
+    else:
+        warns.append("[6. Metadata] Missing metadata.json (title 21–40 chars, 3–5 hashtags, AI disclosure flag)")
+
+    # 7. Voiceover Commercial Readiness
+    vo_files = [os.path.basename(f) for f, _ in getattr(scene, "VO", [])]
+    if any("placeholder" in f for f in vo_files):
+        warns.append("[7. Voiceover] Using placeholder edge-tts (`vo/placeholder.mp3`). Swap for human/licensed voice before commercial upload.")
+    else:
+        passes.append("[7. Voiceover] PASS — Custom voiceover track active")
+
+    print("\n============== PRE-PUBLISH 7-ITEM QA GATE ==============")
+    for p_msg in passes:
+        print(f"  OK   {p_msg}")
+    for w_msg in warns:
+        print(f"  WARN {w_msg}")
+    for f_msg in fails:
+        print(f"  FAIL {f_msg}")
+    print("========================================================")
+    return len(fails) == 0, warns, fails
+
+
+def cmd_check(a) -> None:
+    d = project_dir(a.project)
+    name = os.path.basename(d)
+    mp4 = os.path.join(ROOT, "out", f"{name}.mp4")
+    ok, _, _ = run_prepublish_check(d, mp4 if os.path.exists(mp4) else None)
+    if not ok:
+        sys.exit(2)
 
 
 def cmd_sheet(a) -> None:
@@ -195,10 +430,11 @@ def cmd_final(a) -> None:
     print("\n================ FINAL QA SUMMARY ================")
     print(f"Output:   {final_mp4}")
     print(f"Credits:  {credits_txt}")
-    print(f"Duration: {dur:.2f}s (limit <= {MAX_DURATION_SEC:.1f}s : {'PASS' if dur <= MAX_DURATION_SEC else 'FAIL'})")
-    print(f"Size:     {size_mb:.2f} MB (limit <= {MAX_SIZE_MB:.1f} MB : {'PASS' if size_mb <= MAX_SIZE_MB else 'FAIL'})")
+    print(f"Duration: {dur:.2f}s (target 30–60s, hard cap <= {MAX_DURATION_SEC:.0f}s : {'PASS' if dur <= MAX_DURATION_SEC else 'FAIL'})")
+    print(f"Size:     {size_mb:.2f} MB (limit <= {MAX_SIZE_MB:.0f} MB : {'PASS' if size_mb <= MAX_SIZE_MB else 'FAIL'})")
     print("==================================================")
-    if dur > MAX_DURATION_SEC or size_mb > MAX_SIZE_MB:
+    ok, _, _ = run_prepublish_check(d, final_mp4)
+    if dur > MAX_DURATION_SEC or size_mb > MAX_SIZE_MB or not ok:
         sys.exit(2)
 
 
@@ -210,7 +446,7 @@ def cmd_credits(a) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(prog="make.py", description="Atlas Shorts — Korean Editorial Map Documentary CLI")
+    p = argparse.ArgumentParser(prog="make.py", description="Atlas Shorts v2 — Korean Editorial Map Shorts CLI (30–60s)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     p_new = sub.add_parser("new")
@@ -222,8 +458,9 @@ def main() -> None:
     p_tts = sub.add_parser("tts")
     p_tts.add_argument("project")
     p_tts.add_argument("--voice", default="ko-KR-InJoonNeural")
-    p_tts.add_argument("--rate", default="+10%")
-    p_tts.add_argument("--max-sec", type=float, default=28.2)
+    p_tts.add_argument("--rate", default="+14%")
+    p_tts.add_argument("--max-sec", type=float, default=54.0)
+    p_tts.add_argument("--min-sec", type=float, default=28.5)
     p_tts.set_defaults(fn=cmd_tts)
 
     p_al = sub.add_parser("align")
@@ -235,16 +472,53 @@ def main() -> None:
 
     p_w = sub.add_parser("words")
     p_w.add_argument("project")
-    p_w.add_argument("--offset", type=float, default=0.25)
+    p_w.add_argument("--offset", type=float, default=0.20)
     p_w.set_defaults(fn=cmd_words)
 
     p_f = sub.add_parser("find")
     p_f.add_argument("query", nargs="+")
     p_f.set_defaults(fn=cmd_find)
 
+    # agent-memes integration subcommands
+    p_mm = sub.add_parser("meme", help="Search, preview, fetch & credit reaction clips via agent-memes")
+    mm_sub = p_mm.add_subparsers(dest="meme_cmd", required=True)
+
+    p_md = mm_sub.add_parser("doctor")
+    p_md.add_argument("--online", action="store_true")
+    p_md.set_defaults(fn=cmd_meme)
+
+    p_msug = mm_sub.add_parser("suggest")
+    p_msug.add_argument("query")
+    p_msug.add_argument("--limit", type=int, default=5)
+    p_msug.add_argument("--safesearch", default="medium")
+    p_msug.set_defaults(fn=cmd_meme)
+
+    p_ms = mm_sub.add_parser("search")
+    p_ms.add_argument("query")
+    p_ms.add_argument("--limit", type=int, default=5)
+    p_ms.add_argument("--safesearch", default="medium")
+    p_ms.set_defaults(fn=cmd_meme)
+
+    p_mp = mm_sub.add_parser("preview")
+    p_mp.add_argument("ref")
+    p_mp.set_defaults(fn=cmd_meme)
+
+    p_mf = mm_sub.add_parser("fetch")
+    p_mf.add_argument("project")
+    p_mf.add_argument("ref")
+    p_mf.set_defaults(fn=cmd_meme)
+
+    p_mc = mm_sub.add_parser("credits")
+    p_mc.add_argument("project")
+    p_mc.set_defaults(fn=cmd_meme)
+
+    p_chk = sub.add_parser("check", help="Run 7-item YouTube Shorts policy, hook & retention QA gate")
+    p_chk.add_argument("project")
+    p_chk.set_defaults(fn=cmd_check)
+
     p_sh = sub.add_parser("sheet")
     p_sh.add_argument("project")
-    p_sh.add_argument("--every", type=float, default=1.5)
+    p_sh.add_argument("--every", type=float, default=2.0)
     p_sh.add_argument("--cols", type=int, default=5)
     p_sh.add_argument("--res", type=float, default=0.34)
     p_sh.add_argument("--out")

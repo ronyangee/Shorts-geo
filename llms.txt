@@ -1,20 +1,19 @@
-# Atlas Shorts
+# Atlas Shorts v2
 
-> Editorial documentary Korean Map Shorts engine (9:16, 1080x1920, <=30s, <=60MB) built with Python, PyCairo, Pillow, NumPy, and FFmpeg.
+> Python + PyCairo + Pillow + NumPy + FFmpeg engine for high-retention Korean editorial documentary map Shorts (9:16, 1080x1920, 30fps, 30–60s, <=60MB).
 
-## Key Docs
-- [README.md](README.md): Overview, quick start, repository layout
-- [SKILL.md](SKILL.md): End-to-end AI agent workflow for generating new Shorts
-- [AGENTS.md](AGENTS.md): Strict style & guardrail conventions
-- [docs/METHODOLOGY.md](docs/METHODOLOGY.md): Comparative analysis of 6 open-source video/map repos and the finalized 6-stage methodology
-- [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md): Complete 6-section visual, typography, pacing, and audio specification
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): 10-layer PyCairo compositing stack, tile licenses, and <=30s/<=60MB auto-bitrate guardrails
-- [docs/RECIPES.md](docs/RECIPES.md): Narration-beat-to-visual cookbook
+## Core Capabilities
+- **Brand Identity & Centered Bold Typography**: Bundled Gmarket Sans Bold (`assets/fonts/`), centered 70–72px keyword-highlighted subtitles, top progress bar, chapter pill, 3-way aligned opening hook banner, debate CTA card.
+- **Dynamic Animation**: Articulated walking/marching/waving/cheering/shocked/angry 2D cartoon characters, animated props, gavel slams, camera whip-pans, punch zooms, impact shakes, living camera drift.
+- **Meme Cutaways (`exdzy/agent-memes`)**: CLI bridge (`make.py meme`), Vlipsy / local video PiP & 9:16 vertical cut compositing, zero-copyright built-in `comic:*` cutaways, automatic `.meme.json` credit harvesting, <=20% Reused Content guard.
+- **Retention & Policy Gate (`make.py check`)**: Automated 7-item QA check enforcing <=60s cap, <=60MB size, zero-greeting 3-way hook, no begging CTA, royalty-free YouTube Audio Library BGM, 21–40 char title, 3–5 hashtags, and `containsSyntheticMedia` flag.
 
-## CLI Entrypoint
-- `python3 make.py new <name> --text script.txt`
-- `python3 make.py tts <name>`
-- `python3 make.py words <name>`
-- `python3 make.py find "<place>"`
-- `python3 make.py sheet <name>`
-- `python3 make.py final <name>`
+## Docs
+- `README.md`: Quickstart & structure
+- `AGENTS.md`: AI agent rules
+- `SKILL.md`: End-to-end production workflow
+- `docs/HOOKS_RETENTION.md`: YouTube Shorts hooks, retention & policy guide
+- `docs/STYLE_GUIDE.md`: v2 visual identity, typography & animation specs
+- `docs/METHODOLOGY.md`: 6-repo synthesis & 7-step production methodology
+- `docs/ARCHITECTURE.md`: 12-layer render pipeline
+- `docs/RECIPES.md`: Beat-to-visual animation & meme recipes

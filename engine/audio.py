@@ -1,9 +1,9 @@
-"""Tactile procedural SFX synthesizer + royalty-free YouTube Audio Library documentary BGM mixer.
+"""Tactile procedural SFX synthesizer + royalty-free YouTube Audio Library documentary BGM & meme audio mixer.
 
-Implements Section 6 of docs/STYLE_GUIDE.md:
-- Tactile SFX: pop, click, paper_flip, whoosh, swish, thump, vhs_ff, shimmer
-- Restrained documentary BGM from assets/music/CATALOG.json
-- Broadcast loudness mastering to -14 LUFS
+Policy note (YouTube Shorts Master Guide Part 3):
+- Only royalty-free YouTube Audio Library BGM is used so tracks are 100% safe from Content ID claims.
+- Supports mixing audio from external meme video clips declared in `scene.MEMES`.
+- Masters final mix to broadcast -14 LUFS.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import wave
 import numpy as np
 
 from .geo import ROOT
+from .memes import probe_has_audio, resolve_meme_path
 
 SR = 48000
 _RNG = np.random.default_rng(42)
@@ -39,7 +40,7 @@ def _svf_bandpass(x: np.ndarray, fc: np.ndarray, q: float = 0.9) -> np.ndarray:
     return out
 
 
-def whoosh(dur: float = 1.4, gain: float = 0.45, f0: float = 240.0, f1: float = 2100.0, peak: float = 0.52):
+def whoosh(dur: float = 1.1, gain: float = 0.45, f0: float = 240.0, f1: float = 2200.0, peak: float = 0.50):
     n = max(1, int(dur * SR))
     t = np.linspace(0, 1, n)
     env = np.where(t < peak, (t / peak) ** 2.1, ((1 - t) / max(1e-4, 1 - peak)) ** 1.6)
@@ -50,24 +51,24 @@ def whoosh(dur: float = 1.4, gain: float = 0.45, f0: float = 240.0, f1: float = 
     return _norm(st) * gain
 
 
-def swish(dur: float = 0.32, gain: float = 0.28):
-    return whoosh(dur=dur, gain=gain, f0=1400.0, f1=5200.0, peak=0.36)
+def swish(dur: float = 0.28, gain: float = 0.30):
+    return whoosh(dur=dur, gain=gain, f0=1400.0, f1=5400.0, peak=0.35)
 
 
-def pop(gain: float = 0.48, f0: float = 480.0, f1: float = 155.0, dur: float = 0.18):
-    """Crisp tactile pop when a 2D cartoon sprite or infographic card appears."""
+def pop(gain: float = 0.50, f0: float = 520.0, f1: float = 165.0, dur: float = 0.16):
+    """Crisp tactile pop when a 2D cartoon sprite, badge, or card appears."""
     n = max(1, int(dur * SR))
     t = np.arange(n) / SR
-    f = f1 + (f0 - f1) * np.exp(-t * 32.0)
+    f = f1 + (f0 - f1) * np.exp(-t * 34.0)
     ph = 2 * np.pi * np.cumsum(f) / SR
     s = np.sin(ph) * np.exp(-t * 18.0)
-    tick = _RNG.standard_normal(n) * np.exp(-t * 480.0) * 0.22
+    tick = _RNG.standard_normal(n) * np.exp(-t * 480.0) * 0.24
     m = s + tick
     return _norm(np.stack([m, m], axis=1)) * gain
 
 
-def click(gain: float = 0.42, dur: float = 0.08):
-    """Crisp mechanical/pen checkbox click for [X] marks and pictogram steps."""
+def click(gain: float = 0.44, dur: float = 0.08):
+    """Crisp mechanical/pen checkbox click for [X] marks and counter steps."""
     n = max(1, int(dur * SR))
     t = np.arange(n) / SR
     noise = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 2600.0), q=1.8) * np.exp(-t * 95.0)
@@ -76,7 +77,7 @@ def click(gain: float = 0.42, dur: float = 0.08):
     return _norm(np.stack([m, m], axis=1)) * gain
 
 
-def paper_flip(gain: float = 0.40, dur: float = 0.26):
+def paper_flip(gain: float = 0.42, dur: float = 0.26):
     """Tactile paper rustle / ballot slide sound."""
     n = max(1, int(dur * SR))
     t = np.linspace(0, 1, n)
@@ -87,19 +88,80 @@ def paper_flip(gain: float = 0.40, dur: float = 0.26):
     return _norm(np.stack([L, R], axis=1)) * gain
 
 
-def thump(gain: float = 0.56, dur: float = 0.45):
-    """Soft documentary bass thump for stamps, polygon landings, and verdicts."""
+def thump(gain: float = 0.60, dur: float = 0.45):
+    """Punchy documentary bass thump for stamps, polygon slams, and verdicts."""
     n = max(1, int(dur * SR))
     t = np.arange(n) / SR
-    f = 48.0 + 78.0 * np.exp(-t * 22.0)
-    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7.5)
-    snap = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 750.0)) * np.exp(-t * 42.0) * 0.28
+    f = 46.0 + 82.0 * np.exp(-t * 22.0)
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7.2)
+    snap = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 780.0)) * np.exp(-t * 42.0) * 0.30
     m = s + snap
     return _norm(np.stack([m, m], axis=1)) * gain
 
 
-def vhs_ff(dur: float = 0.65, gain: float = 0.42):
-    """Analog VHS tape fast-forward / rewind whir + soft static flutter."""
+def boom(gain: float = 0.66, dur: float = 0.72):
+    """Deep cinematic sub-impact hit for opening 0s hooks and major plot twists."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    f = 36.0 + 95.0 * np.exp(-t * 16.0)
+    sub = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 4.2)
+    crack = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 1100.0), q=0.7) * np.exp(-t * 36.0) * 0.40
+    m = sub + crack
+    return _norm(np.stack([m, m], axis=1)) * gain
+
+
+def gavel(gain: float = 0.62, dur: float = 0.36):
+    """Sharp woody courtroom/parliament gavel crack + low body resonance."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    wood = (
+        np.sin(2 * np.pi * 640.0 * t) * 0.6
+        + np.sin(2 * np.pi * 1290.0 * t) * 0.35
+    ) * np.exp(-t * 38.0)
+    low = np.sin(2 * np.pi * 115.0 * t) * np.exp(-t * 16.0) * 0.55
+    hit = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 1850.0), q=1.4) * np.exp(-t * 65.0) * 0.50
+    m = wood + low + hit
+    return _norm(np.stack([m, m], axis=1)) * gain
+
+
+def record_scratch(gain: float = 0.46, dur: float = 0.34):
+    """Comedic vinyl record scratch / tape-stop cue right before a meme cutaway or twist."""
+    n = max(1, int(dur * SR))
+    t = np.linspace(0, 1, n)
+    # Rapid downward-then-upward pitch zip
+    freq = 1650.0 * (1.0 - 0.78 * t) + 520.0 * np.sin(2 * np.pi * 4.5 * t)
+    ph = 2 * np.pi * np.cumsum(np.clip(freq, 140.0, 2600.0)) / SR
+    tone = np.tanh(np.sin(ph) * 2.4) * 0.55
+    grit = _svf_bandpass(_RNG.standard_normal(n), np.clip(freq * 1.4, 300.0, 4800.0), q=1.6) * 0.65
+    env = np.sin(np.pi * t) ** 0.45
+    m = (tone + grit) * env
+    return _norm(np.stack([m, m * 0.94], axis=1)) * gain
+
+
+def riser(dur: float = 0.75, gain: float = 0.36):
+    """Short upward tension swell leading into micro-hooks or reveals."""
+    n = max(1, int(dur * SR))
+    t = np.linspace(0, 1, n)
+    fc = 260.0 + 3600.0 * (t ** 2.1)
+    L = _svf_bandpass(_RNG.standard_normal(n), fc, q=1.3)
+    R = _svf_bandpass(_RNG.standard_normal(n), fc * 1.04, q=1.3)
+    env = (t ** 1.8) * np.where(t > 0.92, (1.0 - t) / 0.08, 1.0)
+    return _norm(np.stack([L, R], axis=1) * env[:, None]) * gain
+
+
+def ding(gain: float = 0.38, dur: float = 0.42):
+    """Bright editorial bell ping for counters, badges, and CTA prompts."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    s = (
+        np.sin(2 * np.pi * 1318.5 * t) * 0.85
+        + np.sin(2 * np.pi * 2637.0 * t) * 0.35
+    ) * np.exp(-t * 9.0) * (1.0 - np.exp(-t * 400.0))
+    return _norm(np.stack([s, s], axis=1)) * gain
+
+
+def vhs_ff(dur: float = 0.65, gain: float = 0.44):
+    """Analog VHS tape fast-forward / rewind whir + static flutter."""
     n = max(1, int(dur * SR))
     t = np.arange(n) / SR
     env = np.sin(np.pi * np.linspace(0, 1, n)) ** 0.65
@@ -110,7 +172,7 @@ def vhs_ff(dur: float = 0.65, gain: float = 0.42):
     return _norm(np.stack([m, m * 0.96], axis=1)) * gain
 
 
-def shimmer(gain: float = 0.20, dur: float = 0.8):
+def shimmer(gain: float = 0.22, dur: float = 0.8):
     n = max(1, int(dur * SR))
     t = np.arange(n) / SR
     s = sum(
@@ -128,6 +190,11 @@ SFX_GEN = dict(
     click=click,
     paper_flip=paper_flip,
     thump=thump,
+    boom=boom,
+    gavel=gavel,
+    record_scratch=record_scratch,
+    riser=riser,
+    ding=ding,
     vhs_ff=vhs_ff,
     shimmer=shimmer,
 )
@@ -185,8 +252,8 @@ def resolve_music_track(music_spec) -> tuple[str | None, float]:
     return None, gain_db
 
 
-def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float = -7.0, with_vo: bool = True) -> str:
-    """Muxes video + voiceover + tactile SFX + documentary BGM mastered to -14 LUFS."""
+def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float = -6.5, with_vo: bool = True) -> str:
+    """Muxes video + voiceover + tactile SFX + meme clip audio + royalty-free BGM mastered to -14 LUFS."""
     dur = float(scene.DURATION)
     sfx_wav = os.path.join(pdir, "sfx.wav")
     write_wav(sfx_wav, build_sfx_track(getattr(scene, "SFX", []), dur) * 0.9)
@@ -203,17 +270,36 @@ def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float 
             continue
         inputs += ["-i", abs_f]
         ms = max(0, int(round(float(t0) * 1000)))
-        filt.append(f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,adelay={ms}|{ms},volume=1.08[v{k}]")
+        filt.append(f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,adelay={ms}|{ms},volume=1.10[v{k}]")
         labels.append(f"[v{k}]")
+        idx += 1
+
+    # Optional audio from real video meme inserts declared in scene.MEMES
+    for m_idx, m in enumerate(getattr(scene, "MEMES", [])):
+        if m.get("mute", False):
+            continue
+        clip_path = resolve_meme_path(pdir, str(m.get("src", "")))
+        if not clip_path or not probe_has_audio(clip_path):
+            continue
+        m_at = max(0.0, float(m.get("at", 0.0)))
+        m_dur = max(0.1, float(m.get("duration", 2.0)))
+        m_db = float(m.get("audio_gain_db", -5.0))
+        inputs += ["-i", clip_path]
+        ms = int(round(m_at * 1000))
+        filt.append(
+            f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,"
+            f"atrim=0:{m_dur:.3f},asetpts=PTS-STARTPTS,adelay={ms}|{ms},volume={m_db}dB[mm{m_idx}]"
+        )
+        labels.append(f"[mm{m_idx}]")
         idx += 1
 
     bgm_path, bgm_db = resolve_music_track(getattr(scene, "MUSIC", None))
     if bgm_path:
         inputs += ["-stream_loop", "-1", "-i", bgm_path]
-        fade_out_st = max(0.0, dur - 1.6)
+        fade_out_st = max(0.0, dur - 1.5)
         filt.append(
             f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,atrim=0:{dur:.3f},"
-            f"afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.3f}:d=1.6,volume={bgm_db}dB[m]"
+            f"afade=t=in:st=0:d=0.5,afade=t=out:st={fade_out_st:.3f}:d=1.5,volume={bgm_db}dB[m]"
         )
         labels.append("[m]")
         idx += 1

@@ -1,4 +1,4 @@
-"""Chunked multiprocess PyCairo renderer, contact-sheet QA, <=30s/<=60MB guardrails, and credits."""
+"""Chunked multiprocess PyCairo renderer, contact-sheet QA, 30–60s / <=60MB guardrails, meme compositing & credits."""
 from __future__ import annotations
 
 import importlib.util
@@ -14,10 +14,12 @@ from PIL import Image, ImageDraw
 
 from . import tiles as T
 from .canvas import Frame
+from .memes import MemeRenderer, collect_meme_credits, validate_memes
 from .tiles import TileSource
 from .typography import paint_text
 
-MAX_DURATION_SEC = 30.0
+MIN_DURATION_SEC = 30.0
+MAX_DURATION_SEC = 60.0   # Strictly <=60s avoids YouTube's >60s Content ID global block cliff!
 MAX_SIZE_MB = 60.0
 
 
@@ -55,20 +57,20 @@ def credit_lines(scene) -> list[str]:
 
 
 def draw_attribution(ctx: cairo.Context, scene) -> None:
-    """Small top-left imagery credit clear of Shorts UI and year headers (required by CC BY 4.0)."""
+    """Small top-left imagery credit clear of Shorts UI and centered editorial headers (required by CC BY 4.0)."""
     for k, line in enumerate(credit_lines(scene)):
         paint_text(
             ctx,
             line,
-            32,
-            42 + k * 26,
+            30,
+            40 + k * 24,
             anchor="left",
             alpha=0.72,
-            family="sans",
-            size=19,
+            family="noto",
+            size=18,
             fill=(242, 240, 234, 255),
             stroke_width=1,
-            stroke_fill=(10, 14, 20, 170),
+            stroke_fill=(10, 14, 20, 175),
             shadow_offset=(0, 2),
             shadow_blur=3,
             shadow_alpha=140,
@@ -77,6 +79,7 @@ def draw_attribution(ctx: cairo.Context, scene) -> None:
 
 def credits_report(scene_path: str) -> str:
     scene = load_scene(scene_path)
+    pdir = os.path.dirname(os.path.abspath(scene_path))
     _tile_source(scene)
     if hasattr(scene, "setup"):
         scene.setup()
@@ -85,16 +88,34 @@ def credits_report(scene_path: str) -> str:
         info = T.PROVIDERS[p]
         lines.append(f"- Imagery: {' '.join(info['credit'])} [{info['license']}]")
     lines.append("- Geographic Boundaries & Labels: Natural Earth (Public Domain) + LazyMapLayers DB (MIT)")
-    lines.append("- Fonts: Noto Sans CJK KR & Noto Serif CJK KR (SIL Open Font License)")
-    lines.append("- BGM: YouTube Audio Library (Free for monetized use, no attribution required)")
+    lines.append("- Fonts: Gmarket Sans (Gmarket Inc., free commercial use) & Noto CJK KR (SIL OFL)")
+    lines.append("- BGM: YouTube Audio Library (Royalty-free for monetized use, 0% Content ID risk)")
+
+    meme_credits = collect_meme_credits(pdir)
+    if meme_credits:
+        lines.append("")
+        lines.append("Meme & Reaction Clip Credits (via agent-memes):")
+        for mc in meme_credits:
+            lines.append(f"- {mc}")
+
     vo = [f for f, _ in getattr(scene, "VO", [])]
     if any("placeholder" in os.path.basename(f) for f in vo):
         lines.append("")
-        lines.append("! Note: Voiceover uses placeholder edge-tts. For commercial publishing, record vo/voice.mp3 and run `python3 make.py align <project>`.")
+        lines.append(
+            "! Note: Voiceover uses placeholder edge-tts. For commercial publishing, "
+            "record vo/voice.mp3 and run `python3 make.py align <project>`."
+        )
     return "\n".join(lines) + "\n"
 
 
-def render_frame(scene, state, tile_src: TileSource, t: float, res: float = 1.0) -> cairo.ImageSurface:
+def render_frame(
+    scene,
+    state,
+    tile_src: TileSource,
+    t: float,
+    res: float = 1.0,
+    meme_renderer: MemeRenderer | None = None,
+) -> cairo.ImageSurface:
     W, H = int(scene.W), int(scene.H)
     pw, ph = int(round(W * res)), int(round(H * res))
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, pw, ph)
@@ -105,6 +126,11 @@ def render_frame(scene, state, tile_src: TileSource, t: float, res: float = 1.0)
         tile_src.draw(ctx, view, W, H)
     fr = Frame(ctx, surf, view, W, H, t, res=res)
     scene.draw(fr, state)
+    # Composite declarative scene.MEMES unless scene opts into manual drawing via MANUAL_MEMES=True
+    memes = getattr(scene, "MEMES", None)
+    if memes and not getattr(scene, "MANUAL_MEMES", False):
+        mr = meme_renderer or MemeRenderer(getattr(scene, "HERE", "."), fps=int(scene.FPS))
+        mr.draw(fr, memes)
     draw_attribution(ctx, scene)
     surf.flush()
     return surf
@@ -121,10 +147,10 @@ def prefetch_scene_tiles(scene, tile_src: TileSource) -> None:
     tile_src.prefetch(need)
 
 
-def _compute_maxrate_k(duration_sec: float, max_size_mb: float = 56.0) -> tuple[str, str]:
+def _compute_maxrate_k(duration_sec: float, max_size_mb: float = 55.0) -> tuple[str, str]:
     """Computes FFmpeg VBV maxrate/bufsize guaranteeing final MP4 strictly stays under 60MB."""
     total_mbps = (max_size_mb * 8.0) / max(1.0, duration_sec)
-    video_mbps = max(2.2, min(9.5, total_mbps - 0.30))
+    video_mbps = max(2.2, min(9.0, total_mbps - 0.30))
     mr = int(round(video_mbps * 1000))
     return f"{mr}k", f"{mr * 2}k"
 
@@ -134,6 +160,7 @@ def _render_chunk_worker(args):
     scene = load_scene(scene_path)
     state = scene.setup() if hasattr(scene, "setup") else {}
     tile_src = _tile_source(scene)
+    meme_renderer = MemeRenderer(os.path.dirname(os.path.abspath(scene_path)), fps=int(scene.FPS))
     pw, ph = int(round(scene.W * res)), int(round(scene.H * res))
 
     tmp_out = out_part + ".tmp.mp4"
@@ -153,7 +180,7 @@ def _render_chunk_worker(args):
     try:
         for i in range(f0, f1):
             t = i / scene.FPS
-            surf = render_frame(scene, state, tile_src, t, res=res)
+            surf = render_frame(scene, state, tile_src, t, res=res, meme_renderer=meme_renderer)
             proc.stdin.write(surf.get_data())
         proc.stdin.close()
         if proc.wait() != 0:
@@ -177,7 +204,18 @@ def render_video(
     scene = load_scene(scene_path)
     dur = float(scene.DURATION)
     if dur > MAX_DURATION_SEC:
-        raise ValueError(f"Scene DURATION={dur:.2f}s exceeds hard Shorts cap ({MAX_DURATION_SEC}s)!")
+        raise ValueError(
+            f"Scene DURATION={dur:.2f}s exceeds hard Shorts cap ({MAX_DURATION_SEC:.0f}s)! "
+            "Keep <=60s to avoid YouTube's >60s Content ID global block rule."
+        )
+    if dur < MIN_DURATION_SEC:
+        print(
+            f"[render] NOTICE: DURATION={dur:.2f}s is below the 30–60s target range ({MIN_DURATION_SEC:.0f}–{MAX_DURATION_SEC:.0f}s).",
+            flush=True,
+        )
+
+    for wmsg in validate_memes(getattr(scene, "MEMES", []), dur):
+        print(f"[render] MEME WARNING: {wmsg}", flush=True)
 
     tile_src = _tile_source(scene)
     prefetch_scene_tiles(scene, tile_src)
@@ -191,7 +229,7 @@ def render_video(
     os.makedirs(parts_dir, exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
 
-    maxrate, bufsize = _compute_maxrate_k(dur, max_size_mb=56.0)
+    maxrate, bufsize = _compute_maxrate_k(dur, max_size_mb=55.0)
     jobs, parts = [], []
     for a in range(0, total_frames, chunk_frames):
         b = min(total_frames, a + chunk_frames)
@@ -229,23 +267,25 @@ def render_stills(scene_path: str, times: list[float], out_dir: str, res: float 
     scene = load_scene(scene_path)
     state = scene.setup() if hasattr(scene, "setup") else {}
     tile_src = _tile_source(scene)
+    meme_renderer = MemeRenderer(os.path.dirname(os.path.abspath(scene_path)), fps=int(scene.FPS))
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for t in times:
         if getattr(scene, "basemap_visible", lambda _t: True)(t):
             tile_src.prefetch(tile_src.tiles_for(scene.camera(t), scene.W, scene.H))
-        surf = render_frame(scene, state, tile_src, t, res=res)
+        surf = render_frame(scene, state, tile_src, t, res=res, meme_renderer=meme_renderer)
         p = os.path.join(out_dir, f"still_{t:05.2f}s.png")
         surf.write_to_png(p)
         paths.append(p)
     return paths
 
 
-def render_contact_sheet(scene_path: str, out_png: str, every: float = 1.5, cols: int = 5, res: float = 0.32) -> str:
+def render_contact_sheet(scene_path: str, out_png: str, every: float = 2.0, cols: int = 5, res: float = 0.32) -> str:
     """Renders a full-story QA contact sheet in seconds so every beat is visually inspected before final render."""
     scene = load_scene(scene_path)
     state = scene.setup() if hasattr(scene, "setup") else {}
     tile_src = _tile_source(scene)
+    meme_renderer = MemeRenderer(os.path.dirname(os.path.abspath(scene_path)), fps=int(scene.FPS))
     dur = float(scene.DURATION)
     times = []
     t = 0.25
@@ -254,7 +294,6 @@ def render_contact_sheet(scene_path: str, out_png: str, every: float = 1.5, cols
         t += every
     times.append(round(max(0.0, dur - 0.25), 2))
 
-    # Prefetch needed tiles across sheet moments
     need = set()
     for tm in times:
         if getattr(scene, "basemap_visible", lambda _t: True)(tm):
@@ -267,12 +306,11 @@ def render_contact_sheet(scene_path: str, out_png: str, every: float = 1.5, cols
     draw = ImageDraw.Draw(sheet)
 
     for idx, tm in enumerate(times):
-        surf = render_frame(scene, state, tile_src, tm, res=res)
+        surf = render_frame(scene, state, tile_src, tm, res=res, meme_renderer=meme_renderer)
         buf = bytes(surf.get_data())
         im = Image.frombuffer("RGB", (cw, ch), buf, "raw", "BGRX", 0, 1)
         r, c = divmod(idx, cols)
         sheet.paste(im, (c * cw, r * ch))
-        # Subtle timestamp stamp in top-right corner of cell for QA
         draw.rectangle([c * cw + cw - 72, r * ch + 4, c * cw + cw - 4, r * ch + 26], fill=(10, 14, 22))
         draw.text((c * cw + cw - 66, r * ch + 8), f"{tm:5.2f}s", fill=(255, 232, 160))
 

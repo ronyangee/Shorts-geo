@@ -4,7 +4,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-# Downloaded tile/flag/geo caches & rendered outputs (reproducible locally)
+# Downloaded tile/flag/geo/meme media caches & rendered outputs (reproducible locally)
 data/cache/
 data/tiles/
 assets/flags/*.png
@@ -13,6 +13,12 @@ projects/*/stills/
 projects/*/contact_sheet*.png
 projects/*/sfx.wav
 projects/*/vo/placeholder.mp3
+projects/*/assets/memes/*.mp4
+projects/*/assets/memes/*.webm
+projects/*/assets/memes/*.mov
+projects/*/assets/memes/*.gif
+projects/*/assets/memes/*.mp3
+projects/*/assets/memes/*.wav
 
 # Local secrets & OS junk
 .env

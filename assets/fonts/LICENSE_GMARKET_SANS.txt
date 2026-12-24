@@ -1,0 +1,9 @@
+Gmarket Sans (GmarketSansTTFBold.ttf, GmarketSansTTFMedium.ttf, GmarketSansTTFLight.ttf)
+Copyright (c) Gmarket Inc.
+Official source: https://corp.gmarket.com/fonts/
+
+License Summary (per Gmarket official font page):
+- Free for personal and commercial use without restriction, including YouTube videos,
+  broadcast, subtitles, opening/ending credits, print, web, and packaging.
+- Modification, duplication, and redistribution of the font files are permitted.
+- Selling the font files themselves for a fee is prohibited.

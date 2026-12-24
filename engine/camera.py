@@ -1,4 +1,4 @@
-"""2.5D continuous camera path with van Wijk-Nuij zoom-pan flights and subtle drift."""
+"""Dynamic 2.5D camera path with van Wijk-Nuij flights, whip-pans, punch-zooms, impact shakes, and subtle breathing."""
 from __future__ import annotations
 
 import math
@@ -45,13 +45,12 @@ class View:
 
 
 def _lerp_view(a: View, b: View, p: float) -> View:
-    # Log-zoom interpolation so zoom speed feels perceptually uniform
     w = a.w * ((b.w / a.w) ** p)
     return View(a.cx + (b.cx - a.cx) * p, a.cy + (b.cy - a.cy) * p, w)
 
 
 def vanwijk(a: View, b: View, rho: float = 1.35):
-    """van Wijk & Nuij (2003) smooth zoom-and-pan curve (reused across LazyMapLayers & map-shorts)."""
+    """van Wijk & Nuij (2003) smooth zoom-and-pan curve."""
     w0, w1 = a.w, b.w
     dx, dy = b.cx - a.cx, b.cy - a.cy
     u1 = math.hypot(dx, dy)
@@ -79,13 +78,16 @@ def vanwijk(a: View, b: View, rho: float = 1.35):
 
 
 class CameraPath:
-    """Sequential declarative camera timeline with automatic continuous drift."""
+    """Declarative 2.5D camera timeline with energetic flights, whip-pans, punch zooms, impact shakes, and breathing."""
 
-    def __init__(self, start: View):
+    def __init__(self, start: View, breathe_amp: float = 0.0):
         self.start = start
         self.segs: list[tuple[float, float, callable]] = []
         self.last = start
         self.t_last = 0.0
+        self._punches: list[tuple[float, float, float]] = []      # (t0, dur, zoom_amount)
+        self._shakes: list[tuple[float, float, float, float]] = []  # (t0, dur, amp_frac, freq)
+        self._breathe_amp = breathe_amp
 
     def _add(self, t0: float, t1: float, fn, end: View) -> "CameraPath":
         t0 = max(t0, self.t_last)
@@ -110,11 +112,24 @@ class CameraPath:
 
         return self._add(t0, t1, g, target)
 
+    def whip(self, t0: float, t1: float, target: View, arc_zoom: float = 1.18) -> "CameraPath":
+        """Snappy high-energy whip-pan transition for Shorts pattern interrupts."""
+        a = self.last
+
+        def g(p: float) -> View:
+            e = E.in_out_quint(p)
+            v = _lerp_view(a, target, e)
+            # Brief zoom-out arc in the middle for kinetic momentum
+            bump = math.sin(math.pi * p) ** 1.3
+            return View(v.cx, v.cy, v.w * (1.0 + (arc_zoom - 1.0) * bump))
+
+        return self._add(t0, t1, g, target)
+
     def move(self, t0: float, t1: float, target: View, ease=E.in_out_cubic) -> "CameraPath":
         a = self.last
         return self._add(t0, t1, lambda p: _lerp_view(a, target, ease(p)), target)
 
-    def drift(self, t0: float, t1: float, zoom: float = 1.045, dx: float = 0.0, dy: float = 0.0,
+    def drift(self, t0: float, t1: float, zoom: float = 1.06, dx: float = 0.0, dy: float = 0.0,
               ease=E.in_out_sine) -> "CameraPath":
         a = self.last
         b = View(a.cx + dx * a.w, a.cy + dy * a.w, a.w / zoom)
@@ -124,13 +139,56 @@ class CameraPath:
         e = end if end is not None else fn(t1)
         return self._add(t0, t1, lambda p: fn(t0 + (t1 - t0) * p), e)
 
-    def __call__(self, t: float) -> View:
+    # ---- Non-destructive kinetic modifiers (compose smoothly on top of any move/fly/drift) ----
+    def punch(self, t0: float, dur: float = 0.42, zoom: float = 1.09) -> "CameraPath":
+        """Fast zoom punch-in & elastic settle for hooks, reveals, and micro-hook beats."""
+        self._punches.append((float(t0), max(0.05, float(dur)), float(zoom)))
+        return self
+
+    def shake(self, t0: float, dur: float = 0.34, px: float = 16.0, freq: float = 34.0, W: int = 1080) -> "CameraPath":
+        """Damped camera impact shake (in screen pixels) for stamps, slams, and twists."""
+        self._shakes.append((float(t0), max(0.05, float(dur)), float(px) / float(W), float(freq)))
+        return self
+
+    def breathe(self, amp: float = 0.012) -> "CameraPath":
+        """Subtle continuous handheld documentary float so the map always feels alive."""
+        self._breathe_amp = float(amp)
+        return self
+
+    def _base_view(self, t: float) -> View:
         v = self.start
         for t0, t1, fn in self.segs:
             if t < t0:
-                return v
+                return View(v.cx, v.cy, v.w)
             if t <= t1:
                 p = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
-                return fn(p)
+                r = fn(p)
+                return View(r.cx, r.cy, r.w)
             v = fn(1.0)
+        return View(v.cx, v.cy, v.w)
+
+    def __call__(self, t: float) -> View:
+        v = self._base_view(t)
+
+        # Apply zoom punches (fast attack, smooth release)
+        for t0, dur, z in self._punches:
+            if t0 <= t <= t0 + dur:
+                u = (t - t0) / dur
+                # Quick peak around u=0.22 then smooth settle back to 1.0
+                env = math.sin(min(1.0, u / 0.22) * math.pi * 0.5) if u < 0.22 else (1.0 - (u - 0.22) / 0.78) ** 2.0
+                v.w /= 1.0 + (z - 1.0) * env
+
+        # Apply impact shakes
+        for t0, dur, amp_frac, freq in self._shakes:
+            if t0 <= t <= t0 + dur:
+                dx_n, dy_n = E.shake_offset(t, t0, dur, amp=amp_frac, freq=freq)
+                v.cx += dx_n * v.w
+                v.cy += dy_n * v.w
+
+        # Apply continuous subtle breathing parallax
+        if self._breathe_amp > 0:
+            v.cx += math.sin(t * 0.85) * self._breathe_amp * 0.35 * v.w
+            v.cy += math.cos(t * 0.63) * self._breathe_amp * 0.28 * v.w
+            v.w *= 1.0 + math.sin(t * 1.1) * self._breathe_amp * 0.45
+
         return v

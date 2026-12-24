@@ -1,4 +1,4 @@
-"""Word-level voiceover timing & 2-5 word Korean subtitle synchronization.
+"""Word-level voiceover timing & bold centered Korean subtitle synchronization (30–60s Shorts).
 
 Every animation cue in scene.py binds to spoken words (e.g. w("서호주"), w("텍사스"))
 so replacing a placeholder TTS voice with a human recording requires zero timeline rewrites.
@@ -84,8 +84,8 @@ class Words:
     def last_end(self) -> float:
         return float(self.tokens[-1][2]) if self.tokens else 0.0
 
-    def build_subtitles(self, max_words: int = 4, max_chars: int = 17) -> list[tuple[float, float, str]]:
-        """Groups word timings into crisp 2-5 word Korean subtitles (Section 5 of Style Guide)."""
+    def build_subtitles(self, max_words: int = 4, max_chars: int = 14) -> list[tuple[float, float, str]]:
+        """Groups word timings into punchy 2-4 word Korean subtitles sized for big centered Gmarket Sans Bold."""
         if not self.tokens:
             return []
         subs: list[tuple[float, float, str]] = []
@@ -106,16 +106,13 @@ class Words:
             cur_text = " ".join(item[3] for item in buf)
             candidate_len = len(cur_text) + (1 if cur_text else 0) + len(raw)
 
-            # Break before adding if buffer would exceed compact Shorts breath
             if buf and (len(buf) >= max_words or candidate_len > max_chars):
                 flush()
             buf.append(tok)
-            # Always break immediately on sentence-ending punctuation; break on comma when >= 2 words
             if re.search(r"[.!?…]$", raw) or (re.search(r"[,:]$", raw) and len(buf) >= 2):
                 flush()
         flush()
 
-        # Close tiny visual flicker gaps (<0.18s) between consecutive chunks
         for i in range(len(subs) - 1):
             st, en, txt = subs[i]
             nxt_st = subs[i + 1][0]
@@ -126,12 +123,19 @@ class Words:
 
 def active_subtitle(subs: list[tuple[float, float, str]], t: float) -> tuple[str, float]:
     """Returns (text, alpha) for the voiceover subtitle active at time t."""
+    txt, alpha, _ = active_subtitle_ex(subs, t)
+    return txt, alpha
+
+
+def active_subtitle_ex(subs: list[tuple[float, float, str]], t: float) -> tuple[str, float, float]:
+    """Returns (text, alpha, elapsed_age_sec) for kinetic pop-in subtitles at time t."""
     for st, en, txt in subs:
         if st - 0.03 <= t <= en + 0.06:
-            fade_in = min(1.0, max(0.0, (t - (st - 0.03)) / 0.08))
+            fade_in = min(1.0, max(0.0, (t - (st - 0.03)) / 0.07))
             fade_out = min(1.0, max(0.0, ((en + 0.06) - t) / 0.08))
-            return txt, min(fade_in, fade_out)
-    return "", 0.0
+            age = max(0.0, t - (st - 0.03))
+            return txt, min(fade_in, fade_out), age
+    return "", 0.0, 0.0
 
 
 def probe_duration(audio_path: str) -> float:
@@ -154,7 +158,6 @@ def _restore_korean_punctuation(words: list[dict], script_text: str) -> list[dic
     if not words or not script_tokens:
         return words
 
-    # Greedy alignment matching characters
     out = []
     si = 0
     for w in words:
@@ -193,37 +196,57 @@ def generate_korean_tts(
     script_text: str,
     vo_dir: str,
     voice: str = "ko-KR-InJoonNeural",
-    rate: str = "+10%",
-    max_duration: float = 28.5,
+    rate: str = "+14%",
+    max_duration: float = 54.0,
+    min_duration: float = 28.5,
 ) -> tuple[str, list[dict], float]:
-    """Synthesizes Korean TTS + exact word timings, automatically fitting strictly inside <=30s."""
+    """Synthesizes Korean TTS + exact word timings, auto-fitting inside the 30–60s Shorts window."""
     os.makedirs(vo_dir, exist_ok=True)
     out_mp3 = os.path.join(vo_dir, "placeholder.mp3")
     out_json = os.path.join(vo_dir, "words.json")
 
-    base_rate = int(rate.replace("%", "").strip() or "10")
-    attempts = [base_rate, min(26, base_rate + 6), min(34, base_rate + 12), min(42, base_rate + 18)]
+    base_rate = int(rate.replace("%", "").strip() or "14")
     clean_script = re.sub(r"\s+", " ", script_text).strip()
 
-    chosen_words: list[dict] = []
-    dur = 0.0
-    for r_val in attempts:
+    def _run_rate(r_val: int) -> tuple[list[dict], float]:
         r_str = f"{'+' if r_val >= 0 else ''}{r_val}%"
         words = asyncio.run(_synth_edge_tts(clean_script, out_mp3, voice, r_str))
-        dur = probe_duration(out_mp3)
-        chosen_words = _restore_korean_punctuation(words, clean_script)
-        # If edge-tts returned empty word boundaries (rare fallback), estimate from script words
-        if not chosen_words:
-            toks = script_text.split()
+        dur_val = probe_duration(out_mp3)
+        restored = _restore_korean_punctuation(words, clean_script)
+        if not restored:
+            toks = clean_script.split()
             tot_c = sum(max(2, len(t)) for t in toks)
             cur = 0.05
             for tok in toks:
-                span = (max(2, len(tok)) / max(1, tot_c)) * max(0.5, dur - 0.1)
-                chosen_words.append(dict(word=tok, start=round(cur, 3), end=round(cur + span, 3)))
+                span = (max(2, len(tok)) / max(1, tot_c)) * max(0.5, dur_val - 0.1)
+                restored.append(dict(word=tok, start=round(cur, 3), end=round(cur + span, 3)))
                 cur += span
-        if dur <= max_duration:
-            break
-        print(f"[tts] duration {dur:.2f}s > {max_duration:.1f}s (rate={r_str}), tightening pace...", flush=True)
+        return restored, dur_val
+
+    chosen_words, dur = _run_rate(base_rate)
+
+    # Tighten pace if exceeding max_duration (keep strictly clear of 60s Content ID cliff!)
+    if dur > max_duration:
+        for step in (6, 12, 18, 26):
+            r_val = min(44, base_rate + step)
+            print(f"[tts] duration {dur:.2f}s > {max_duration:.1f}s, tightening pace to +{r_val}%...", flush=True)
+            chosen_words, dur = _run_rate(r_val)
+            if dur <= max_duration:
+                break
+    elif dur < min_duration and base_rate > 4:
+        # Relax pace slightly if under target 30s floor
+        r_val = max(2, base_rate - 8)
+        print(f"[tts] duration {dur:.2f}s < {min_duration:.1f}s, relaxing pace to +{r_val}%...", flush=True)
+        w2, d2 = _run_rate(r_val)
+        if d2 <= max_duration:
+            chosen_words, dur = w2, d2
+
+    if dur < min_duration:
+        print(
+            f"[tts] WARNING: speech is {dur:.2f}s (< {min_duration:.1f}s). "
+            "For 38–52s story Shorts, expand script.txt to ~65–90 Korean words.",
+            flush=True,
+        )
 
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(chosen_words, f, ensure_ascii=False, indent=2)
