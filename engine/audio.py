@@ -537,7 +537,10 @@ def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float 
         labels.append(f"[mm{m_idx}]")
         idx += 1
 
-    bgm_path, bgm_db = resolve_music_track(getattr(scene, "MUSIC", None))
+    music_spec = getattr(scene, "MUSIC", None)
+    if music_spec is None:
+        music_spec = getattr(scene, "BGM", None)
+    bgm_path, bgm_db = resolve_music_track(music_spec)
     if bgm_path:
         inputs += ["-stream_loop", "-1", "-i", bgm_path]
         fade_out_st = max(0.0, dur - 1.5)
@@ -561,7 +564,7 @@ def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float 
         "-filter_complex", ";".join(filt),
         "-map", "0:v", "-map", "[a]",
         "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "192k", "-ar", str(SR),
+        "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "192k", "-ar", str(SR), "-ac", "2",
         "-movflags", "+faststart",
         "-shortest",
         out_path,

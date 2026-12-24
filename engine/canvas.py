@@ -491,6 +491,17 @@ class Frame:
         c.set_source(pat)
         c.paint_with_alpha(alpha * (1.0 - preserve_relief))
         c.restore()
+        # Bright glowing wavefront leading edge while painting across the country!
+        if 0.02 < wipe < 0.995:
+            cx, cy = (x0 + x1) * 0.5, (y0 + y1) * 0.5
+            max_r = math.hypot(bw, bh) * 0.65
+            rad = max(2.0, max_r * wipe)
+            for lw, col, a_mul in ((16.0, (1.0, 0.86, 0.35), 0.35), (6.0, (1.0, 0.98, 0.85), 0.85)):
+                c.new_path()
+                c.arc(cx, cy, rad, 0, 2 * math.pi)
+                c.set_source_rgba(col[0], col[1], col[2], alpha * a_mul * (1.0 - wipe * 0.45))
+                c.set_line_width(lw)
+                c.stroke()
         c.restore()
 
     def shadow(self, rings: list[np.ndarray], dx: float = 10.0, dy: float = 16.0,
@@ -865,11 +876,13 @@ class Frame:
         bearing_deg: float | None = None,
         sky_hex: str = "#07101C",
     ) -> np.ndarray | None:
-        """P1 2.5D tilted perspective warp (`cv2.warpPerspective`) directly on the live map surface.
+        """P1 Full-Bleed 2.5D tilted perspective warp (`cv2.warpPerspective`) with ZERO black margins.
 
-        Call right after drawing base map & ground polygons/masks, and BEFORE screen-space UI/subtitles.
-        Returns the 3x3 homography matrix `H_mat` (in logical `W x H` coordinates) so callers can project
-        any `(x, y)` through `project_25d(x, y, H_mat)` if needed.
+        Maps a wider top / narrower bottom trapezoid from the live map canvas edge-to-edge onto the
+        entire `(0, 0) -> (W, H)` viewport so the foreground widens naturally and the horizon recedes
+        into 2.5D depth with **0px black borders on top, left, right, and bottom**.
+
+        Returns the exact 3x3 logical homography matrix `H_mat` (`W x H`) for `project_25d(x, y, H_mat)`.
         """
         pitch = float(getattr(self.view, "pitch", 0.0) if pitch_deg is None else pitch_deg)
         bearing = float(getattr(self.view, "bearing", 0.0) if bearing_deg is None else bearing_deg)
@@ -883,49 +896,74 @@ class Frame:
         buf = np.frombuffer(self.surface.get_data(), dtype=np.uint8).reshape((ph, pw, 4))
         src_img = buf.copy()
 
-        # Build homography in pixel coordinates: rotate by bearing around center, then pitch-tilt top inward!
-        cx, cy = pw * 0.5, ph * 0.54
-        p_rad = math.radians(max(-45.0, min(45.0, pitch)))
-        squeeze = math.sin(abs(p_rad)) * 0.28   # top edge narrows cleanly for crisp 2.5D depth
-        top_drop = math.sin(abs(p_rad)) * 0.08 * ph
-        bot_spread = squeeze * 0.55
-
-        src_pts = np.array([[0, 0], [pw, 0], [pw, ph], [0, ph]], dtype=np.float32)
+        # 1) Optional bearing rotation with automatic zoom-cover so 0px corners ever clip
+        H_rot_logical = np.eye(3, dtype=np.float64)
         if abs(bearing) > 0.1:
-            rot = cv2.getRotationMatrix2D((cx, cy), bearing, 1.0 + squeeze * 0.35)
-            src_img = cv2.warpAffine(src_img, rot, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+            b_rad = math.radians(abs(bearing))
+            # Minimum uniform scale ensuring rotated rectangle completely covers pw x ph
+            cover_scale = max(
+                abs(math.cos(b_rad)) + abs(math.sin(b_rad)) * (ph / max(1.0, pw)),
+                abs(math.cos(b_rad)) + abs(math.sin(b_rad)) * (pw / max(1.0, ph)),
+            ) + 0.02
+            rot_px = cv2.getRotationMatrix2D((pw * 0.5, ph * 0.5), bearing, cover_scale)
+            src_img = cv2.warpAffine(
+                src_img, rot_px, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+            )
+            rot_log = cv2.getRotationMatrix2D((self.W * 0.5, self.H * 0.5), bearing, cover_scale)
+            H_rot_logical[:2, :] = rot_log
 
-        dst_pts = np.array([
-            [pw * squeeze, top_drop],
-            [pw * (1.0 - squeeze), top_drop],
-            [pw * (1.0 + bot_spread), ph],
-            [-pw * bot_spread, ph],
-        ], dtype=np.float32)
+        # 2) Full-bleed 2.5D pitch: sample a trapezoid INSIDE src (wide top, narrower bottom)
+        #    and project it edge-to-edge onto the full [0,0]..[pw,ph] canvas -> ZERO black borders!
+        p_clamped = max(-35.0, min(35.0, pitch))
+        inset = math.sin(abs(math.radians(p_clamped))) * 0.145
+        if p_clamped >= 0:
+            src_pts = np.array([
+                [0.0, 0.0],
+                [pw, 0.0],
+                [pw * (1.0 - inset), ph],
+                [pw * inset, ph],
+            ], dtype=np.float32)
+            s_in = np.array([
+                [0.0, 0.0],
+                [self.W, 0.0],
+                [self.W * (1.0 - inset), self.H],
+                [self.W * inset, self.H],
+            ], dtype=np.float32)
+        else:
+            src_pts = np.array([
+                [pw * inset, 0.0],
+                [pw * (1.0 - inset), 0.0],
+                [pw, ph],
+                [0.0, ph],
+            ], dtype=np.float32)
+            s_in = np.array([
+                [self.W * inset, 0.0],
+                [self.W * (1.0 - inset), 0.0],
+                [self.W, self.H],
+                [0.0, self.H],
+            ], dtype=np.float32)
 
+        dst_pts = np.array([[0.0, 0.0], [pw, 0.0], [pw, ph], [0.0, ph]], dtype=np.float32)
         M = cv2.getPerspectiveTransform(src_pts, dst_pts)
-        sr, sg, sb = hex2rgb(sky_hex)
-        border_val = (int(sb * 255), int(sg * 255), int(sr * 255), 255)
-        warped = cv2.warpPerspective(src_img, M, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=border_val)
+        warped = cv2.warpPerspective(
+            src_img, M, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+        )
 
-        # Smooth atmospheric horizon mist along top edge so the tilted horizon blends naturally
-        mist_h = max(12, int(ph * (0.14 + 0.12 * math.sin(abs(p_rad)))))
-        y_grad = np.linspace(1.0, 0.0, mist_h, dtype=np.float32)[:, None, None] ** 1.6
-        sky_bgr = np.array([sb * 255.0, sg * 255.0, sr * 255.0], dtype=np.float32)[None, None, :]
-        top_rgb = warped[:mist_h, :, :3].astype(np.float32)
-        warped[:mist_h, :, :3] = np.clip(top_rgb * (1.0 - y_grad * 0.85) + sky_bgr * (y_grad * 0.85), 0, 255).astype(np.uint8)
+        # Subtle atmospheric depth gradient only on very top horizon (preserves full satellite detail)
+        if abs(p_clamped) > 2.0:
+            mist_h = max(12, int(ph * 0.11))
+            y_grad = (np.linspace(1.0, 0.0, mist_h, dtype=np.float32)[:, None, None] ** 2.0) * 0.36
+            sr, sg, sb = hex2rgb(sky_hex)
+            sky_bgr = np.array([sb * 255.0, sg * 255.0, sr * 255.0], dtype=np.float32)[None, None, :]
+            top_rgb = warped[:mist_h, :, :3].astype(np.float32)
+            warped[:mist_h, :, :3] = np.clip(top_rgb * (1.0 - y_grad) + sky_bgr * y_grad, 0, 255).astype(np.uint8)
 
         buf[:, :, :] = warped
         self.surface.mark_dirty()
 
-        # Return logical-coordinate homography for optional pin projection
-        s_in = np.array([[0, 0], [self.W, 0], [self.W, self.H], [0, self.H]], dtype=np.float32)
-        d_in = np.array([
-            [self.W * squeeze, top_drop / max(1e-4, self.res)],
-            [self.W * (1.0 - squeeze), top_drop / max(1e-4, self.res)],
-            [self.W * (1.0 + bot_spread), self.H],
-            [-self.W * bot_spread, self.H],
-        ], dtype=np.float32)
-        return cv2.getPerspectiveTransform(s_in, d_in)
+        d_in = np.array([[0.0, 0.0], [self.W, 0.0], [self.W, self.H], [0.0, self.H]], dtype=np.float32)
+        H_persp = cv2.getPerspectiveTransform(s_in, d_in)
+        return H_persp @ H_rot_logical
 
 
 def project_25d(x: float, y: float, H_mat: np.ndarray | None) -> tuple[float, float]:

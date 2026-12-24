@@ -382,12 +382,12 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         buf = geo.buffer_polygon_km(kr, km=22.224)
         self.assertGreater(len(buf.merc_rings), 0)
 
-        # 3) Canvas P1 primitives + 2.5D warp + cloud_wipe
+        # 3) Canvas P1 primitives + full-bleed 0px-margin 2.5D warp + cloud_wipe
         surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 540, 960)
         ctx = cairo.Context(surf)
         ctx.scale(0.5, 0.5)
         fr = Frame(ctx, surf, v1, 1080, 1920, t=1.2, res=0.5)
-        fr.blueprint_backdrop()
+        fr.blueprint_backdrop(bg_hex="#1D4E89", grid_hex="#68B5F0")
         sr = fr.screen_rings(fr.wrap_rings(kr.merc_rings))
         sr_buf = fr.screen_rings(fr.wrap_rings(buf.merc_rings))
         fr.fill_hatch(sr_buf, color="#3A9BFF")
@@ -400,6 +400,14 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertEqual(H_mat.shape, (3, 3))
         px, py = project_25d(540.0, 960.0, H_mat)
         self.assertTrue(np.isfinite(px) and np.isfinite(py))
+        # Hard regression check: 0px black margins on all 4 corners and left/right mid-edges!
+        surf.flush()
+        arr_25d = np.frombuffer(surf.get_data(), dtype=np.uint8).reshape((960, 540, 4))
+        for ry, rx in ((0, 0), (0, 539), (480, 0), (480, 539), (959, 0), (959, 539)):
+            self.assertGreater(int(arr_25d[ry, rx, :3].sum()), 40, f"Black border pixel detected at ({rx},{ry})!")
+
+        for r_name in ("graduate", "cosplay", "professor"):
+            sprites.person(ctx, 300, 900, role=r_name, action="cheer", mood="happy", t=1.2)
 
         transitions.cloud_wipe(fr, progress=0.5)
         surf.flush()

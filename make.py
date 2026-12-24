@@ -477,6 +477,29 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
                 f"[8. Framing] PASS — All {total_pts} key country/map cue(s) inside 9:16 Safe Zone (use View.fit_points)"
             )
 
+    # 9. Audio Stream & Audible Volume Gate (ensures MP4 is never silent & iOS-compatible AAC-LC)
+    if mp4_path and os.path.exists(mp4_path):
+        try:
+            a_probe = subprocess.check_output(
+                ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name,channels,sample_rate", "-of", "csv=p=0", mp4_path],
+                text=True,
+            ).strip()
+            if not a_probe:
+                fails.append("[9. Audio] Missing audio stream in rendered MP4!")
+            else:
+                v_out = subprocess.run(
+                    ["ffmpeg", "-hide_banner", "-i", mp4_path, "-af", "volumedetect", "-f", "null", "-"],
+                    capture_output=True, text=True,
+                ).stderr
+                m_mean = re.search(r"mean_volume:\s*([-\d.]+)\s*dB", v_out)
+                mean_db = float(m_mean.group(1)) if m_mean else -99.0
+                if mean_db < -34.0:
+                    fails.append(f"[9. Audio] Audio track is near-silent (mean_volume={mean_db:.1f} dB)!")
+                else:
+                    passes.append(f"[9. Audio] PASS — {a_probe}, mean={mean_db:.1f} dB (audible & mobile-safe)")
+        except Exception as exc:
+            warns.append(f"[9. Audio] Could not probe MP4 audio: {exc}")
+
     print("\n============== PRE-PUBLISH QA GATE ==============")
     for p_msg in passes:
         print(f"  OK   {p_msg}")

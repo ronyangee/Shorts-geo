@@ -1,9 +1,9 @@
-"""Ep.4: 국가별 최강 명문 대학교 6개국 투어 (한국 서연고한성·KAIST → 일본 → 중국 → 영국 → 독일 → 미국).
+"""Ep.4 v2: 국가별 최강 명문 대학교 6개국 투어 (한국 서연고한성·KAIST → 일본 → 중국 → 영국 → 독일 → 미국).
 
-Style Overrides (docs/STYLE_GUIDE.md §5):
-- Mapledge collage mode: `style="bottom_bar"` translucent bottom subtitle bar + `speech_callout` comic bubbles.
-- 2.5D tilted perspective (`pitch=20°~25°`) via `apply_perspective_25d` + `project_25d` + `WorldLayer` SVG stickers.
-- `fill_canvas_mask` whiteboard country masks + `cloud_wipe` transition for Oxford's 1096 vintage era reveal.
+Style Overrides (docs/STYLE_GUIDE.md v2.2):
+- Full-bleed 0px-margin 2.5D tilted perspective (`apply_perspective_25d`) + vibrant animated border-trace & wavefront flag painting.
+- 19 real official university logos/emblems mounted on crisp white medallions (`WorldLayer`), boxless `Gmarket Sans Bold` kinetic subtitles,
+  themed characters (`graduate`, `cosplay`, `professor`), `cloud_wipe` 1096 vintage transition, and 2 verified GIPHY reaction memes + Meme SFX.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ CUTOUTS_DIR = os.path.join(PDIR, "assets", "cutouts")
 VO_OFFSET = 0.0
 WDS = timing.Words(os.path.join(PDIR, "vo", "words.json"), offset=VO_OFFSET)
 VO = [("vo/voice.wav", VO_OFFSET)]
-BGM = ("assets/music/documentary_bed_yt_library.wav", -19.5)
+MUSIC = ("documentary", -19.5)
 DURATION = 45.20
 
 # Exact word-locked beat timestamps
@@ -74,8 +74,8 @@ T_CTA = WDS.at("전액")
 HOOK_KICKER = "세계 명문대 지도"
 HOOK_LINES = ("서연고한성·카이스트", "세계 6개국 최강 대학은?")
 
-# Auto-built 2-4 word subtitles synchronized to Gemini TTS
-SUBTITLES = WDS.build_subtitles(max_words=4, max_chars=14)
+# Auto-built 2-4 word boxless kinetic subtitles synchronized to Gemini TTS
+SUBTITLES = WDS.build_subtitles(max_words=4, max_chars=13)
 HIGHLIGHTS = {
     "서연고한성": brand.GOLD_RGBA,
     "카이스트": brand.GOLD_RGBA,
@@ -103,7 +103,7 @@ HIGHLIGHTS = {
     "전액": brand.GOLD_RGBA,
 }
 
-# Real visually verified GIPHY reaction memes (10.1% total <= 20%, <= 3.5s/clip)
+# Real visually verified GIPHY reaction memes (9.6% total <= 20%, <= 3.5s/clip)
 MEMES = [
     dict(
         at=26.85,
@@ -163,47 +163,46 @@ SFX = [
     (T_CTA, "ding", {"gain": 0.48}),
 ]
 
-# Geographic coordinates & fanned display anchors (preventing city overlap while preserving geographic fidelity)
+# Geographic coordinates & fanned official-logo anchors (zero badge collision, 100% inside Safe Zone)
 SEOUL_LL = (126.98, 37.56)
 DAEJEON_LL = (127.36, 36.37)
 
-# Fanned Korean constellation around Seoul + KAIST at Daejeon
 KR_PINS = [
-    ("snu", "서울대", (125.65, 38.25), T_SNU, SEOUL_LL),
-    ("yonsei", "연세대", (127.15, 38.45), T_YU, SEOUL_LL),
-    ("korea_u", "고려대", (128.65, 38.15), T_KU, SEOUL_LL),
-    ("hanyang", "한양대", (125.55, 36.75), T_HYU, SEOUL_LL),
-    ("skku", "성균관대", (128.75, 36.85), T_SKKU, SEOUL_LL),
-    ("kaist", "KAIST", (127.25, 35.65), T_KAIST, DAEJEON_LL),
+    ("snu", "서울대", (125.60, 38.30), T_SNU, SEOUL_LL),
+    ("yonsei", "연세대", (127.15, 38.55), T_YU, SEOUL_LL),
+    ("korea_u", "고려대", (128.75, 38.20), T_KU, SEOUL_LL),
+    ("hanyang", "한양대", (125.55, 36.70), T_HYU, SEOUL_LL),
+    ("skku", "성균관대", (128.80, 36.80), T_SKKU, SEOUL_LL),
+    ("kaist", "KAIST", (127.30, 35.55), T_KAIST, DAEJEON_LL),
 ]
 
 TOKYO_LL = (139.69, 35.68)
 KYOTO_LL = (135.76, 35.01)
 JP_PINS = [
-    ("utokyo", "도쿄대", (141.10, 37.35), T_UTOKYO, TOKYO_LL),
-    ("kyoto", "교토대", (134.10, 35.40), T_KYOTO, KYOTO_LL),
-    ("waseda", "와세다", (138.80, 36.90), T_WASEDA, TOKYO_LL),
-    ("keio", "게이오", (140.80, 34.45), T_KEIO, TOKYO_LL),
+    ("utokyo", "도쿄대", (141.20, 37.45), T_UTOKYO, TOKYO_LL),
+    ("kyoto", "교토대", (134.05, 35.35), T_KYOTO, KYOTO_LL),
+    ("waseda", "와세다", (138.65, 36.95), T_WASEDA, TOKYO_LL),
+    ("keio", "게이오", (140.95, 34.45), T_KEIO, TOKYO_LL),
 ]
 
 BEIJING_LL = (116.40, 39.90)
 CN_PINS = [
-    ("tsinghua", "칭화대", (110.20, 40.30), T_THU, BEIJING_LL),
+    ("tsinghua", "칭화대", (110.20, 40.20), T_THU, BEIJING_LL),
     ("pku", "베이징대", (121.60, 38.80), T_PKU, BEIJING_LL),
 ]
 
 OXFORD_LL = (-1.26, 51.75)
 CAMBRIDGE_LL = (0.12, 52.20)
 UK_PINS = [
-    ("oxford", "옥스퍼드", (-4.10, 52.10), T_OXF, OXFORD_LL),
-    ("cambridge", "케임브리지", (1.65, 53.00), T_CAM, CAMBRIDGE_LL),
+    ("oxford", "옥스퍼드", (-4.15, 52.10), T_OXF, OXFORD_LL),
+    ("cambridge", "케임브리지", (1.65, 53.05), T_CAM, CAMBRIDGE_LL),
 ]
 
 MUNICH_LL = (11.58, 48.14)
 HEIDELBERG_LL = (8.69, 49.40)
 DE_PINS = [
-    ("tum", "뮌헨공대", (12.80, 48.15), T_TUM, MUNICH_LL),
-    ("heidelberg", "하이델베르크", (7.10, 50.25), T_HD, HEIDELBERG_LL),
+    ("tum", "뮌헨공대", (12.80, 48.85), T_TUM, MUNICH_LL),
+    ("heidelberg", "하이델베르크", (7.10, 50.30), T_HD, HEIDELBERG_LL),
 ]
 
 HARVARD_LL = (-71.12, 42.37)
@@ -211,55 +210,54 @@ MIT_LL = (-71.09, 42.36)
 STANFORD_LL = (-122.17, 37.43)
 US_PINS = [
     ("harvard", "하버드", (-74.50, 45.20), T_HARVARD, HARVARD_LL),
-    ("mit", "MIT", (-78.00, 35.60), T_MIT, MIT_LL),
+    ("mit", "MIT", (-78.00, 35.40), T_MIT, MIT_LL),
     ("stanford", "스탠퍼드", (-117.50, 38.40), T_STANFORD, STANFORD_LL),
 ]
 
-# Auto-framed Views via View.fit_points (guaranteed inside 9:16 Safe Zone!) + 2.5D Pitch
-V_HOOK = View.at(127.6, 36.6, 22.0, pitch=18.0)
+# Auto-framed Views via View.fit_points + Full-Bleed 2.5D Pitch (ZERO black borders!)
+V_HOOK = View.at(127.6, 36.6, 22.0, pitch=16.0)
 V_KR = View.fit_points(
     [(124.8, 34.4), (129.8, 39.2)] + [p[2] for p in KR_PINS],
-    W=W, H=H, pad_left=0.14, pad_right=0.19, pad_top=0.22, pad_bottom=0.33, min_width_deg=6.8,
-).tilted(22.0, 0.0)
+    W=W, H=H, pad_left=0.14, pad_right=0.19, pad_top=0.22, pad_bottom=0.33, min_width_deg=6.9,
+).tilted(20.0, 0.0)
 
 V_JP = View.fit_points(
     [(131.5, 32.5), (143.0, 39.5)] + [p[2] for p in JP_PINS],
     W=W, H=H, pad_left=0.14, pad_right=0.19, pad_top=0.22, pad_bottom=0.33, min_width_deg=11.8,
-).tilted(23.0, -2.0)
+).tilted(21.0, -1.5)
 
 V_KYOTO_ZOOM = View.fit_points(
     [(132.8, 33.4), (142.2, 38.4)] + [p[2] for p in JP_PINS],
-    W=W, H=H, pad_left=0.15, pad_right=0.20, pad_top=0.22, pad_bottom=0.33, min_width_deg=11.2,
-).tilted(24.0, -2.0)
+    W=W, H=H, pad_left=0.15, pad_right=0.20, pad_top=0.22, pad_bottom=0.33, min_width_deg=11.3,
+).tilted(22.0, -1.5)
 
 V_CN = View.fit_points(
     [(105.0, 31.0), (124.5, 42.8)] + [p[2] for p in CN_PINS],
     W=W, H=H, pad_left=0.14, pad_right=0.19, pad_top=0.23, pad_bottom=0.33, min_width_deg=22.0,
-).tilted(22.0, 2.0)
+).tilted(20.0, 1.5)
 
 V_CN_ZOOM = View.fit_points(
     [(108.5, 36.2), (123.5, 42.2)] + [p[2] for p in CN_PINS],
     W=W, H=H, pad_left=0.14, pad_right=0.19, pad_top=0.23, pad_bottom=0.33, min_width_deg=17.0,
-).tilted(25.0, 2.0)
+).tilted(22.0, 1.5)
 
 V_UK = View.fit_points(
     [(-6.2, 50.0), (2.8, 56.8)] + [p[2] for p in UK_PINS],
     W=W, H=H, pad_left=0.15, pad_right=0.20, pad_top=0.23, pad_bottom=0.34, min_width_deg=11.5,
-).tilted(24.0, -2.0)
+).tilted(21.0, -1.5)
 
 V_DE = View.fit_points(
     [(5.6, 47.0), (15.0, 54.4)] + [p[2] for p in DE_PINS],
     W=W, H=H, pad_left=0.15, pad_right=0.20, pad_top=0.23, pad_bottom=0.34, min_width_deg=11.5,
-).tilted(23.0, 2.0)
+).tilted(21.0, 1.5)
 
 V_US = View.fit_points(
     [(-124.5, 30.0), (-68.5, 47.0)] + [p[2] for p in US_PINS],
     W=W, H=H, pad_left=0.14, pad_right=0.20, pad_top=0.24, pad_bottom=0.35, min_width_deg=60.0,
-).tilted(20.0, 0.0)
+).tilted(18.0, 0.0)
 
-V_CTA = View.at(68.0, 44.0, 126.0, pitch=12.0, bearing=0.0)
+V_CTA = View.at(68.0, 44.0, 124.0, pitch=12.0, bearing=0.0)
 
-# Smooth CameraPath across all 6 countries
 CAM = (
     CameraPath(V_HOOK, breathe_amp=0.0022)
     .fly(0.0, 3.8, V_KR, rho=1.08)
@@ -287,7 +285,7 @@ def camera(t: float) -> View:
     return CAM(t)
 
 
-# Item #8 Safe-Zone Framing Verification (all 6 countries & university anchors checked!)
+# Item #8 Safe-Zone Framing Verification (all 6 countries & 23 cues verified!)
 FRAME_CHECKS = [
     (8.6, [(lbl, ll[0], ll[1]) for _, lbl, ll, _, _ in KR_PINS]),
     (12.2, [(lbl, ll[0], ll[1]) for _, lbl, ll, _, _ in JP_PINS]),
@@ -300,48 +298,43 @@ FRAME_CHECKS = [
 
 
 def _make_world_pins() -> list[assets.WorldPin]:
+    """All 19 REAL official university emblems pre-mounted on crisp glossy white die-cut medallions."""
     pins: list[assets.WorldPin] = []
-    # South Korea (visible during Korea & initial flight to Japan, then cleanly fades before clipping left edge)
     for slug, lbl, ll, t_app, _ in KR_PINS:
         pins.append(assets.WorldPin(
-            ll[0], ll[1], src=f"{slug}.svg", appear_t=t_app, disappear_t=10.35,
-            base_px=126.0, ref_width_deg=V_KR.w * 360.0, min_scale=0.35, max_scale=1.25,
-            border_px=10, label=lbl, label_size=28, label_dy=14.0, bob_amp=3.5,
+            ll[0], ll[1], src=f"{slug}_sticker.png", appear_t=t_app, disappear_t=10.35,
+            base_px=150.0, ref_width_deg=V_KR.w * 360.0, min_scale=0.38, max_scale=1.25,
+            sticker=False, label=lbl, label_size=28, label_dy=10.0, bob_amp=3.5,
         ))
-    # Japan
     for slug, lbl, ll, t_app, _ in JP_PINS:
         pins.append(assets.WorldPin(
-            ll[0], ll[1], src=f"{slug}.svg", appear_t=t_app, disappear_t=16.15,
-            base_px=126.0, ref_width_deg=V_JP.w * 360.0, min_scale=0.38, max_scale=1.28,
-            border_px=10, label=lbl, label_size=28, label_dy=14.0, bob_amp=3.5,
+            ll[0], ll[1], src=f"{slug}_sticker.png", appear_t=t_app, disappear_t=16.15,
+            base_px=152.0, ref_width_deg=V_JP.w * 360.0, min_scale=0.40, max_scale=1.28,
+            sticker=False, label=lbl, label_size=28, label_dy=10.0, bob_amp=3.5,
         ))
-    # China
     for slug, lbl, ll, t_app, _ in CN_PINS:
         pins.append(assets.WorldPin(
-            ll[0], ll[1], src=f"{slug}.svg", appear_t=t_app, disappear_t=22.40,
-            base_px=146.0, ref_width_deg=V_CN.w * 360.0, min_scale=0.45, max_scale=1.35,
-            border_px=11, label=lbl, label_size=31, label_dy=15.0, bob_amp=4.0,
+            ll[0], ll[1], src=f"{slug}_sticker.png", appear_t=t_app, disappear_t=22.40,
+            base_px=172.0, ref_width_deg=V_CN.w * 360.0, min_scale=0.45, max_scale=1.35,
+            sticker=False, label=lbl, label_size=31, label_dy=12.0, bob_amp=4.0,
         ))
-    # UK (fades cleanly as we settle on Germany so CAM never clips left edge)
     for slug, lbl, ll, t_app, _ in UK_PINS:
         pins.append(assets.WorldPin(
-            ll[0], ll[1], src=f"{slug}.svg", appear_t=t_app, disappear_t=29.35,
-            base_px=146.0, ref_width_deg=V_UK.w * 360.0, min_scale=0.40, max_scale=1.30,
-            border_px=11, label=lbl, label_size=30, label_dy=15.0, bob_amp=3.5,
+            ll[0], ll[1], src=f"{slug}_sticker.png", appear_t=t_app, disappear_t=29.35,
+            base_px=172.0, ref_width_deg=V_UK.w * 360.0, min_scale=0.42, max_scale=1.30,
+            sticker=False, label=lbl, label_size=30, label_dy=12.0, bob_amp=3.5,
         ))
-    # Germany
     for slug, lbl, ll, t_app, _ in DE_PINS:
         pins.append(assets.WorldPin(
-            ll[0], ll[1], src=f"{slug}.svg", appear_t=t_app, disappear_t=34.30,
-            base_px=146.0, ref_width_deg=V_DE.w * 360.0, min_scale=0.45, max_scale=1.30,
-            border_px=11, label=lbl, label_size=30, label_dy=15.0, bob_amp=3.5,
+            ll[0], ll[1], src=f"{slug}_sticker.png", appear_t=t_app, disappear_t=34.30,
+            base_px=172.0, ref_width_deg=V_DE.w * 360.0, min_scale=0.45, max_scale=1.30,
+            sticker=False, label=lbl, label_size=30, label_dy=12.0, bob_amp=3.5,
         ))
-    # USA
     for slug, lbl, ll, t_app, _ in US_PINS:
         pins.append(assets.WorldPin(
-            ll[0], ll[1], src=f"{slug}.svg", appear_t=t_app, disappear_t=40.50,
-            base_px=142.0, ref_width_deg=V_US.w * 360.0, min_scale=0.45, max_scale=1.30,
-            border_px=11, label=lbl, label_size=30, label_dy=15.0, bob_amp=3.5,
+            ll[0], ll[1], src=f"{slug}_sticker.png", appear_t=t_app, disappear_t=40.50,
+            base_px=168.0, ref_width_deg=V_US.w * 360.0, min_scale=0.45, max_scale=1.30,
+            sticker=False, label=lbl, label_size=30, label_dy=12.0, bob_amp=3.5,
         ))
     return pins
 
@@ -361,8 +354,8 @@ def setup() -> dict:
     }
 
 
-def _country_header_pill(ctx, text: str, sub: str, alpha: float, accent: str = "#F5BE38") -> None:
-    """Clean editorial country identifier inside top safe zone (y=195..270, no progress bar)."""
+def _country_header(ctx, text: str, sub: str, alpha: float) -> None:
+    """Clean editorial country identifier inside top safe zone (no box, no progress bar)."""
     if alpha <= 0.01:
         return
     typography.paint_text(
@@ -372,33 +365,54 @@ def _country_header_pill(ctx, text: str, sub: str, alpha: float, accent: str = "
     )
     if sub:
         typography.paint_text(
-            ctx, sub, 540, 266, anchor="center", alpha=alpha * 0.95,
+            ctx, sub, 540, 268, anchor="center", alpha=alpha * 0.96,
             family="gmarket_bold", size=30, fill=brand.GOLD_RGBA,
             stroke_width=4, stroke_fill=(14, 18, 28, 235), shadow_offset=(0, 3), shadow_blur=6,
         )
 
 
-def _draw_leader_lines(fr: Frame, pin_defs: list, t: float, color: str = "#141821") -> None:
-    """Crisp dotted leader connectors from real city location to fanned badge position (drawn before 2.5D warp)."""
+def _draw_leader_lines(fr: Frame, pin_defs: list, t: float) -> None:
+    """Crisp dotted leader connectors from real city coordinate to official university logo badge."""
     ctx = fr.ctx
     for _, _, pin_ll, t_app, city_ll in pin_defs:
-        p = E.clamp((t - t_app) / 0.28)
+        p = E.out_cubic(E.clamp((t - t_app) / 0.28))
         if p <= 0.01:
             continue
         x0, y0 = fr.pt(*city_ll)
         x1, y1 = fr.pt(*pin_ll)
         ctx.save()
-        ctx.set_line_width(3.2)
-        ctx.set_dash([7, 6])
-        ctx.set_source_rgba(255, 244, 210, 0.85 * p)
+        ctx.set_line_width(3.4)
+        ctx.set_dash([8, 6])
+        ctx.set_source_rgba(255, 246, 215, 0.92 * p)
         ctx.move_to(x0, y0)
         ctx.line_to(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p)
         ctx.stroke()
         ctx.set_dash([])
-        ctx.arc(x0, y0, 6.5, 0, math.tau)
-        ctx.set_source_rgba(245, 190, 56, 0.95 * p)
+        ctx.arc(x0, y0, 7.0, 0, math.tau)
+        ctx.set_source_rgba(245, 190, 56, 0.98 * p)
         ctx.fill()
         ctx.restore()
+
+
+def _paint_country_vivid(
+    fr: Frame,
+    shape,
+    flag_code: str,
+    t: float,
+    t_start: float,
+    a: float,
+    glow_color: str = "#FFD44C",
+    flag_alpha: float = 0.86,
+) -> list:
+    """Vibrant animated country painting: real-time border trace + glowing wavefront flag wipe!"""
+    paint_p = E.out_cubic(E.clamp((t - t_start) / 0.95))
+    sr = fr.spotlight(
+        shape, dim_alpha=0.44 * a, glow_color=glow_color,
+        border_w=3.4, border_progress=paint_p, alpha=a,
+    )
+    fr.fill_flag(sr, flag_code, alpha=flag_alpha * a, wipe=paint_p, preserve_relief=0.14, fit_main_ring=True)
+    fr.glow_stroke(sr, width=3.4, color="#FFFFFF", glow_color=glow_color, alpha=a, progress=paint_p, glow=12.0, glow_alpha=0.45)
+    return sr
 
 
 def draw(fr: Frame, s: dict) -> None:
@@ -406,123 +420,126 @@ def draw(fr: Frame, s: dict) -> None:
     ctx = fr.ctx
 
     # Era vintage grade ONLY during Oxford 1096 historical flashback (24.75s - 28.65s)
-    vintage = E.envelope(t, 24.75, 28.65, fade_in=0.45, fade_out=0.35) * 0.72
-    fr.grade_era(vintage=vintage, darken=0.14, desat=0.06)
+    vintage = E.envelope(t, 24.75, 28.65, fade_in=0.45, fade_out=0.35) * 0.70
+    fr.grade_era(vintage=vintage, darken=0.12, desat=0.04)
 
-    # ── 1. ACTIVE COUNTRY WHITEBOARD MASK + FLAG ACCENT + GEO VFX (Flat Mercator Pass) ──
-    # South Korea (0.0 - 9.6s)
-    a_kr = E.envelope(t, 0.0, 9.7, fade_in=0.3, fade_out=0.4)
+    # ── 1. VIVID ANIMATED COUNTRY PAINTING + FLIGHT ARCS + GEO VFX (Flat Mercator Pass) ──
+    # Flight path arcs connecting consecutive countries
+    if 9.15 <= t <= 10.65:
+        fr.arc(SEOUL_LL, TOKYO_LL, progress=E.out_cubic(E.clamp((t - 9.15) / 0.85)), color="#FFD44C", width=5.5, bend=-0.25, dash=[12, 8], alpha=E.envelope(t, 9.15, 10.65, 0.15, 0.35))
+    if 15.35 <= t <= 16.95:
+        fr.arc(KYOTO_LL, BEIJING_LL, progress=E.out_cubic(E.clamp((t - 15.35) / 0.90)), color="#FFD44C", width=5.5, bend=0.22, dash=[12, 8], alpha=E.envelope(t, 15.35, 16.95, 0.15, 0.35))
+    if 21.85 <= t <= 23.35:
+        fr.arc(BEIJING_LL, OXFORD_LL, progress=E.out_cubic(E.clamp((t - 21.85) / 0.95)), color="#FFD44C", width=5.5, bend=0.18, dash=[12, 8], alpha=E.envelope(t, 21.85, 23.35, 0.15, 0.35))
+    if 28.50 <= t <= 29.85:
+        fr.arc(CAMBRIDGE_LL, MUNICH_LL, progress=E.out_cubic(E.clamp((t - 28.50) / 0.80)), color="#FFD44C", width=5.5, bend=-0.22, dash=[12, 8], alpha=E.envelope(t, 28.50, 29.85, 0.15, 0.35))
+    if 33.65 <= t <= 35.15:
+        fr.arc(HEIDELBERG_LL, HARVARD_LL, progress=E.out_cubic(E.clamp((t - 33.65) / 0.95)), color="#FFD44C", width=5.5, bend=0.20, dash=[12, 8], alpha=E.envelope(t, 33.65, 35.15, 0.15, 0.35))
+
+    # South Korea (0.0 - 9.7s): Vivid animated Taegeukgi wipe + glowing border trace!
+    a_kr = E.envelope(t, 0.0, 9.7, fade_in=0.25, fade_out=0.4)
     if a_kr > 0.01:
-        sr_kr = fr.spotlight(s["kr"], dim_alpha=0.46 * a_kr, glow_color="#FFD44C", border_w=3.2, alpha=a_kr)
+        _paint_country_vivid(fr, s["kr"], "kr", t, 0.05, a_kr, glow_color="#FFD44C", flag_alpha=0.88)
         if t < T_KR:
-            fr.fill_flag(sr_kr, "kr", alpha=0.86 * a_kr, wipe=E.out_cubic(E.clamp(t / 1.1)), fit_main_ring=True)
-            fr.ripple_waves(*SEOUL_LL, t, color="#FFD44C", max_r=140.0, alpha=0.85 * a_kr)
+            fr.ripple_waves(*SEOUL_LL, t, color="#FFD44C", max_r=150.0, alpha=0.85 * a_kr)
         else:
-            wb_p = E.out_cubic(E.clamp((t - T_KR) / 0.45))
-            fr.fill_canvas_mask(sr_kr, color="#ECECE6", alpha=0.88 * wb_p * a_kr, border_color="#141821", border_w=3.2, glow_color="#FFD44C")
-            fr.fill_flag(sr_kr, "kr", alpha=0.18 * wb_p * a_kr, fit_main_ring=True)
             _draw_leader_lines(fr, KR_PINS, t)
             if t >= T_KAIST:
-                fr.ripple_waves(*DAEJEON_LL, t, color="#22D3EE", max_r=115.0, alpha=0.9 * a_kr)
+                fr.ripple_waves(*DAEJEON_LL, t, color="#22D3EE", max_r=125.0, alpha=0.92 * a_kr)
 
-    # Japan (9.4 - 16.0s)
-    a_jp = E.envelope(t, 9.4, 16.0, fade_in=0.45, fade_out=0.4)
+    # Japan (9.4 - 16.0s): Vivid Hinomaru wavefront paint + glowing border trace!
+    a_jp = E.envelope(t, 9.4, 16.0, fade_in=0.4, fade_out=0.4)
     if a_jp > 0.01:
-        sr_jp = fr.spotlight(s["jp"], dim_alpha=0.46 * a_jp, glow_color="#FF6B6B", border_w=3.0, alpha=a_jp)
-        fr.fill_canvas_mask(sr_jp, color="#ECECE6", alpha=0.86 * a_jp, border_color="#141821", border_w=3.0, glow_color="#FF6B6B")
-        fr.fill_flag(sr_jp, "jp", alpha=0.20 * a_jp, fit_main_ring=True)
+        _paint_country_vivid(fr, s["jp"], "jp", t, 9.55, a_jp, glow_color="#FF5A5F", flag_alpha=0.86)
         _draw_leader_lines(fr, JP_PINS, t)
         if t >= T_COSPLAY - 0.2:
-            fr.ripple_waves(*KYOTO_LL, t, color="#58A6FF", max_r=110.0, alpha=0.85 * a_jp)
+            fr.ripple_waves(*KYOTO_LL, t, color="#60A5FA", max_r=125.0, alpha=0.90 * a_jp)
 
-    # China (15.6 - 22.4s)
-    a_cn = E.envelope(t, 15.6, 22.4, fade_in=0.45, fade_out=0.4)
+    # China (15.6 - 22.4s): Vivid Five-Star Red Flag wavefront paint + rival sparks!
+    a_cn = E.envelope(t, 15.6, 22.4, fade_in=0.4, fade_out=0.4)
     if a_cn > 0.01:
-        sr_cn = fr.spotlight(s["cn"], dim_alpha=0.48 * a_cn, glow_color="#FFD44C", border_w=3.0, alpha=a_cn)
-        fr.fill_canvas_mask(sr_cn, color="#ECECE6", alpha=0.78 * a_cn, border_color="#141821", border_w=3.0, glow_color="#FFD44C")
-        fr.fill_flag(sr_cn, "cn", alpha=0.22 * a_cn, fit_main_ring=True)
+        _paint_country_vivid(fr, s["cn"], "cn", t, 15.80, a_cn, glow_color="#FFD44C", flag_alpha=0.82)
         _draw_leader_lines(fr, CN_PINS, t)
         if t >= T_CN_RIVAL - 0.6:
-            fr.boundary_sparks(CN_PINS[0][2], CN_PINS[1][2], t, color="#FFE066", count=14, alpha=a_cn)
+            fr.boundary_sparks(CN_PINS[0][2], CN_PINS[1][2], t, color="#FFE066", count=16, alpha=a_cn)
 
-    # UK (22.1 - 29.0s)
-    a_uk = E.envelope(t, 22.1, 29.0, fade_in=0.45, fade_out=0.35)
+    # UK (22.1 - 29.0s): Vivid Union Jack wavefront paint + Oxford->Cambridge flight sparks!
+    a_uk = E.envelope(t, 22.1, 29.0, fade_in=0.4, fade_out=0.35)
     if a_uk > 0.01:
-        sr_uk = fr.spotlight(s["uk"], dim_alpha=0.48 * a_uk, glow_color="#F5BE38", border_w=3.0, alpha=a_uk)
-        fr.fill_canvas_mask(sr_uk, color="#F0ECE1", alpha=0.84 * a_uk, border_color="#141821", border_w=3.0, glow_color="#F5BE38")
-        fr.fill_flag(sr_uk, "gb", alpha=0.26 * a_uk, fit_main_ring=True)
+        _paint_country_vivid(fr, s["uk"], "gb", t, 22.25, a_uk, glow_color="#F5BE38", flag_alpha=0.86)
         _draw_leader_lines(fr, UK_PINS, t)
-        if t >= T_FLEE - 0.5:
-            fr.arc(OXFORD_LL, CAMBRIDGE_LL, progress=E.clamp((t - (T_FLEE - 0.5)) / 0.7), color="#D63830", width=6.0, bend=0.38, alpha=a_uk)
-            fr.boundary_sparks(OXFORD_LL, CAMBRIDGE_LL, t, color="#FF7B54", count=10, alpha=a_uk)
+        if t >= T_FLEE - 1.2:
+            fr.arc(OXFORD_LL, CAMBRIDGE_LL, progress=E.clamp((t - (T_FLEE - 1.2)) / 0.7), color="#FFD44C", width=6.5, bend=0.40, alpha=a_uk)
+            fr.boundary_sparks(OXFORD_LL, CAMBRIDGE_LL, t, color="#FF7B54", count=12, alpha=a_uk)
 
-    # Germany (28.7 - 34.2s)
-    a_de = E.envelope(t, 28.7, 34.2, fade_in=0.4, fade_out=0.35)
+    # Germany (28.7 - 34.2s): Vivid Black-Red-Gold wavefront paint + green tuition-free ripple!
+    a_de = E.envelope(t, 28.7, 34.2, fade_in=0.35, fade_out=0.35)
     if a_de > 0.01:
-        sr_de = fr.spotlight(s["de"], dim_alpha=0.46 * a_de, glow_color="#FFD44C", border_w=3.0, alpha=a_de)
-        fr.fill_canvas_mask(sr_de, color="#ECECE6", alpha=0.86 * a_de, border_color="#141821", border_w=3.0, glow_color="#FFD44C")
-        fr.fill_flag(sr_de, "de", alpha=0.24 * a_de, fit_main_ring=True)
+        _paint_country_vivid(fr, s["de"], "de", t, 28.85, a_de, glow_color="#FFD44C", flag_alpha=0.88)
         _draw_leader_lines(fr, DE_PINS, t)
         if t >= T_FREE - 0.2:
-            fr.ripple_waves(*MUNICH_LL, t, color="#34D399", max_r=120.0, alpha=0.85 * a_de)
+            fr.ripple_waves(*MUNICH_LL, t, color="#34D399", max_r=135.0, alpha=0.92 * a_de)
 
-    # USA (33.9 - 40.5s)
-    a_us = E.envelope(t, 33.9, 40.5, fade_in=0.45, fade_out=0.4)
+    # USA (33.9 - 40.5s): Vivid Stars & Stripes wavefront paint + coast-to-coast golden arc!
+    a_us = E.envelope(t, 33.9, 40.5, fade_in=0.4, fade_out=0.4)
     if a_us > 0.01:
-        sr_us = fr.spotlight(s["us"], dim_alpha=0.48 * a_us, glow_color="#66B2FF", border_w=3.0, alpha=a_us)
-        fr.fill_canvas_mask(sr_us, color="#ECECE6", alpha=0.82 * a_us, border_color="#141821", border_w=3.0, glow_color="#66B2FF")
-        fr.fill_flag(sr_us, "us", alpha=0.22 * a_us, fit_main_ring=True)
+        _paint_country_vivid(fr, s["us"], "us", t, 34.10, a_us, glow_color="#66B2FF", flag_alpha=0.86)
         _draw_leader_lines(fr, US_PINS, t)
         if t >= T_STANFORD:
-            arc_p = E.clamp((t - T_STANFORD) / 0.6)
-            fr.arc(HARVARD_LL, STANFORD_LL, progress=arc_p, color="#FFD44C", width=5.5, bend=-0.22, alpha=a_us)
-            fr.ripple_waves(*HARVARD_LL, t, color="#FFD44C", max_r=125.0, alpha=0.9 * a_us)
+            arc_p = E.out_cubic(E.clamp((t - T_STANFORD) / 0.6))
+            fr.arc(HARVARD_LL, STANFORD_LL, progress=arc_p, color="#FFD44C", width=6.0, bend=-0.22, alpha=a_us)
+            fr.ripple_waves(*HARVARD_LL, t, color="#FFD44C", max_r=135.0, alpha=0.92 * a_us)
 
-    # Ending CTA subtle spotlight on all 6 countries
+    # Ending CTA: All 6 countries illuminated in vivid flags
     a_cta = E.envelope(t, T_CTA - 0.3, DURATION + 1.0, fade_in=0.5, fade_out=0.1)
     if a_cta > 0.01:
         for key, code in (("kr", "kr"), ("jp", "jp"), ("cn", "cn"), ("uk", "gb"), ("de", "de"), ("us", "us")):
             sr_c = fr.screen_rings(fr.wrap_rings(s[key].merc_rings))
-            fr.fill_flag(sr_c, code, alpha=0.85 * a_cta, fit_main_ring=True)
-            fr.glow_stroke(sr_c, width=2.8, color="#FFD44C", glow_color="#FFD44C", alpha=a_cta)
+            fr.fill_flag(sr_c, code, alpha=0.90 * a_cta, fit_main_ring=True)
+            fr.glow_stroke(sr_c, width=3.0, color="#FFD44C", glow_color="#FFD44C", alpha=a_cta)
 
-    # ── 2. P1 2.5D PERSPECTIVE WARP (Mapledge Tilted Map!) ──
+    # ── 2. FULL-BLEED 2.5D PERSPECTIVE WARP (0px BLACK MARGINS!) ──
     H_mat = fr.apply_perspective_25d()
 
-    # ── 3. P0 WORLD-SPACE STICKER LAYER (Upright Die-Cut SVG Shields Projected onto 2.5D Map) ──
+    # ── 3. WORLD-SPACE OFFICIAL UNIVERSITY LOGO MEDALLIONS (Projected onto 2.5D Map) ──
     s["world_layer"].draw(fr, alpha=1.0 - a_cta, H_mat=H_mat)
 
-    # ── 4. UPRIGHT 2D SPRITES, SPEECH CALLOUTS & INFOGRAPHICS (Projected via project_25d) ──
-    # Hook Banner (0.0 - 3.0s) & Big Question (2.7 - 4.25s)
+    # ── 4. UPRIGHT THEMED CHARACTERS, SPEECH CALLOUTS & INFOGRAPHICS ──
+    # Hook Banner (0.0 - 3.05s) & Big Question (2.75 - 4.30s)
     a_hb = E.envelope(t, 0.0, 3.05, fade_in=0.18, fade_out=0.35)
     if a_hb > 0.01:
         brand.hook_banner(
             ctx, HOOK_LINES[0], HOOK_LINES[1], kicker=HOOK_KICKER,
-            W=W, y=420.0, scale=E.out_back(E.clamp(t / 0.32)), alpha=a_hb, t=t,
+            W=W, y=410.0, scale=E.out_back(E.clamp(t / 0.32)), alpha=a_hb, t=t,
         )
     a_hq = E.envelope(t, 2.75, 4.30, fade_in=0.2, fade_out=0.25)
     if a_hq > 0.01:
-        sprites.hook_question(ctx, 540, 820, scale=1.15, symbol="?!", alpha=a_hq, t=t)
+        sprites.hook_question(ctx, 540, 820, scale=1.20, symbol="?!", alpha=a_hq, t=t)
 
-    # Country Clean Editorial Headers (no top bar/pill!)
+    # Clean Editorial Country Headers (boxless bold typography inside top safe zone)
     if a_kr > 0.01 and t >= T_KR - 0.15:
-        _country_header_pill(ctx, "대한민국 TOP 6", "서연고한성 · KAIST", E.envelope(t, T_KR - 0.15, 9.5, 0.25, 0.3))
+        _country_header(ctx, "대한민국 TOP 6", "서연고한성 · KAIST", E.envelope(t, T_KR - 0.15, 9.5, 0.25, 0.3))
     if a_jp > 0.01:
-        _country_header_pill(ctx, "일본 TOP 4", "도쿄대 · 교토대 · 와세다 · 게이오", E.envelope(t, 9.65, 15.7, 0.25, 0.3))
+        _country_header(ctx, "일본 TOP 4", "도쿄대 · 교토대 · 와세다 · 게이오", E.envelope(t, 9.65, 15.7, 0.25, 0.3))
     if a_cn > 0.01:
-        _country_header_pill(ctx, "중국 최강 '청북'", "칭화대 · 베이징대", E.envelope(t, 15.9, 22.1, 0.25, 0.3))
+        _country_header(ctx, "중국 최강 '청북'", "칭화대 · 베이징대", E.envelope(t, 15.9, 22.1, 0.25, 0.3))
     if a_uk > 0.01:
-        _country_header_pill(ctx, "영국 '옥스브리지'", "옥스퍼드 · 케임브리지", E.envelope(t, 22.4, 24.4, 0.25, 0.25))
+        _country_header(ctx, "영국 '옥스브리지'", "옥스퍼드 · 케임브리지", E.envelope(t, 22.4, 24.4, 0.25, 0.25))
     if a_de > 0.01:
-        _country_header_pill(ctx, "독일 명문 공립대", "뮌헨공대 · 하이델베르크대", E.envelope(t, 28.9, 34.0, 0.25, 0.3))
+        _country_header(ctx, "독일 명문 공립대", "뮌헨공대 · 하이델베르크대", E.envelope(t, 28.9, 34.0, 0.25, 0.3))
     if a_us > 0.01:
-        _country_header_pill(ctx, "미국 끝판왕", "하버드 · MIT · 스탠퍼드", E.envelope(t, 34.3, 40.2, 0.25, 0.3))
+        _country_header(ctx, "미국 끝판왕", "하버드 · MIT · 스탠퍼드", E.envelope(t, 34.3, 40.2, 0.25, 0.3))
 
-    # Japan: Kyoto cosplay cheering character + speech callout (cleanly positioned below/above Kyoto!)
+    # Korea: Cheering mortarboard graduate celebrating KAIST / SKY+Hanyang+SKKU lineup!
+    a_kgrad = E.envelope(t, T_KAIST - 0.1, 9.45, fade_in=0.2, fade_out=0.25)
+    if a_kgrad > 0.01:
+        sprites.person(ctx, 210, 1170, scale=1.55, role="graduate", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - (T_KAIST - 0.1)) / 0.35), alpha=a_kgrad)
+
+    # Japan: Kyoto cosplay wizard graduate hopping joyfully + speech callout!
     a_cos = E.envelope(t, T_COSPLAY - 0.15, 15.65, fade_in=0.22, fade_out=0.3)
     if a_cos > 0.01:
-        sprites.person(ctx, 250, 1110, scale=1.22, role="voter", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_COSPLAY + 0.15) / 0.35), alpha=a_cos)
-        typography.speech_callout(ctx, "졸업식=코스프레?!", 365, 590, pointer="down", size=34, scale=E.out_back(E.clamp((t - T_COSPLAY) / 0.32)), alpha=a_cos, t=t)
+        sprites.person(ctx, 255, 1150, scale=1.62, role="cosplay", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_COSPLAY + 0.15) / 0.35), alpha=a_cos)
+        typography.speech_callout(ctx, "졸업식=코스프레?!", 365, 585, pointer="down", size=34, scale=E.out_back(E.clamp((t - T_COSPLAY) / 0.32)), alpha=a_cos, t=t)
 
     # China: Gaokao 0.03% stat card + rival speech callout
     a_gao = E.envelope(t, T_GAOKAO - 0.1, T_THU + 1.2, fade_in=0.22, fade_out=0.3)
@@ -540,7 +557,7 @@ def draw(fr: Frame, s: dict) -> None:
             pointer="down", bg="#FFF8E1", size=33, scale=E.out_back(E.clamp((t - (T_CN_RIVAL - 0.7)) / 0.32)), alpha=a_riv, t=t,
         )
 
-    # UK: P1 Cloud Wipe Era Transition (24.15 - 25.30s) + Transient Year Header "1096년" + Fleeing Professors Callout (fades before meme!)
+    # UK: P1 Cloud Wipe Era Transition (24.15 - 25.30s) + Transient Year "1096년" + Angry Fleeing Professors!
     if 24.15 <= t <= 25.30:
         transitions.cloud_wipe(fr, progress=(t - 24.15) / 1.15, seed=11)
 
@@ -555,31 +572,31 @@ def draw(fr: Frame, s: dict) -> None:
     a_fl = E.envelope(t, 25.95, 26.82, fade_in=0.18, fade_out=0.18)
     if a_fl > 0.01:
         ox, oy = project_25d(*fr.pt(*OXFORD_LL), H_mat)
-        sprites.person(ctx, max(190.0, ox - 85), min(1160.0, oy + 125), scale=1.10, role="voter", action="walk", mood="angry", t=t, alpha=a_fl)
+        sprites.person(ctx, max(200.0, ox - 85), min(1165.0, oy + 125), scale=1.55, role="professor", action="angry", mood="angry", t=t, alpha=a_fl)
         typography.speech_callout(
             ctx, "싸우고 탈출해서 설립!", max(280.0, min(640.0, ox + 10)), max(560.0, min(1020.0, oy - 115)),
             pointer="down", bg="#FFEBEB", size=32, scale=E.out_back(E.clamp((t - 25.95) / 0.25)), alpha=a_fl, t=t,
         )
 
-    # Germany: Tuition-free editorial stamp + cheering student + callout
+    # Germany: Tuition-free editorial stamp + cheering mortarboard graduate + callout
     a_fr = E.envelope(t, T_FREE - 0.15, 34.05, fade_in=0.18, fade_out=0.3)
     if a_fr > 0.01:
         infographics.editorial_stamp(
-            ctx, 505, 515, "등록금 0원!", progress=E.clamp((t - T_FREE + 0.15) / 0.34),
+            ctx, 505, 505, "등록금 0원!", progress=E.clamp((t - T_FREE + 0.15) / 0.34),
             color="#15803D", angle_deg=-9.0, alpha=a_fr,
         )
         typography.speech_callout(
-            ctx, "세계 톱급인데 무료?!", 510, 1140, pointer="up", bg="#ECFDF5", size=34,
+            ctx, "세계 톱급인데 무료?!", 445, 1215, pointer="up", bg="#ECFDF5", size=34,
             scale=E.out_back(E.clamp((t - T_FREE) / 0.32)), alpha=a_fr, t=t,
         )
-        sprites.person(ctx, 225, 1120, scale=1.18, role="citizen", action="cheer", mood="happy", t=t, alpha=a_fr)
+        sprites.person(ctx, 200, 1185, scale=1.58, role="graduate", action="cheer", mood="happy", t=t, alpha=a_fr)
 
     # USA: Harvard 70조 Endowment Money Stack + Cream Card (clears cleanly before Speed meme at 37.55s!)
     a_70 = E.envelope(t, 36.20, 37.52, fade_in=0.18, fade_out=0.18)
     if a_70 > 0.01:
-        sprites.money_stack(ctx, 210, 1125, scale=1.18, count=6, progress=E.clamp((t - 36.20) / 0.45), alpha=a_70, t=t)
+        sprites.money_stack(ctx, 210, 1135, scale=1.24, count=6, progress=E.clamp((t - 36.20) / 0.45), alpha=a_70, t=t)
         infographics.cream_card(
-            ctx, 535, 1120, "기금 70조 원+", "하버드 단독 · 웬만한 나라 예산급", kicker="미국 끝판왕 스케일",
+            ctx, 535, 1130, "기금 70조 원+", "하버드 단독 · 웬만한 나라 예산급", kicker="미국 끝판왕 스케일",
             width=590, height=148, headline_size=50, accent="#A51C30", alpha=a_70,
             scale=E.out_back(E.clamp((t - 36.20) / 0.28)),
         )
@@ -592,11 +609,10 @@ def draw(fr: Frame, s: dict) -> None:
             scale=E.out_back(E.clamp((t - (T_CTA - 0.2)) / 0.35)), alpha=a_cta, t=t,
         )
 
-    # ── 5. P0 MAPLEDGE BOTTOM-BAR SUBTITLES (Cleanly separated from center map!) ──
+    # ── 5. BOXLESS KINETIC SUBTITLES (Gmarket Sans Bold 70px, NO BOX, SSOT v2.2!) ──
     sub_txt, sub_a, sub_age = timing.active_subtitle_ex(SUBTITLES, t)
     if sub_txt and sub_a > 0.01:
         typography.voiceover_subtitle(
-            ctx, sub_txt, alpha=sub_a, W=W, y=1360.0, size=62, age=sub_age,
-            highlights=HIGHLIGHTS, max_chars_per_line=13,
-            style="bottom_bar", bar_mode="hook" if t < T_HOOK_END else "body",
+            ctx, sub_txt, alpha=sub_a, W=W, y=1365.0, size=70, age=sub_age,
+            highlights=HIGHLIGHTS, max_chars_per_line=12, style="kinetic",
         )

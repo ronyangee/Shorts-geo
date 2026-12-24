@@ -102,6 +102,9 @@ def person(
         "voter": dict(coat="#C9463E", hat="#272E3A", skin="#F3C8A4", accent="#F7F3E9"),
         "miner": dict(coat="#A66D3E", hat="#D4A24E", skin="#ECC097", accent="#F5BE38"),
         "official": dict(coat="#2F415B", hat="#1B202A", skin="#F4CEA9", accent="#E5B64C"),
+        "graduate": dict(coat="#1D2B44", hat="#141821", skin="#F4CCA9", accent="#F5BE38"),
+        "cosplay": dict(coat="#7C2D9B", hat="#5B21B6", skin="#F4CCA9", accent="#FFD44C"),
+        "professor": dict(coat="#6B4C35", hat="#272E3A", skin="#F1C7A2", accent="#D63830"),
     }
     pal = palettes.get(role, palettes["citizen"])
 
@@ -112,6 +115,10 @@ def person(
             eff_prop = "ballot"
         elif role == "miner":
             eff_prop = "pickaxe"
+        elif role == "graduate":
+            eff_prop = "scroll"
+        elif role == "professor":
+            eff_prop = "scroll"
 
     tt = t + phase
 
@@ -333,7 +340,7 @@ def person(
             ctx.set_line_width(2.2)
             ctx.move_to(4.0, 6.8); ctx.line_to(11.2, 6.2); ctx.stroke()
 
-    # Period hat
+    # Period / themed headgear
     if role == "miner":
         ctx.new_path()
         ctx.move_to(-24, -11); ctx.line_to(24, -11); ctx.line_to(18, -15); ctx.line_to(-18, -15); ctx.close_path()
@@ -342,6 +349,37 @@ def person(
         ctx.arc(0, -13, 13.5, math.pi, 2 * math.pi)
         ctx.close_path()
         _fill_ink(ctx, pal["hat"], 2.4)
+    elif role == "graduate":
+        # Academic square mortarboard cap with swaying gold tassel
+        ctx.new_path()
+        ctx.move_to(-26, -15); ctx.line_to(0, -25); ctx.line_to(26, -15); ctx.line_to(0, -7); ctx.close_path()
+        _fill_ink(ctx, "#141821", 2.4)
+        _rounded_rect(ctx, -12, -13, 24, 6, 2)
+        _fill_ink(ctx, "#1E293B", 2.0)
+        sway = math.sin(tt * 9.0) * 4.5
+        ctx.set_source_rgb(*hex2rgb("#F5BE38"))
+        ctx.set_line_width(3.0)
+        ctx.move_to(0, -16); ctx.line_to(21 + sway * 0.4, -14); ctx.line_to(23 + sway, -1); ctx.stroke()
+        ctx.arc(23 + sway, 0, 3.2, 0, 2 * math.pi); ctx.fill()
+    elif role == "cosplay":
+        # Kyoto cosplay wizard/hero pointed hat with glowing gold star
+        ctx.new_path()
+        ctx.move_to(-27, -11); ctx.line_to(27, -11); ctx.line_to(22, -16); ctx.line_to(-22, -16); ctx.close_path()
+        _fill_ink(ctx, "#5B21B6", 2.4)
+        ctx.new_path()
+        ctx.move_to(-15, -15); ctx.line_to(15, -15); ctx.line_to(-3 + math.sin(tt * 7.0) * 3.0, -44); ctx.close_path()
+        _fill_ink(ctx, "#7C3AED", 2.4)
+        ctx.set_source_rgb(*hex2rgb("#FFD44C"))
+        ctx.arc(0, -24, 4.8, 0, 2 * math.pi); ctx.fill()
+    elif role == "professor":
+        # Round academic spectacles + classic scholar mortarboard
+        ctx.set_source_rgb(*hex2rgb("#F5BE38"))
+        ctx.set_line_width(2.0)
+        ctx.arc(4.2, -1.0, 4.4, 0, 2 * math.pi); ctx.stroke()
+        ctx.arc(11.6, -1.0, 4.4, 0, 2 * math.pi); ctx.stroke()
+        ctx.new_path()
+        ctx.move_to(-24, -14); ctx.line_to(0, -23); ctx.line_to(24, -14); ctx.line_to(0, -7); ctx.close_path()
+        _fill_ink(ctx, "#1E293B", 2.4)
     else:
         _rounded_rect(ctx, -21, -15, 42, 5.8, 2.5)
         _fill_ink(ctx, pal["hat"], 2.4)
