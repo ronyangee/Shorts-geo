@@ -1,0 +1,230 @@
+"""Word-level voiceover timing & 2-5 word Korean subtitle synchronization.
+
+Every animation cue in scene.py binds to spoken words (e.g. w("서호주"), w("텍사스"))
+so replacing a placeholder TTS voice with a human recording requires zero timeline rewrites.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+import subprocess
+
+
+def find_vo(project_dir: str) -> str:
+    """Relative path of active voiceover audio: real recording (vo/voice.*) preferred over placeholder."""
+    for f in ("voice.mp3", "voice.wav", "voice.m4a", "voice.flac", "placeholder.mp3"):
+        if os.path.exists(os.path.join(project_dir, "vo", f)):
+            return os.path.join("vo", f)
+    return os.path.join("vo", "placeholder.mp3")
+
+
+def norm_ko(token: str) -> str:
+    """Normalizes Korean/English tokens by lowercasing and stripping punctuation."""
+    t = token.strip().lower()
+    return re.sub(r"[^\w가-힣]", "", t)
+
+
+class Words:
+    def __init__(self, path: str, offset: float = 0.0):
+        with open(path, encoding="utf-8") as f:
+            self.words: list[dict] = json.load(f)
+        self.offset = offset
+        self.tokens: list[tuple[str, float, float, str]] = []  # (norm, start, end, raw)
+        self.sentences: list[tuple[float, float]] = []
+
+        s_start = None
+        for w in self.words:
+            raw = str(w["word"]).strip()
+            st = float(w["start"]) + offset
+            en = float(w["end"]) + offset
+            parts = raw.split()
+            for p in parts:
+                self.tokens.append((norm_ko(p), st, en, p))
+            if s_start is None:
+                s_start = st
+            if re.search(r"[.!?…]$", raw):
+                self.sentences.append((s_start, en))
+                s_start = None
+        if s_start is not None and self.words:
+            self.sentences.append((s_start, float(self.words[-1]["end"]) + offset))
+
+    def _find(self, phrase: str, n: int = 1) -> tuple[int, int]:
+        q = [norm_ko(p) for p in phrase.split() if norm_ko(p)]
+        if not q:
+            raise KeyError(f"Empty phrase: {phrase!r}")
+        hits = 0
+        for i in range(len(self.tokens) - len(q) + 1):
+            ok = True
+            for k in range(len(q)):
+                tok = self.tokens[i + k][0]
+                if not (tok.startswith(q[k]) or q[k] in tok):
+                    ok = False
+                    break
+            if ok:
+                hits += 1
+                if hits == n:
+                    return i, i + len(q) - 1
+        raise KeyError(f"Phrase not found in voiceover: {phrase!r} (#{n})")
+
+    def at(self, phrase: str, n: int = 1) -> float:
+        return self.tokens[self._find(phrase, n)[0]][1]
+
+    def end(self, phrase: str, n: int = 1) -> float:
+        return self.tokens[self._find(phrase, n)[1]][2]
+
+    def sentence(self, i: int) -> tuple[float, float]:
+        if not self.sentences:
+            return (0.0, self.last_end)
+        idx = max(-len(self.sentences), min(len(self.sentences) - 1, i))
+        return self.sentences[idx]
+
+    @property
+    def last_end(self) -> float:
+        return float(self.tokens[-1][2]) if self.tokens else 0.0
+
+    def build_subtitles(self, max_words: int = 4, max_chars: int = 17) -> list[tuple[float, float, str]]:
+        """Groups word timings into crisp 2-5 word Korean subtitles (Section 5 of Style Guide)."""
+        if not self.tokens:
+            return []
+        subs: list[tuple[float, float, str]] = []
+        buf: list[tuple[str, float, float, str]] = []
+
+        def flush():
+            if not buf:
+                return
+            st = buf[0][1]
+            en = buf[-1][2]
+            txt = " ".join(item[3] for item in buf).strip()
+            if txt:
+                subs.append((round(st, 3), round(en, 3), txt))
+            buf.clear()
+
+        for tok in self.tokens:
+            raw = tok[3]
+            cur_text = " ".join(item[3] for item in buf)
+            candidate_len = len(cur_text) + (1 if cur_text else 0) + len(raw)
+
+            # Break before adding if buffer would exceed compact Shorts breath
+            if buf and (len(buf) >= max_words or candidate_len > max_chars):
+                flush()
+            buf.append(tok)
+            # Always break immediately on sentence-ending punctuation; break on comma when >= 2 words
+            if re.search(r"[.!?…]$", raw) or (re.search(r"[,:]$", raw) and len(buf) >= 2):
+                flush()
+        flush()
+
+        # Close tiny visual flicker gaps (<0.18s) between consecutive chunks
+        for i in range(len(subs) - 1):
+            st, en, txt = subs[i]
+            nxt_st = subs[i + 1][0]
+            if 0 < nxt_st - en < 0.18:
+                subs[i] = (st, nxt_st, txt)
+        return subs
+
+
+def active_subtitle(subs: list[tuple[float, float, str]], t: float) -> tuple[str, float]:
+    """Returns (text, alpha) for the voiceover subtitle active at time t."""
+    for st, en, txt in subs:
+        if st - 0.03 <= t <= en + 0.06:
+            fade_in = min(1.0, max(0.0, (t - (st - 0.03)) / 0.08))
+            fade_out = min(1.0, max(0.0, ((en + 0.06) - t) / 0.08))
+            return txt, min(fade_in, fade_out)
+    return "", 0.0
+
+
+def probe_duration(audio_path: str) -> float:
+    out = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            audio_path,
+        ],
+        text=True,
+    ).strip()
+    return float(out)
+
+
+def _restore_korean_punctuation(words: list[dict], script_text: str) -> list[dict]:
+    """Restores original punctuation & spacing from script.txt onto edge-tts WordBoundary tokens."""
+    script_tokens = script_text.split()
+    if not words or not script_tokens:
+        return words
+
+    # Greedy alignment matching characters
+    out = []
+    si = 0
+    for w in words:
+        w_clean = norm_ko(w["word"])
+        if si < len(script_tokens):
+            s_clean = norm_ko(script_tokens[si])
+            if s_clean == w_clean or (w_clean and (s_clean.startswith(w_clean) or w_clean.startswith(s_clean))):
+                out.append(dict(word=script_tokens[si], start=w["start"], end=w["end"]))
+                si += 1
+                continue
+        out.append(w)
+    return out
+
+
+async def _synth_edge_tts(text: str, out_mp3: str, voice: str, rate: str) -> list[dict]:
+    import edge_tts
+
+    comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+    words: list[dict] = []
+    with open(out_mp3, "wb") as f:
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                f.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                words.append(
+                    dict(
+                        word=chunk["text"],
+                        start=round(chunk["offset"] / 1e7, 3),
+                        end=round((chunk["offset"] + chunk["duration"]) / 1e7, 3),
+                    )
+                )
+    return words
+
+
+def generate_korean_tts(
+    script_text: str,
+    vo_dir: str,
+    voice: str = "ko-KR-InJoonNeural",
+    rate: str = "+10%",
+    max_duration: float = 28.5,
+) -> tuple[str, list[dict], float]:
+    """Synthesizes Korean TTS + exact word timings, automatically fitting strictly inside <=30s."""
+    os.makedirs(vo_dir, exist_ok=True)
+    out_mp3 = os.path.join(vo_dir, "placeholder.mp3")
+    out_json = os.path.join(vo_dir, "words.json")
+
+    base_rate = int(rate.replace("%", "").strip() or "10")
+    attempts = [base_rate, min(26, base_rate + 6), min(34, base_rate + 12), min(42, base_rate + 18)]
+    clean_script = re.sub(r"\s+", " ", script_text).strip()
+
+    chosen_words: list[dict] = []
+    dur = 0.0
+    for r_val in attempts:
+        r_str = f"{'+' if r_val >= 0 else ''}{r_val}%"
+        words = asyncio.run(_synth_edge_tts(clean_script, out_mp3, voice, r_str))
+        dur = probe_duration(out_mp3)
+        chosen_words = _restore_korean_punctuation(words, clean_script)
+        # If edge-tts returned empty word boundaries (rare fallback), estimate from script words
+        if not chosen_words:
+            toks = script_text.split()
+            tot_c = sum(max(2, len(t)) for t in toks)
+            cur = 0.05
+            for tok in toks:
+                span = (max(2, len(tok)) / max(1, tot_c)) * max(0.5, dur - 0.1)
+                chosen_words.append(dict(word=tok, start=round(cur, 3), end=round(cur + span, 3)))
+                cur += span
+        if dur <= max_duration:
+            break
+        print(f"[tts] duration {dur:.2f}s > {max_duration:.1f}s (rate={r_str}), tightening pace...", flush=True)
+
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump(chosen_words, f, ensure_ascii=False, indent=2)
+    return out_mp3, chosen_words, dur

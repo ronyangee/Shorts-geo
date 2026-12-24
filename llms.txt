@@ -1,0 +1,20 @@
+# Atlas Shorts
+
+> Editorial documentary Korean Map Shorts engine (9:16, 1080x1920, <=30s, <=60MB) built with Python, PyCairo, Pillow, NumPy, and FFmpeg.
+
+## Key Docs
+- [README.md](README.md): Overview, quick start, repository layout
+- [SKILL.md](SKILL.md): End-to-end AI agent workflow for generating new Shorts
+- [AGENTS.md](AGENTS.md): Strict style & guardrail conventions
+- [docs/METHODOLOGY.md](docs/METHODOLOGY.md): Comparative analysis of 6 open-source video/map repos and the finalized 6-stage methodology
+- [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md): Complete 6-section visual, typography, pacing, and audio specification
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): 10-layer PyCairo compositing stack, tile licenses, and <=30s/<=60MB auto-bitrate guardrails
+- [docs/RECIPES.md](docs/RECIPES.md): Narration-beat-to-visual cookbook
+
+## CLI Entrypoint
+- `python3 make.py new <name> --text script.txt`
+- `python3 make.py tts <name>`
+- `python3 make.py words <name>`
+- `python3 make.py find "<place>"`
+- `python3 make.py sheet <name>`
+- `python3 make.py final <name>`

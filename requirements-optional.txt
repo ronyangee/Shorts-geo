@@ -1,0 +1,2 @@
+faster-whisper>=1.0   # Optional: align custom human voiceover recordings (vo/voice.mp3)
+shapely>=2.0          # Optional: geometry validation

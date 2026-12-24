@@ -1,0 +1,136 @@
+"""2.5D continuous camera path with van Wijk-Nuij zoom-pan flights and subtle drift."""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from . import ease as E
+from .geo import inv_merc, merc
+
+
+@dataclass
+class View:
+    """Camera center (cx, cy) and horizontal span w in normalized Mercator [0, 1]."""
+
+    cx: float
+    cy: float
+    w: float
+
+    @classmethod
+    def at(cls, lon: float, lat: float, width_deg: float) -> "View":
+        x, y = merc(lon, lat)
+        return cls(float(x), float(y), max(1e-4, float(width_deg) / 360.0))
+
+    @classmethod
+    def fit(cls, bbox: tuple[float, float, float, float], W: int, H: int, pad: float = 0.22,
+            y_shift: float = 0.0) -> "View":
+        """Fit a Mercator bbox cleanly inside portrait WxH with vertical safe-zone offset."""
+        x0, y0, x1, y1 = bbox
+        bw = max(1e-4, x1 - x0)
+        bh = max(1e-4, y1 - y0)
+        w = max(bw / (1.0 - 2 * pad), bh / ((H / W) * (1.0 - 2 * pad)))
+        cx = (x0 + x1) * 0.5
+        cy = (y0 + y1) * 0.5 + y_shift * w * (H / W)
+        return cls(cx, cy, w)
+
+    def zoomed(self, factor: float) -> "View":
+        return View(self.cx, self.cy, self.w / factor)
+
+    def shifted(self, dx_frac: float = 0.0, dy_frac: float = 0.0) -> "View":
+        return View(self.cx + dx_frac * self.w, self.cy + dy_frac * self.w, self.w)
+
+    def lonlat(self) -> tuple[float, float]:
+        lo, la = inv_merc(self.cx, self.cy)
+        return float(lo), float(la)
+
+
+def _lerp_view(a: View, b: View, p: float) -> View:
+    # Log-zoom interpolation so zoom speed feels perceptually uniform
+    w = a.w * ((b.w / a.w) ** p)
+    return View(a.cx + (b.cx - a.cx) * p, a.cy + (b.cy - a.cy) * p, w)
+
+
+def vanwijk(a: View, b: View, rho: float = 1.35):
+    """van Wijk & Nuij (2003) smooth zoom-and-pan curve (reused across LazyMapLayers & map-shorts)."""
+    w0, w1 = a.w, b.w
+    dx, dy = b.cx - a.cx, b.cy - a.cy
+    u1 = math.hypot(dx, dy)
+    if u1 < 1e-7:
+        S = abs(math.log(w1 / w0)) / rho if abs(w1 - w0) > 1e-9 else 1.0
+        return S, lambda s: _lerp_view(a, b, s / S if S > 0 else 1.0)
+
+    rho2 = rho * rho
+    b0 = (w1 * w1 - w0 * w0 + rho2 * rho2 * u1 * u1) / (2 * w0 * rho2 * u1)
+    b1 = (w1 * w1 - w0 * w0 - rho2 * rho2 * u1 * u1) / (2 * w1 * rho2 * u1)
+    r0 = math.log(-b0 + math.sqrt(b0 * b0 + 1))
+    r1 = math.log(-b1 + math.sqrt(b1 * b1 + 1))
+    S = (r1 - r0) / rho
+    ux, uy = dx / u1, dy / u1
+    cosh_r0 = math.cosh(r0)
+    sinh_r0 = math.sinh(r0)
+
+    def f(s: float) -> View:
+        rs = rho * s + r0
+        w = w0 * cosh_r0 / math.cosh(rs)
+        u = (w0 / rho2) * (cosh_r0 * math.tanh(rs) - sinh_r0)
+        return View(a.cx + ux * u, a.cy + uy * u, w)
+
+    return S, f
+
+
+class CameraPath:
+    """Sequential declarative camera timeline with automatic continuous drift."""
+
+    def __init__(self, start: View):
+        self.start = start
+        self.segs: list[tuple[float, float, callable]] = []
+        self.last = start
+        self.t_last = 0.0
+
+    def _add(self, t0: float, t1: float, fn, end: View) -> "CameraPath":
+        t0 = max(t0, self.t_last)
+        if t1 < t0:
+            t1 = t0
+        self.segs.append((t0, t1, fn))
+        self.last, self.t_last = end, t1
+        return self
+
+    def fly(self, t0: float, t1: float, target: View, ease=E.in_out_cubic, rho: float = 1.32,
+            max_w: float | None = 0.52) -> "CameraPath":
+        S, f = vanwijk(self.last, target, rho)
+        if max_w is None:
+            return self._add(t0, t1, lambda p: f(S * ease(p)), target)
+
+        def g(p: float) -> View:
+            v = f(S * ease(p))
+            a = 0.65 * max_w
+            if v.w > a:
+                v.w = a + (max_w - a) * math.tanh((v.w - a) / (max_w - a))
+            return v
+
+        return self._add(t0, t1, g, target)
+
+    def move(self, t0: float, t1: float, target: View, ease=E.in_out_cubic) -> "CameraPath":
+        a = self.last
+        return self._add(t0, t1, lambda p: _lerp_view(a, target, ease(p)), target)
+
+    def drift(self, t0: float, t1: float, zoom: float = 1.045, dx: float = 0.0, dy: float = 0.0,
+              ease=E.in_out_sine) -> "CameraPath":
+        a = self.last
+        b = View(a.cx + dx * a.w, a.cy + dy * a.w, a.w / zoom)
+        return self._add(t0, t1, lambda p: _lerp_view(a, b, ease(p)), b)
+
+    def custom(self, t0: float, t1: float, fn, end: View | None = None) -> "CameraPath":
+        e = end if end is not None else fn(t1)
+        return self._add(t0, t1, lambda p: fn(t0 + (t1 - t0) * p), e)
+
+    def __call__(self, t: float) -> View:
+        v = self.start
+        for t0, t1, fn in self.segs:
+            if t < t0:
+                return v
+            if t <= t1:
+                p = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
+                return fn(p)
+            v = fn(1.0)
+        return v

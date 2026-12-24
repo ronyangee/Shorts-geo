@@ -1,5 +1,20 @@
-node_modules/
+# Python / caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Downloaded tile/flag/geo caches & rendered outputs (reproducible locally)
+data/cache/
+data/tiles/
+assets/flags/*.png
 out/
+projects/*/stills/
+projects/*/contact_sheet*.png
+projects/*/sfx.wav
+projects/*/vo/placeholder.mp3
+
+# Local secrets & OS junk
+.env
 .DS_Store
-*.log
-.remotion/
+Thumbs.db

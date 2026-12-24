@@ -1,0 +1,282 @@
+"""Chunked multiprocess PyCairo renderer, contact-sheet QA, <=30s/<=60MB guardrails, and credits."""
+from __future__ import annotations
+
+import importlib.util
+import math
+import multiprocessing as mp
+import os
+import subprocess
+import sys
+import time
+
+import cairo
+from PIL import Image, ImageDraw
+
+from . import tiles as T
+from .canvas import Frame
+from .tiles import TileSource
+from .typography import paint_text
+
+MAX_DURATION_SEC = 30.0
+MAX_SIZE_MB = 60.0
+
+
+def load_scene(scene_path: str):
+    scene_path = os.path.abspath(scene_path)
+    pdir = os.path.dirname(scene_path)
+    if pdir not in sys.path:
+        sys.path.insert(0, pdir)
+    spec = importlib.util.spec_from_file_location("atlas_scene_mod", scene_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    T.ACTIVE_PROVIDER = None
+    spec.loader.exec_module(mod)
+    T.ACTIVE_PROVIDER = getattr(mod, "TILE_PROVIDER", T.DEFAULT_PROVIDER)
+    return mod
+
+
+def _tile_source(scene) -> TileSource:
+    return TileSource(getattr(scene, "TILE_PROVIDER", None), getattr(scene, "MAX_LEVEL", 11))
+
+
+def credit_lines(scene) -> list[str]:
+    attr = getattr(scene, "ATTRIBUTION", True)
+    if not attr:
+        return []
+    if isinstance(attr, str):
+        return [attr]
+    if isinstance(attr, (list, tuple)):
+        return list(attr)
+    used = T.USED_PROVIDERS or [T.provider_name(getattr(scene, "TILE_PROVIDER", None))]
+    lines: list[str] = []
+    for p in used:
+        lines.extend(T.PROVIDERS[p]["credit"])
+    return lines
+
+
+def draw_attribution(ctx: cairo.Context, scene) -> None:
+    """Small top-left imagery credit clear of Shorts UI and year headers (required by CC BY 4.0)."""
+    for k, line in enumerate(credit_lines(scene)):
+        paint_text(
+            ctx,
+            line,
+            32,
+            42 + k * 26,
+            anchor="left",
+            alpha=0.72,
+            family="sans",
+            size=19,
+            fill=(242, 240, 234, 255),
+            stroke_width=1,
+            stroke_fill=(10, 14, 20, 170),
+            shadow_offset=(0, 2),
+            shadow_blur=3,
+            shadow_alpha=140,
+        )
+
+
+def credits_report(scene_path: str) -> str:
+    scene = load_scene(scene_path)
+    _tile_source(scene)
+    if hasattr(scene, "setup"):
+        scene.setup()
+    lines = ["Atlas Shorts — Credits & Licenses", ""]
+    for p in T.USED_PROVIDERS:
+        info = T.PROVIDERS[p]
+        lines.append(f"- Imagery: {' '.join(info['credit'])} [{info['license']}]")
+    lines.append("- Geographic Boundaries & Labels: Natural Earth (Public Domain) + LazyMapLayers DB (MIT)")
+    lines.append("- Fonts: Noto Sans CJK KR & Noto Serif CJK KR (SIL Open Font License)")
+    lines.append("- BGM: YouTube Audio Library (Free for monetized use, no attribution required)")
+    vo = [f for f, _ in getattr(scene, "VO", [])]
+    if any("placeholder" in os.path.basename(f) for f in vo):
+        lines.append("")
+        lines.append("! Note: Voiceover uses placeholder edge-tts. For commercial publishing, record vo/voice.mp3 and run `python3 make.py align <project>`.")
+    return "\n".join(lines) + "\n"
+
+
+def render_frame(scene, state, tile_src: TileSource, t: float, res: float = 1.0) -> cairo.ImageSurface:
+    W, H = int(scene.W), int(scene.H)
+    pw, ph = int(round(W * res)), int(round(H * res))
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, pw, ph)
+    ctx = cairo.Context(surf)
+    ctx.scale(res, res)
+    view = scene.camera(t)
+    if getattr(scene, "basemap_visible", lambda _t: True)(t):
+        tile_src.draw(ctx, view, W, H)
+    fr = Frame(ctx, surf, view, W, H, t, res=res)
+    scene.draw(fr, state)
+    draw_attribution(ctx, scene)
+    surf.flush()
+    return surf
+
+
+def prefetch_scene_tiles(scene, tile_src: TileSource) -> None:
+    need = set()
+    n = int(math.ceil(scene.DURATION * scene.FPS))
+    vis = getattr(scene, "basemap_visible", lambda _t: True)
+    for i in range(0, n, 2):
+        t = i / scene.FPS
+        if vis(t):
+            need.update(tile_src.tiles_for(scene.camera(t), scene.W, scene.H))
+    tile_src.prefetch(need)
+
+
+def _compute_maxrate_k(duration_sec: float, max_size_mb: float = 56.0) -> tuple[str, str]:
+    """Computes FFmpeg VBV maxrate/bufsize guaranteeing final MP4 strictly stays under 60MB."""
+    total_mbps = (max_size_mb * 8.0) / max(1.0, duration_sec)
+    video_mbps = max(2.2, min(9.5, total_mbps - 0.30))
+    mr = int(round(video_mbps * 1000))
+    return f"{mr}k", f"{mr * 2}k"
+
+
+def _render_chunk_worker(args):
+    scene_path, f0, f1, out_part, res, crf, maxrate, bufsize = args
+    scene = load_scene(scene_path)
+    state = scene.setup() if hasattr(scene, "setup") else {}
+    tile_src = _tile_source(scene)
+    pw, ph = int(round(scene.W * res)), int(round(scene.H * res))
+
+    tmp_out = out_part + ".tmp.mp4"
+    cmd = [
+        "ffmpeg", "-v", "error", "-y",
+        "-f", "rawvideo", "-pix_fmt", "bgr0",
+        "-s", f"{pw}x{ph}",
+        "-r", str(scene.FPS),
+        "-i", "pipe:0",
+        "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
+        "-maxrate", maxrate, "-bufsize", bufsize,
+        "-pix_fmt", "yuv420p",
+        tmp_out,
+    ]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    assert proc.stdin is not None
+    try:
+        for i in range(f0, f1):
+            t = i / scene.FPS
+            surf = render_frame(scene, state, tile_src, t, res=res)
+            proc.stdin.write(surf.get_data())
+        proc.stdin.close()
+        if proc.wait() != 0:
+            raise RuntimeError(f"FFmpeg chunk failed: {out_part}")
+    except Exception:
+        proc.kill()
+        raise
+    os.replace(tmp_out, out_part)
+    return out_part
+
+
+def render_video(
+    scene_path: str,
+    out_path: str,
+    res: float = 1.0,
+    workers: int = 4,
+    crf: int = 18,
+    chunk_s: float = 2.0,
+    clean_parts: bool = False,
+) -> str:
+    scene = load_scene(scene_path)
+    dur = float(scene.DURATION)
+    if dur > MAX_DURATION_SEC:
+        raise ValueError(f"Scene DURATION={dur:.2f}s exceeds hard Shorts cap ({MAX_DURATION_SEC}s)!")
+
+    tile_src = _tile_source(scene)
+    prefetch_scene_tiles(scene, tile_src)
+
+    total_frames = int(math.ceil(dur * scene.FPS))
+    chunk_frames = max(1, int(round(chunk_s * scene.FPS)))
+    parts_dir = out_path + ".parts"
+    if clean_parts and os.path.exists(parts_dir):
+        for fn in os.listdir(parts_dir):
+            os.remove(os.path.join(parts_dir, fn))
+    os.makedirs(parts_dir, exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+
+    maxrate, bufsize = _compute_maxrate_k(dur, max_size_mb=56.0)
+    jobs, parts = [], []
+    for a in range(0, total_frames, chunk_frames):
+        b = min(total_frames, a + chunk_frames)
+        part_file = os.path.join(parts_dir, f"part_{a:06d}_{b:06d}_{res:.2f}.mp4")
+        parts.append(part_file)
+        if not (os.path.exists(part_file) and os.path.getsize(part_file) > 500):
+            jobs.append((scene_path, a, b, part_file, res, crf, maxrate, bufsize))
+
+    t0 = time.time()
+    print(
+        f"[render] {total_frames} frames ({dur:.2f}s @ {scene.FPS}fps, {int(scene.W*res)}x{int(scene.H*res)}) "
+        f"| {len(jobs)}/{len(parts)} chunks | {workers} workers",
+        flush=True,
+    )
+    if jobs:
+        method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"
+        with mp.get_context(method).Pool(workers, maxtasksperchild=4) as pool:
+            for idx, _ in enumerate(pool.imap_unordered(_render_chunk_worker, jobs), start=1):
+                print(f"[render] chunk {idx}/{len(jobs)} done ({time.time() - t0:.1f}s)", flush=True)
+
+    lst = os.path.join(parts_dir, "concat.txt")
+    with open(lst, "w", encoding="utf-8") as f:
+        for p in parts:
+            ap = os.path.abspath(p).replace("\\", "/").replace("'", "'\\''")
+            f.write(f"file '{ap}'\n")
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", out_path],
+        check=True,
+    )
+    print(f"[render] completed in {time.time() - t0:.1f}s -> {out_path}", flush=True)
+    return out_path
+
+
+def render_stills(scene_path: str, times: list[float], out_dir: str, res: float = 0.5) -> list[str]:
+    scene = load_scene(scene_path)
+    state = scene.setup() if hasattr(scene, "setup") else {}
+    tile_src = _tile_source(scene)
+    os.makedirs(out_dir, exist_ok=True)
+    paths = []
+    for t in times:
+        if getattr(scene, "basemap_visible", lambda _t: True)(t):
+            tile_src.prefetch(tile_src.tiles_for(scene.camera(t), scene.W, scene.H))
+        surf = render_frame(scene, state, tile_src, t, res=res)
+        p = os.path.join(out_dir, f"still_{t:05.2f}s.png")
+        surf.write_to_png(p)
+        paths.append(p)
+    return paths
+
+
+def render_contact_sheet(scene_path: str, out_png: str, every: float = 1.5, cols: int = 5, res: float = 0.32) -> str:
+    """Renders a full-story QA contact sheet in seconds so every beat is visually inspected before final render."""
+    scene = load_scene(scene_path)
+    state = scene.setup() if hasattr(scene, "setup") else {}
+    tile_src = _tile_source(scene)
+    dur = float(scene.DURATION)
+    times = []
+    t = 0.25
+    while t < dur - 0.1:
+        times.append(round(t, 2))
+        t += every
+    times.append(round(max(0.0, dur - 0.25), 2))
+
+    # Prefetch needed tiles across sheet moments
+    need = set()
+    for tm in times:
+        if getattr(scene, "basemap_visible", lambda _t: True)(tm):
+            need.update(tile_src.tiles_for(scene.camera(tm), scene.W, scene.H))
+    tile_src.prefetch(need)
+
+    cw, ch = int(round(scene.W * res)), int(round(scene.H * res))
+    rows = int(math.ceil(len(times) / cols))
+    sheet = Image.new("RGB", (cols * cw, rows * ch), (10, 14, 22))
+    draw = ImageDraw.Draw(sheet)
+
+    for idx, tm in enumerate(times):
+        surf = render_frame(scene, state, tile_src, tm, res=res)
+        buf = bytes(surf.get_data())
+        im = Image.frombuffer("RGB", (cw, ch), buf, "raw", "BGRX", 0, 1)
+        r, c = divmod(idx, cols)
+        sheet.paste(im, (c * cw, r * ch))
+        # Subtle timestamp stamp in top-right corner of cell for QA
+        draw.rectangle([c * cw + cw - 72, r * ch + 4, c * cw + cw - 4, r * ch + 26], fill=(10, 14, 22))
+        draw.text((c * cw + cw - 66, r * ch + 8), f"{tm:5.2f}s", fill=(255, 232, 160))
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
+    sheet.save(out_png)
+    print(f"[sheet] {len(times)} frames -> {out_png}", flush=True)
+    return out_png

@@ -1,0 +1,38 @@
+{
+  "license": "YouTube Audio Library — Free to use in monetized videos, no attribution required.",
+  "source_reference": "https://github.com/gyoridavid/short-video-maker/tree/main/static/music",
+  "tracks": [
+    {
+      "id": "contemplative",
+      "file": "contemplative_soliloquy.mp3",
+      "title": "Final Soliloquy",
+      "artist": "Asher Fulero",
+      "mood": ["editorial", "documentary", "history", "contemplative"],
+      "default_gain_db": -17.0
+    },
+    {
+      "id": "documentary",
+      "file": "documentary_strings.mp3",
+      "title": "No.2 Remembering Her",
+      "artist": "Esther Abrami",
+      "mood": ["history", "storytelling", "strings", "melancholic"],
+      "default_gain_db": -17.0
+    },
+    {
+      "id": "mystery",
+      "file": "mystery_phantom.mp3",
+      "title": "Phantom",
+      "artist": "Density & Time",
+      "mood": ["mystery", "geopolitics", "uneasy", "suspense"],
+      "default_gain_db": -18.0
+    },
+    {
+      "id": "tension",
+      "file": "tension_heartbeat.mp3",
+      "title": "Heartbeat Of The Wind",
+      "artist": "Asher Fulero",
+      "mood": ["tension", "drama", "conflict", "sad"],
+      "default_gain_db": -18.0
+    }
+  ]
+}
