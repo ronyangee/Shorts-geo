@@ -1,0 +1,28 @@
+{
+  "title": "국토 11.8%에 국민 절반이 산다? 한국 지도를 인구로 다시 그리면",
+  "hook_type": "반전 / 호기심 갭",
+  "hook_lines": [
+    "인구로 다시 그린",
+    "충격의 한국 지도"
+  ],
+  "hashtags": [
+    "#인구지도",
+    "#카토그램",
+    "#수도권집중",
+    "#한국지리",
+    "#지도"
+  ],
+  "pinned_comment": "여러분이 살고 계신 지역은 인구 지도에서 커졌나요, 작아졌나요? 댓글로 동네 자랑/체감 알려주세요! 👇",
+  "containsSyntheticMedia": false,
+  "ai_disclosure_note": "2D editorial population cartogram animation with non-realistic cartoon illustrations, original royalty-free reaction meme clips, and YouTube Audio Library BGM.",
+  "fact_check": {
+    "capital_area_land_pct": 11.8,
+    "capital_area_pop_2019_12_pct": 50.0,
+    "capital_area_pop_2025_census_pct": 50.9,
+    "urban_area_land_pct": 17.0,
+    "urban_area_pop_pct": 92.0,
+    "median_age_sejong": 40.7,
+    "median_age_jeonnam": 51.9,
+    "median_age_gap": 11.2
+  }
+}

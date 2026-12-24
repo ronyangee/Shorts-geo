@@ -25,10 +25,12 @@ from PIL import Image, ImageFilter
 from . import ease as E
 from . import sprites as SP
 from .canvas import hex2rgb
+from .geo import ROOT
 from .typography import paint_text
 
 MAX_SINGLE_MEME_SEC = 3.5
 MAX_MEME_RATIO = 0.20
+DEFAULT_LOCAL_MEMES_DIR = os.path.join(ROOT, "assets", "memes")
 
 
 def _agent_memes_cmd() -> list[str]:
@@ -42,16 +44,28 @@ def _agent_memes_cmd() -> list[str]:
     )
 
 
+def _merged_local_dirs_env(env: dict[str, str]) -> str:
+    dirs: list[str] = []
+    existing = env.get("AGENT_MEMES_LOCAL_DIRS", "").strip()
+    if existing:
+        dirs.extend([d.strip() for d in existing.split(os.pathsep) if d.strip()])
+    if os.path.isdir(DEFAULT_LOCAL_MEMES_DIR) and DEFAULT_LOCAL_MEMES_DIR not in dirs:
+        dirs.append(DEFAULT_LOCAL_MEMES_DIR)
+    return os.pathsep.join(dirs)
+
+
 def run_agent_memes(args: list[str], extra_env: dict[str, str] | None = None) -> dict:
-    """Invokes the agent-memes CLI and parses its single-object JSON output."""
+    """Invokes the agent-memes CLI with repo assets/memes/ auto-wired into AGENT_MEMES_LOCAL_DIRS."""
     cmd = _agent_memes_cmd() + args
     env = os.environ.copy()
+    local_dirs = _merged_local_dirs_env(env)
+    if local_dirs:
+        env["AGENT_MEMES_LOCAL_DIRS"] = local_dirs
     if extra_env:
         env.update(extra_env)
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
     raw = (proc.stdout or "").strip()
     if raw:
-        # Take the last JSON line in case uvx printed download progress on stdout
         for line in reversed(raw.splitlines()):
             line = line.strip()
             if line.startswith("{") and line.endswith("}"):
@@ -67,29 +81,31 @@ def run_agent_memes(args: list[str], extra_env: dict[str, str] | None = None) ->
 
 
 def collect_meme_credits(project_dir: str) -> list[str]:
-    """Reads all `*.meme.json` credit sidecars written by `agent-memes fetch` in `<project>/assets/memes`."""
-    memes_dir = os.path.join(project_dir, "assets", "memes")
-    if not os.path.isdir(memes_dir):
-        return []
+    """Reads all `*.meme.json` credit sidecars from `<project>/assets/memes` and shared `assets/memes`."""
     credits: list[str] = []
-    for fn in sorted(os.listdir(memes_dir)):
-        if not fn.endswith(".meme.json"):
+    seen: set[str] = set()
+    for memes_dir in (os.path.join(project_dir, "assets", "memes"), DEFAULT_LOCAL_MEMES_DIR):
+        if not os.path.isdir(memes_dir):
             continue
-        fp = os.path.join(memes_dir, fn)
-        try:
-            with open(fp, encoding="utf-8") as f:
-                meta = json.load(f)
-        except Exception:
-            continue
-        credit = meta.get("credit") or meta.get("attribution")
-        if credit:
-            credits.append(str(credit))
-        else:
-            title = meta.get("title") or os.path.splitext(fn)[0]
-            src = meta.get("from") or meta.get("source") or "Vlipsy / local clip"
-            url = meta.get("url") or meta.get("ref") or ""
-            line = f'"{title}" ({src})' + (f" — {url}" if url else "")
-            credits.append(line)
+        for fn in sorted(os.listdir(memes_dir)):
+            if not fn.endswith(".meme.json"):
+                continue
+            fp = os.path.join(memes_dir, fn)
+            try:
+                with open(fp, encoding="utf-8") as f:
+                    meta = json.load(f)
+            except Exception:
+                continue
+            credit = meta.get("credit") or meta.get("attribution")
+            if not credit:
+                title = meta.get("title") or os.path.splitext(fn)[0]
+                src = meta.get("from") or meta.get("source") or "Vlipsy / local clip"
+                url = meta.get("url") or meta.get("ref") or ""
+                credit = f'"{title}" ({src})' + (f" — {url}" if url else "")
+            line = str(credit)
+            if line not in seen:
+                seen.add(line)
+                credits.append(line)
     return credits
 
 
@@ -137,7 +153,7 @@ def probe_has_audio(path: str) -> bool:
 
 
 def resolve_meme_path(project_dir: str, src: str) -> str | None:
-    """Resolves a meme video/GIF path relative to project_dir or AGENT_MEMES_LOCAL_DIRS."""
+    """Resolves a meme video/GIF path relative to project_dir, shared assets/memes, or AGENT_MEMES_LOCAL_DIRS."""
     if not src or src.startswith("comic:"):
         return None
     if os.path.isabs(src) and os.path.exists(src):
@@ -145,6 +161,8 @@ def resolve_meme_path(project_dir: str, src: str) -> str | None:
     for cand in (
         os.path.join(project_dir, src),
         os.path.join(project_dir, "assets", "memes", src),
+        os.path.join(ROOT, src),
+        os.path.join(DEFAULT_LOCAL_MEMES_DIR, src),
     ):
         if os.path.exists(cand):
             return os.path.abspath(cand)

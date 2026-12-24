@@ -516,26 +516,25 @@ def draw(fr, st: dict) -> None:
         SP.person(c, 855, 865, scale=1.28, role="official", facing=-1, alpha=cta_a,
                   t=t, phase=0.4, action="protest", mood="determined", pop_p=cta_sc, prop="sign", sign_text="반대!")
 
-    # 11. Consistent Atlas Geo Brand Chrome (Progress Bar + Dynamic Chapter Pill + Year Header)
-    BR.progress_bar(c, t / max(1.0, DURATION), W=W, y=114.0, beat_marks=BEAT_MARKS, accent=BR.GOLD)
-    ch_label, ch_accent = _chapter_for(t)
-    BR.chapter_pill(c, ch_label, series="ATLAS GEO", W=W, y=166.0, accent=ch_accent)
+    # 11. Transient Era Year Header (briefly pops in for ~1.8s only when an era changes — zero persistent clutter!)
+    y1933_a = E.envelope(t, 0.0, 2.0, fade_in=0.14, fade_out=0.30)
+    if y1933_a > 0.01:
+        TY.year_header(c, "1933", alpha=y1933_a, W=W, y=220.0, scale=E.prog(t, 0.0, 0.28, E.out_back))
+    y1900_a = E.envelope(t, T_VHS_BACK + 0.30, T_VHS_BACK_END + 1.85, fade_in=0.18, fade_out=0.35)
+    if y1900_a > 0.01:
+        TY.year_header(c, "1900", alpha=y1900_a, W=W, y=220.0, scale=E.prog(t, T_VHS_BACK + 0.30, T_VHS_BACK + 0.65, E.out_back))
+    y1933_b = E.envelope(t, T_VHS_FWD + 0.25, T_VHS_FWD_END + 1.85, fade_in=0.18, fade_out=0.35)
+    if y1933_b > 0.01:
+        TY.year_header(c, "1933", alpha=y1933_b, W=W, y=220.0, scale=E.prog(t, T_VHS_FWD + 0.25, T_VHS_FWD + 0.60, E.out_back))
 
-    if t < T_VHS_BACK + 0.25:
-        TY.year_header(c, "1933", alpha=E.prog(t, 0.0, 0.30), W=W, y=248.0)
-    elif t < T_VHS_FWD + 0.20:
-        TY.year_header(c, "1900", alpha=E.prog(t, T_VHS_BACK + 0.30, T_VHS_BACK_END + 0.15), W=W, y=248.0)
-    else:
-        TY.year_header(c, "1933", alpha=E.prog(t, T_VHS_FWD + 0.25, T_VHS_FWD_END + 0.15), W=W, y=248.0)
-
-    # 12. 0~2.6s 3-Way Aligned Huge Centered Opening Hook Banner (generous gap below 1933)
+    # 12. 0~2.6s 3-Way Aligned Huge Centered Opening Hook Banner (clean spacious top stage)
     hook_banner_a = E.envelope(t, 0.0, T_PAPER - 0.05, fade_in=0.10, fade_out=0.22)
     if hook_banner_a > 0.01:
         hb_sc = E.prog(t, 0.0, 0.28, E.out_back)
         BR.hook_banner(
             c, HOOK_LINES[0], HOOK_LINES[1],
             kicker="역사 충격 실화",
-            W=W, y=500.0, scale=hb_sc, alpha=hook_banner_a,
+            W=W, y=455.0, scale=hb_sc, alpha=hook_banner_a,
             accent=BR.GOLD, kicker_bg=BR.CRIMSON, t=t,
         )
 

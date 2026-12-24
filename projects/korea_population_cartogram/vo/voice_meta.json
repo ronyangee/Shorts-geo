@@ -1,0 +1,8 @@
+{
+  "engine": "gemini-tts",
+  "model": "gemini-3.8-flash-tts",
+  "voice_id": "voice_l753vja9ikap",
+  "voice_alias": "korean_20s_casual",
+  "turns": 5,
+  "duration_sec": 45.095
+}

@@ -10,7 +10,7 @@
    - 세이프존: 우측 `12.2%`(x>948) 및 하단 `24%`(y>1460)에 핵심 그래픽·자막 절대 배치 금지
 3. **브랜드 & 타이포그래피 규약**:
    - 모든 핵심 한국어 텍스트(훅 배너, 자막, 카드, 지명)는 **중앙 정렬 + 두꺼운 `Gmarket Sans Bold` (`assets/fonts/GmarketSansTTFBold.ttf`)** 를 사용합니다.
-   - `engine/brand.py`의 `progress_bar`, `chapter_pill`, `hook_banner`, `cta_question_card`로 일관된 채널 UI/UX 정체성을 유지합니다. (대시보드 HUD·네온 박스·자막 배경 상자는 계속 금지!)
+   - 상단 진행 게이지 바, 상단 소제목/챕터 블럭은 **넣지 않으며**, 연도 헤더(`year_header`)는 해당 연도가 언급·전환될 때만 1.5~2.2초 동안 일시적으로 표시 후 페이드아웃합니다. (대시보드 HUD·네온 박스·자막 배경 상자도 금지!)
 4. **역동적 애니메이션 & 밈 삽입**:
    - 정적 캐릭터 금지: 모든 캐릭터는 `action` (`walk`/`wave`/`cheer`/`shock`/`angry`/`talk`)과 `t=fr.t`, `pop_p`를 연결해 살아 움직이게 합니다. 카메라에는 `punch`/`shake`/`whip`/`breathe`를 활용합니다.
    - 중반 마이크로 훅에 `MEMES` (`exdzy/agent-memes` 클립 또는 내장 `comic:*` 컷어웨이)를 1~2회 배치하되, 총 비중 `≤20%` 및 단일 클립 `≤3.5s`를 지켜 `Reused Content` 정책을 통과합니다.

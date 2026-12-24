@@ -92,7 +92,7 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
             with open(os.path.join(mdir, "sample.meme.json"), "w", encoding="utf-8") as f:
                 json.dump({"title": "Shocked Cat", "credit": "Shocked Cat via Vlipsy"}, f)
             creds = memes.collect_meme_credits(td)
-            self.assertEqual(creds, ["Shocked Cat via Vlipsy"])
+            self.assertIn("Shocked Cat via Vlipsy", creds)
 
     def test_duration_policy_and_prepublish_gate(self):
         self.assertEqual(render.MIN_DURATION_SEC, 30.0)
@@ -130,6 +130,28 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertEqual([w["word"] for w in aligned], ["호주", "3.6배", "서호주!"])
         self.assertLess(aligned[0]["start"], aligned[1]["start"])
         self.assertLess(aligned[1]["start"], aligned[2]["start"])
+
+    def test_korea_cartogram_and_local_memes_active(self):
+        from engine import cartogram
+
+        shapes = geo.country_admin1_shapes("KOR", min_area=0.0001)
+        self.assertEqual(len(shapes), 17)
+        pop = {s.name: 1.0 for s in shapes}
+        pop["Seoul"] = 9.33
+        pop["Incheon"] = 3.02
+        pop["Gyeonggi"] = 13.70
+        cg = cartogram.build_cartogram(shapes, pop, iters=12)
+        orig_cap = sum(cg.regions[k].orig_share for k in ("Seoul", "Incheon", "Gyeonggi"))
+        morph_cap = sum(cg.regions[k].morphed_share for k in ("Seoul", "Incheon", "Gyeonggi"))
+        self.assertLess(orig_cap, 0.20)
+        self.assertGreater(morph_cap, 0.45)
+
+        # Verify shared assets/memes clips resolve and pass 7-item QA on Episode #2
+        kor_dir = os.path.join(geo.ROOT, "projects", "korea_population_cartogram")
+        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "overcrowded_shock.mp4"))
+        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "mindblown_city.mp4"))
+        ok, _warns, fails = cli.run_prepublish_check(kor_dir)
+        self.assertTrue(ok, f"Korea cartogram project failed QA gate: {fails}")
 
     def test_v2_sfx_sprites_brand_and_comic_meme_render(self):
         track = audio.build_sfx_track(

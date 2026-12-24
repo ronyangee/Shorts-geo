@@ -415,3 +415,151 @@ def editorial_stamp(
     ctx.pop_group_to_source()
     ctx.paint_with_alpha(a)
     ctx.restore()
+
+
+def trend_chart_card(
+    ctx: cairo.Context,
+    cx: float,
+    cy: float,
+    points: list[tuple[str, float]],
+    title: str = "수도권 인구 비중",
+    threshold: float | None = 50.0,
+    threshold_label: str = "50% 돌파",
+    progress: float = 1.0,
+    width: float = 470.0,
+    height: float = 250.0,
+    accent: str = EDITORIAL_RED,
+    scale: float = 1.0,
+    alpha: float = 1.0,
+) -> None:
+    """Crisp editorial cream-paper line chart with animated progressive stroke and milestone dot callouts."""
+    if alpha <= 0.01 or scale <= 0.01 or not points:
+        return
+    p = E.clamp(progress)
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.scale(scale, scale)
+    ctx.push_group()
+
+    x0, y0 = -width * 0.5, -height * 0.5
+    # Paper shadow
+    for off, sa in ((12, 0.16), (6, 0.24)):
+        _rounded_rect(ctx, x0, y0 + off, width, height, 14)
+        ctx.set_source_rgba(0.03, 0.05, 0.10, sa)
+        ctx.fill()
+
+    # Cream card body
+    _rounded_rect(ctx, x0, y0, width, height, 14)
+    ctx.set_source_rgb(*hex2rgb(CREAM_BG))
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*hex2rgb(INK))
+    ctx.set_line_width(3.2)
+    ctx.stroke()
+
+    # Top accent bar & title
+    ctx.set_source_rgb(*hex2rgb(accent))
+    ctx.rectangle(x0 + 18, y0 + 2, width - 36, 6)
+    ctx.fill()
+    paint_text(
+        ctx, title, 0, y0 + 34, anchor="center",
+        family="gmarket_bold", size=27, fill=CHARCOAL, shadow_alpha=0,
+    )
+
+    # Plot area bounds
+    pl = x0 + 52
+    pr = x0 + width - 52
+    pt = y0 + 76
+    pb = y0 + height - 48
+    vals = [v for _, v in points]
+    vmin = min(vals + ([threshold] if threshold is not None else [])) - 0.5
+    vmax = max(vals + ([threshold] if threshold is not None else [])) + 0.4
+    vspan = max(0.5, vmax - vmin)
+
+    def _xy(idx: int, val: float) -> tuple[float, float]:
+        fx = idx / max(1, len(points) - 1)
+        fy = (val - vmin) / vspan
+        return pl + fx * (pr - pl), pb - fy * (pb - pt)
+
+    # Subtle baseline + dashed threshold line (e.g. 50.0% line)
+    if threshold is not None:
+        _, ty = _xy(0, threshold)
+        ctx.save()
+        ctx.set_source_rgba(*hex2rgb("#8B7E6A"), 0.72)
+        ctx.set_line_width(2.0)
+        ctx.set_dash([7, 5])
+        ctx.move_to(pl - 12, ty)
+        ctx.line_to(pr + 12, ty)
+        ctx.stroke()
+        ctx.restore()
+        paint_text(
+            ctx, threshold_label, pr + 6, ty - 14, anchor="right",
+            family="gmarket_medium", size=18, fill=MUTED_INK, shadow_alpha=0,
+        )
+
+    coords = [_xy(i, v) for i, (_, v) in enumerate(points)]
+    # Draw progressive filled area + bold crimson curve
+    n_seg = max(1, len(coords) - 1)
+    prog_f = p * n_seg
+    drawn: list[tuple[float, float]] = [coords[0]]
+    for i in range(n_seg):
+        if prog_f >= i + 1:
+            drawn.append(coords[i + 1])
+        elif prog_f > i:
+            u = prog_f - i
+            x_m = coords[i][0] + (coords[i + 1][0] - coords[i][0]) * u
+            y_m = coords[i][1] + (coords[i + 1][1] - coords[i][1]) * u
+            drawn.append((x_m, y_m))
+
+    if len(drawn) >= 2:
+        r, g, b = hex2rgb(accent)
+        # Soft shaded fill under curve
+        ctx.new_path()
+        ctx.move_to(drawn[0][0], pb)
+        for dx, dy in drawn:
+            ctx.line_to(dx, dy)
+        ctx.line_to(drawn[-1][0], pb)
+        ctx.close_path()
+        ctx.set_source_rgba(r, g, b, 0.16)
+        ctx.fill()
+
+        # Bold curve stroke
+        ctx.new_path()
+        ctx.move_to(drawn[0][0], drawn[0][1])
+        for dx, dy in drawn[1:]:
+            ctx.line_to(dx, dy)
+        ctx.set_source_rgb(r, g, b)
+        ctx.set_line_width(6.0)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.stroke()
+
+    # Dots, year labels, and bold value callouts for first & last milestones
+    for i, (lbl, val) in enumerate(points):
+        if i / n_seg > p + 0.02:
+            continue
+        dx, dy = coords[i]
+        is_end = (i == 0 or i == len(points) - 1)
+        rad = 9.0 if is_end else 5.5
+        ctx.new_path()
+        ctx.arc(dx, dy, rad, 0, 2 * math.pi)
+        ctx.set_source_rgb(*hex2rgb(accent if is_end else "#5A6270"))
+        ctx.fill_preserve()
+        ctx.set_source_rgb(1, 1, 1)
+        ctx.set_line_width(2.5)
+        ctx.stroke()
+
+        if is_end:
+            paint_text(
+                ctx, lbl, dx, pb + 22, anchor="center",
+                family="gmarket_bold", size=22, fill=CHARCOAL, shadow_alpha=0,
+            )
+            paint_text(
+                ctx, f"{val:.1f}%", dx, dy - 26, anchor="center",
+                family="gmarket_bold", size=28 if i == len(points) - 1 else 23,
+                fill=(214, 56, 48, 255) if i == len(points) - 1 else CHARCOAL,
+                shadow_alpha=0,
+            )
+
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(alpha)
+    ctx.restore()
