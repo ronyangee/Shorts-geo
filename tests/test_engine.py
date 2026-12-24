@@ -146,12 +146,21 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertLess(orig_cap, 0.20)
         self.assertGreater(morph_cap, 0.45)
 
-        # Verify real GIPHY clips resolve and pass 7-item QA on Episode #2
+        # Verify GIPHY sidecar manifests & credits are tracked (MP4 binaries stay gitignored for copyright hygiene)
         kor_dir = os.path.join(geo.ROOT, "projects", "korea_population_cartogram")
-        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "the_wire_shocked.mp4"))
-        self.assertIsNotNone(memes.resolve_meme_path(kor_dir, "mind_blown_explosion.mp4"))
+        self.assertTrue(os.path.exists(os.path.join(kor_dir, "assets", "memes", "the_wire_shocked.meme.json")))
+        self.assertTrue(os.path.exists(os.path.join(kor_dir, "assets", "memes", "mind_blown_explosion.meme.json")))
         creds = memes.collect_meme_credits(kor_dir)
         self.assertTrue(any("Powered By GIPHY" in c for c in creds))
+
+        # Verify resolve_meme_path works cleanly against project assets/memes/
+        with tempfile.TemporaryDirectory() as td:
+            mdir = os.path.join(td, "assets", "memes")
+            os.makedirs(mdir)
+            dummy = os.path.join(mdir, "clip.mp4")
+            with open(dummy, "wb") as f:
+                f.write(b"00")
+            self.assertEqual(memes.resolve_meme_path(td, "clip.mp4"), os.path.abspath(dummy))
 
         # Verify GIPHY payload parser extracts ref & mp4 cleanly offline
         parsed = memes._extract_giphy_item({
