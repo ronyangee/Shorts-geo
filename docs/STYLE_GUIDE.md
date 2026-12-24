@@ -76,6 +76,16 @@ Atlas Shorts는 **대시보드 없는 깨끗한 에디토리얼 다큐멘터리 
 - **`FRAME_CHECKS` 선언 의무화 (`make.py check` 8번 게이트)**: `scene.py`에 핵심 국가 나열 시점의 `FRAME_CHECKS = [(t, [(이름, lon, lat), ...]), ...]`를 선언합니다. `make.py check`와 GitHub CI가 한 나라라도 세이프존(`x:62~948`, `y:140~1460`) 밖으로 잘리면 **즉시 FAIL 처리**합니다.
 - **순위/국가 나열 시 국기 폴리곤 마스킹**: 국가별 순위·나열·비교 장면에서는 단색 채우기 대신 **`fr.fill_flag(sr, iso2, fit_main_ring=True)`** 로 각 나라 본토 폴리곤에 실제 국기를 선명하게 마스킹합니다(`fit_main_ring=True`가 해외 영토/원거리 섬에 의한 국기 왜곡을 자동 차단).
 
+### 3.4 실사 누끼·SVG 로고 스티커 & Mapledge급 지리 모션 프리미티브 (P0/P1)
+- **실사 누끼 & SVG 스티커 (`engine/assets.py`)**:
+  - `make.py asset search` / `fetch <project> <query|File:...|url|path> --cutout --sticker` 로 실사 사진 배경제거(`remove_background`)·흰색 다이컷 스티커 외곽선(`stickerize`)·SVG 로고(`cairosvg`)를 수집하고 `.asset.json` 크레딧을 자동 기록합니다.
+  - **`WorldLayer` / `WorldPin`**: 위경도(`lon, lat`)에 고정되어 카메라가 다음 지역으로 이동해도 이전 지역 스티커가 지도에 남아 공간 연속성을 유지합니다 (`H_mat` 전달 시 2.5D 원근 지도 위에도 정확히 투영).
+  - **`pack_points_in_polygon(place, count)`**: 한 주·국가 안에 로고를 여러 개 넣을 때 겹침 없이 자동 배치합니다.
+- **2.5D 원근 카메라 & 유기적 지리 이펙트 (`engine/camera.py`, `engine/canvas.py`, `engine/transitions.py`, `engine/geo.py`, `engine/tiles.py`)**:
+  - **2.5D 틸트/회전**: `View.tilted(..., pitch=24, bearing=0)` + `H_mat = fr.apply_perspective_25d()` + `project_25d(x, y, H_mat)`.
+  - **시대 전환**: `cloud_wipe(fr, progress)` 구름 와이프 전환 (기존 `vhs_fast_forward`와 선택 사용).
+  - **지도 마스킹 & 배경**: `fill_canvas_mask()`(밝은 미색 `#ECECE6` 화이트보드 마스크), `fill_hatch()`(영해·분쟁지역 사선 해칭), `flood_reveal_mask()`(거리장 영역 확산), `boundary_sparks()`(경계선 충돌 스파크), `ripple_waves()`(동심원 파동), `blueprint_backdrop()`(청사진 모눈 배경), `TILE_PROVIDER = "viirs"`(NASA VIIRS 야간 도시 불빛), `geo.buffer_polygon_km(shape, 22.224)`(12해리 영해 버퍼).
+
 ---
 
 ## 4. 실제 리액션 밈 & 밈 전용 효과음 규격 (`engine/memes.py` × `engine/audio.py`)
@@ -99,10 +109,13 @@ Atlas Shorts는 **대시보드 없는 깨끗한 에디토리얼 다큐멘터리 
 
 | 오버라이드 항목 | 공통 기본값 (Core Default) | 프로젝트별 오버라이드 예시 |
 |---|---|---|
-| **배경 톤 & 팔레트** | 위성 지도 + 슬레이트 디밍 | `wa_secession_1933`: 고지도 양피지(`vintage=0.72`)<br>`korea_population_cartogram`: 연속 면적 카토그램 왜곡 격자<br>`nuclear_top5_2026`: 다크 레이더 전술 지도 + 방사능 크림슨 글로우 |
-| **데이터 시각화 방식** | 크림 카드 + 픽토그램 | 카토그램 모핑, 3D 수직 막대 기둥, 추이 그래프, 시·도 히트맵 |
+| **배경 톤 & 팔레트** | 위성 지도 + 슬레이트 디밍 | `wa_secession_1933`: 고지도 양피지(`vintage=0.72`)<br>`korea_population_cartogram`: 연속 면적 카토그램 왜곡 격자<br>`nuclear_top5_2026`: 다크 레이더 전술 지도 + 방사능 크림슨 글로우<br>Mapledge 콜라주형: `fill_canvas_mask()` 화이트보드 마스크 / `blueprint_backdrop()` / `viirs` 야간 불빛 |
+| **자막 레이아웃 & 콜아웃** | `style="kinetic"` (중앙 대형 박스 없는 아웃라인 자막) | 로고·실사 누끼가 중앙을 채우는 에피소드는 **`style="bottom_bar"`** (하단 반투명 바 — 훅 코랄레드 / 본문 다크) + **`speech_callout()`** (지도 위 말풍선) Opt-in 가능 |
+| **카메라 투영 & 전환** | 2D Web-Mercator + VHS 전환 | 2.5D 원근 틸트(`pitch=20~40°`, `apply_perspective_25d`) / 구름 와이프(`cloud_wipe`) / P2 WebGL 하이브리드(`web-renderer/`) |
+| **데이터 시각화 방식** | 크림 카드 + 픽토그램 | 카토그램 모핑, 3D 수직 막대 기둥, 추이 그래프, 시·도 히트맵, `flood_reveal_mask`, `fill_hatch` + `buffer_polygon_km` |
 | **선택적 상단 크롬** | **OFF** (상단 게이지·챕터 필 없음) | 특수 기획(예: 다단계 튜토리얼)에서만 명시적으로 Opt-in 가능 |
 | **각주/출처 표시** | 좌상단 `CC BY 4.0`만 표시 | 통계·군사력 영상은 상단 안전여백에 작은 `※ 2026.1 SIPRI/FAS 추정치` 추가 가능 |
 
 - **오버라이드 선언 방법**: 프로젝트의 `metadata.json`에 `"style_overrides": {...}`를 기록하고, `projects/<name>/scene.py` 최상단 독스트링에 공통 규칙과 다른 점만 1~2줄로 명시합니다. 선언이 없는 항목은 무조건 **§1~§4 공통 기본값**을 따릅니다.
+
 

@@ -2,3 +2,9 @@ numpy>=1.26
 pillow>=10.0
 pycairo>=1.25
 edge-tts>=7.0
+opencv-python-headless>=4.10
+shapely>=2.0
+pyproj>=3.6
+cairosvg>=2.7
+# Optional AI background removal (install locally if needed: pip install rembg onnxruntime)
+

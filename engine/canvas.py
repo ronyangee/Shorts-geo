@@ -630,3 +630,309 @@ class Frame:
             c.set_line_width(2.0)
             c.stroke()
         c.restore()
+
+    # -------------------------------------------------------------- P0 / P1 Mapledge Primitives
+    def fill_canvas_mask(
+        self,
+        rings: list[np.ndarray],
+        color: str = "#ECECE6",
+        alpha: float = 0.90,
+        border_color: str = "#202632",
+        border_w: float = 3.0,
+        glow_color: str | None = None,
+    ) -> None:
+        """P0 Mapledge whiteboard light-cream polygon mask for crisp logo & photo cutout contrast."""
+        if alpha <= 0.01 or not rings:
+            return
+        c = self.ctx
+        r, g, b = hex2rgb(color)
+        c.save()
+        self.path(rings)
+        c.set_source_rgba(r, g, b, alpha)
+        c.fill()
+        c.restore()
+        if glow_color:
+            self.glow_stroke(rings, width=border_w, color=border_color, glow_color=glow_color, alpha=alpha, glow=10.0)
+        else:
+            self.stroke(rings, width=border_w, color=border_color, alpha=alpha)
+
+    def fill_hatch(
+        self,
+        rings: list[np.ndarray],
+        color: str = "#2B8AE2",
+        spacing: float = 18.0,
+        line_w: float = 4.5,
+        angle_deg: float = 45.0,
+        alpha: float = 0.72,
+        bg_alpha: float = 0.18,
+    ) -> None:
+        """P1 diagonal maritime/territorial hatching fill clipped cleanly inside a polygon."""
+        if alpha <= 0.01 or not rings:
+            return
+        x0, y0, x1, y1 = rings_bbox(rings)
+        diag = math.hypot(x1 - x0, y1 - y0) + 80.0
+        cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+        r, g, b = hex2rgb(color)
+        c = self.ctx
+        c.save()
+        self.path(rings)
+        c.clip()
+        if bg_alpha > 0.005:
+            c.set_source_rgba(r, g, b, bg_alpha * alpha)
+            c.paint()
+        c.translate(cx, cy)
+        c.rotate(math.radians(angle_deg))
+        c.set_source_rgba(r, g, b, alpha)
+        c.set_line_width(line_w)
+        pos = -diag * 0.6
+        while pos <= diag * 0.6:
+            c.move_to(pos, -diag * 0.6)
+            c.line_to(pos, diag * 0.6)
+            pos += max(6.0, spacing)
+        c.stroke()
+        c.restore()
+
+    def flood_reveal_mask(
+        self,
+        rings: list[np.ndarray],
+        origin_ll: tuple[float, float],
+        progress: float,
+        color: str = "#2D8AE8",
+        glow_color: str = "#9CE0FF",
+        alpha: float = 0.78,
+    ) -> None:
+        """P1 organic distance-field flood-fill reveal expanding from `origin_ll` inside `rings`."""
+        if alpha <= 0.01 or progress <= 0.005 or not rings:
+            return
+        ox, oy = self.ll_to_screen(*origin_ll)
+        x0, y0, x1, y1 = rings_bbox(rings)
+        max_r = max(
+            math.hypot(ox - x0, oy - y0),
+            math.hypot(ox - x1, oy - y0),
+            math.hypot(ox - x0, oy - y1),
+            math.hypot(ox - x1, oy - y1),
+        ) + 24.0
+        cur_r = max_r * min(1.0, max(0.0, progress))
+        r, g, b = hex2rgb(color)
+        gr, gg, gb = hex2rgb(glow_color)
+
+        c = self.ctx
+        c.save()
+        self.path(rings)
+        c.clip()
+        c.new_path()
+        c.arc(ox, oy, max(1.0, cur_r), 0, 2 * math.pi)
+        c.set_source_rgba(r, g, b, alpha)
+        c.fill()
+        # Luminous wave-front crest
+        if 0.02 < progress < 0.99:
+            c.new_path()
+            c.arc(ox, oy, max(1.0, cur_r), 0, 2 * math.pi)
+            c.set_source_rgba(gr, gg, gb, min(1.0, alpha * 1.15))
+            c.set_line_width(10.0)
+            c.stroke()
+        c.restore()
+
+    def boundary_sparks(
+        self,
+        a_ll: tuple[float, float],
+        b_ll: tuple[float, float],
+        t: float,
+        color: str = "#FFE066",
+        core_color: str = "#FFFFFF",
+        count: int = 12,
+        alpha: float = 1.0,
+    ) -> None:
+        """P1 crackling electric/collision sparks dancing along a contested or frequency boundary line."""
+        if alpha <= 0.01:
+            return
+        ax, ay = self.ll_to_screen(*a_ll)
+        bx, by = self.ll_to_screen(*b_ll)
+        c = self.ctx
+        r, g, b = hex2rgb(color)
+        cr, cg, cb = hex2rgb(core_color)
+        rng = np.random.default_rng(int(t * 24) + 31)
+
+        c.save()
+        # Glowing jagged lightning spine along boundary
+        c.set_line_cap(cairo.LINE_CAP_ROUND)
+        c.set_line_join(cairo.LINE_JOIN_ROUND)
+        pts = []
+        steps = 14
+        dx, dy = bx - ax, by - ay
+        L = max(1.0, math.hypot(dx, dy))
+        nx, ny = -dy / L, dx / L
+        for i in range(steps + 1):
+            u = i / steps
+            jit = float(rng.uniform(-14.0, 14.0)) if 0 < i < steps else 0.0
+            pts.append((ax + dx * u + nx * jit, ay + dy * u + ny * jit))
+
+        for lw, col, a_mul in ((12.0, (r, g, b), 0.35), (5.0, (r, g, b), 0.85), (2.2, (cr, cg, cb), 1.0)):
+            c.new_path()
+            c.move_to(*pts[0])
+            for px, py in pts[1:]:
+                c.line_to(px, py)
+            c.set_source_rgba(*col, alpha * a_mul)
+            c.set_line_width(lw)
+            c.stroke()
+
+        # Flying spark streaks
+        for _ in range(count):
+            u = float(rng.uniform(0.08, 0.92))
+            sx = ax + dx * u
+            sy = ay + dy * u
+            ang = float(rng.uniform(0, 2 * math.pi))
+            dist = float(rng.uniform(10.0, 38.0))
+            ex, ey = sx + math.cos(ang) * dist, sy + math.sin(ang) * dist
+            c.new_path()
+            c.move_to(sx, sy)
+            c.line_to(ex, ey)
+            c.set_source_rgba(r, g, b, alpha * float(rng.uniform(0.55, 1.0)))
+            c.set_line_width(float(rng.uniform(2.0, 4.2)))
+            c.stroke()
+        c.restore()
+
+    def ripple_waves(
+        self,
+        lon: float,
+        lat: float,
+        t: float,
+        color: str = "#4AD8FF",
+        max_r: float = 130.0,
+        rings: int = 3,
+        speed: float = 0.75,
+        alpha: float = 0.9,
+    ) -> None:
+        """P1 concentric expanding electromagnetic/power/shockwave rings around `(lon, lat)`."""
+        if alpha <= 0.01:
+            return
+        cx, cy = self.ll_to_screen(lon, lat)
+        r, g, b = hex2rgb(color)
+        c = self.ctx
+        c.save()
+        for k in range(rings):
+            u = (t * speed + k / max(1, rings)) % 1.0
+            rad = 10.0 + u * max_r
+            a = (1.0 - u) ** 1.3 * alpha
+            c.new_path()
+            c.arc(cx, cy, rad, 0, 2 * math.pi)
+            c.set_source_rgba(r, g, b, a)
+            c.set_line_width(5.5 * (1.0 - 0.55 * u))
+            c.stroke()
+        c.restore()
+
+    def blueprint_backdrop(
+        self,
+        bg_hex: str = "#0B213B",
+        grid_hex: str = "#2F6DA3",
+        step: int = 64,
+        alpha: float = 1.0,
+    ) -> None:
+        """P1 Mapledge engineering blueprint grid backdrop for portrait wide-map compositions."""
+        if alpha <= 0.01:
+            return
+        c = self.ctx
+        br, bg, bb = hex2rgb(bg_hex)
+        gr, gg, gb = hex2rgb(grid_hex)
+        c.save()
+        c.set_source_rgba(br, bg, bb, alpha)
+        c.rectangle(0, 0, self.W, self.H)
+        c.fill()
+        c.set_source_rgba(gr, gg, gb, 0.28 * alpha)
+        c.set_line_width(1.2)
+        for x in range(0, self.W + 1, step):
+            c.move_to(x, 0)
+            c.line_to(x, self.H)
+        for y in range(0, self.H + 1, step):
+            c.move_to(0, y)
+            c.line_to(self.W, y)
+        c.stroke()
+        # Major grid lines every 4 cells
+        c.set_source_rgba(gr, gg, gb, 0.52 * alpha)
+        c.set_line_width(2.0)
+        for x in range(0, self.W + 1, step * 4):
+            c.move_to(x, 0)
+            c.line_to(x, self.H)
+        for y in range(0, self.H + 1, step * 4):
+            c.move_to(0, y)
+            c.line_to(self.W, y)
+        c.stroke()
+        c.restore()
+
+    def apply_perspective_25d(
+        self,
+        pitch_deg: float | None = None,
+        bearing_deg: float | None = None,
+        sky_hex: str = "#07101C",
+    ) -> np.ndarray | None:
+        """P1 2.5D tilted perspective warp (`cv2.warpPerspective`) directly on the live map surface.
+
+        Call right after drawing base map & ground polygons/masks, and BEFORE screen-space UI/subtitles.
+        Returns the 3x3 homography matrix `H_mat` (in logical `W x H` coordinates) so callers can project
+        any `(x, y)` through `project_25d(x, y, H_mat)` if needed.
+        """
+        pitch = float(getattr(self.view, "pitch", 0.0) if pitch_deg is None else pitch_deg)
+        bearing = float(getattr(self.view, "bearing", 0.0) if bearing_deg is None else bearing_deg)
+        if abs(pitch) < 0.25 and abs(bearing) < 0.25:
+            return None
+
+        import cv2
+
+        self.surface.flush()
+        pw, ph = self.surface.get_width(), self.surface.get_height()
+        buf = np.frombuffer(self.surface.get_data(), dtype=np.uint8).reshape((ph, pw, 4))
+        src_img = buf.copy()
+
+        # Build homography in pixel coordinates: rotate by bearing around center, then pitch-tilt top inward!
+        cx, cy = pw * 0.5, ph * 0.54
+        p_rad = math.radians(max(-45.0, min(45.0, pitch)))
+        squeeze = math.sin(abs(p_rad)) * 0.28   # top edge narrows cleanly for crisp 2.5D depth
+        top_drop = math.sin(abs(p_rad)) * 0.08 * ph
+        bot_spread = squeeze * 0.55
+
+        src_pts = np.array([[0, 0], [pw, 0], [pw, ph], [0, ph]], dtype=np.float32)
+        if abs(bearing) > 0.1:
+            rot = cv2.getRotationMatrix2D((cx, cy), bearing, 1.0 + squeeze * 0.35)
+            src_img = cv2.warpAffine(src_img, rot, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+
+        dst_pts = np.array([
+            [pw * squeeze, top_drop],
+            [pw * (1.0 - squeeze), top_drop],
+            [pw * (1.0 + bot_spread), ph],
+            [-pw * bot_spread, ph],
+        ], dtype=np.float32)
+
+        M = cv2.getPerspectiveTransform(src_pts, dst_pts)
+        sr, sg, sb = hex2rgb(sky_hex)
+        border_val = (int(sb * 255), int(sg * 255), int(sr * 255), 255)
+        warped = cv2.warpPerspective(src_img, M, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=border_val)
+
+        # Smooth atmospheric horizon mist along top edge so the tilted horizon blends naturally
+        mist_h = max(12, int(ph * (0.14 + 0.12 * math.sin(abs(p_rad)))))
+        y_grad = np.linspace(1.0, 0.0, mist_h, dtype=np.float32)[:, None, None] ** 1.6
+        sky_bgr = np.array([sb * 255.0, sg * 255.0, sr * 255.0], dtype=np.float32)[None, None, :]
+        top_rgb = warped[:mist_h, :, :3].astype(np.float32)
+        warped[:mist_h, :, :3] = np.clip(top_rgb * (1.0 - y_grad * 0.85) + sky_bgr * (y_grad * 0.85), 0, 255).astype(np.uint8)
+
+        buf[:, :, :] = warped
+        self.surface.mark_dirty()
+
+        # Return logical-coordinate homography for optional pin projection
+        s_in = np.array([[0, 0], [self.W, 0], [self.W, self.H], [0, self.H]], dtype=np.float32)
+        d_in = np.array([
+            [self.W * squeeze, top_drop / max(1e-4, self.res)],
+            [self.W * (1.0 - squeeze), top_drop / max(1e-4, self.res)],
+            [self.W * (1.0 + bot_spread), self.H],
+            [-self.W * bot_spread, self.H],
+        ], dtype=np.float32)
+        return cv2.getPerspectiveTransform(s_in, d_in)
+
+
+def project_25d(x: float, y: float, H_mat: np.ndarray | None) -> tuple[float, float]:
+    """Projects a logical screen point `(x, y)` through a 3x3 homography returned by `apply_perspective_25d`."""
+    if H_mat is None:
+        return x, y
+    vec = H_mat @ np.array([x, y, 1.0], dtype=np.float64)
+    w = vec[2] if abs(vec[2]) > 1e-9 else 1.0
+    return float(vec[0] / w), float(vec[1] / w)
+

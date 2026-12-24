@@ -13,6 +13,7 @@ import cairo
 from PIL import Image, ImageDraw
 
 from . import tiles as T
+from .assets import collect_asset_credits
 from .canvas import Frame
 from .memes import MemeRenderer, collect_meme_credits, validate_memes
 from .tiles import TileSource
@@ -97,6 +98,13 @@ def credits_report(scene_path: str) -> str:
         lines.append("Meme & Reaction Clip Credits (via agent-memes):")
         for mc in meme_credits:
             lines.append(f"- {mc}")
+
+    asset_credits = collect_asset_credits(pdir)
+    if asset_credits:
+        lines.append("")
+        lines.append("Photo / SVG Asset Credits (.asset.json):")
+        for ac in asset_credits:
+            lines.append(f"- {ac}")
 
     vmeta_path = os.path.join(pdir, "vo", "voice_meta.json")
     vo = [f for f, _ in getattr(scene, "VO", [])]

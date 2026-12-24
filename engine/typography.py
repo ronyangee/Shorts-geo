@@ -404,6 +404,16 @@ def curved_region_label(
         )
 
 
+def _rounded_rect_path(ctx: cairo.Context, x: float, y: float, w: float, h: float, r: float) -> None:
+    r = min(r, w * 0.5, h * 0.5)
+    ctx.new_path()
+    ctx.arc(x + w - r, y + r, r, -math.pi * 0.5, 0.0)
+    ctx.arc(x + w - r, y + h - r, r, 0.0, math.pi * 0.5)
+    ctx.arc(x + r, y + h - r, r, math.pi * 0.5, math.pi)
+    ctx.arc(x + r, y + r, r, math.pi, math.pi * 1.5)
+    ctx.close_path()
+
+
 def voiceover_subtitle(
     ctx: cairo.Context,
     text: str,
@@ -415,23 +425,19 @@ def voiceover_subtitle(
     age: float | None = None,
     highlights: dict[str, tuple[int, int, int, int]] | tuple | None = None,
     max_chars_per_line: int = 11,
+    style: str = "kinetic",
+    bar_mode: str = "body",
 ) -> None:
-    """Big, bold, centered Gmarket Sans Bold Korean voiceover subtitle in Shorts safe zone.
+    """Centered Gmarket Sans Bold Korean voiceover subtitle in Shorts safe zone.
 
-    - Auto-wraps long phrases into 2 balanced centered lines so text never clips right Shorts icons.
-    - Supports kinetic pop-in scale when `age` (seconds since caption start) is supplied.
-    - Supports per-keyword accent colors (e.g. Gold / Crimson) via `highlights`.
+    Styles:
+    - `style="kinetic"` (default): bold outlined text with elastic pop-in & Gold/Crimson keyword highlights.
+    - `style="bottom_bar"` (Mapledge collage preset): crisp translucent rounded bar right above SAFE_BOTTOM
+      (`bar_mode="hook"` -> coral-crimson bar; `bar_mode="body"` -> dark charcoal bar) so logo/cutout collages
+      in the center map stay completely unobstructed.
     """
     if alpha <= 0.01 or not text.strip():
         return
-    lines = _wrap_korean_lines(text.strip(), max_chars=max_chars_per_line)
-    wrapped = "\n".join(lines)
-
-    pop_sc = scale
-    if age is not None and 0.0 <= age < 0.16:
-        u = age / 0.16
-        # Quick tactile spring pop 0.86 -> 1.06 -> 1.00
-        pop_sc *= 0.86 + 0.14 * (1.0 + 2.2 * (u - 1.0) ** 3 + 1.2 * (u - 1.0) ** 2)
 
     hl_tuple: tuple = ()
     if isinstance(highlights, dict):
@@ -439,6 +445,48 @@ def voiceover_subtitle(
     elif isinstance(highlights, (list, tuple)):
         hl_tuple = tuple(highlights)
 
+    pop_sc = scale
+    if age is not None and 0.0 <= age < 0.16:
+        u = age / 0.16
+        pop_sc *= 0.86 + 0.14 * (1.0 + 2.2 * (u - 1.0) ** 3 + 1.2 * (u - 1.0) ** 2)
+
+    if style == "bottom_bar":
+        eff_size = min(size, 52)
+        lines = _wrap_korean_lines(text.strip(), max_chars=max(max_chars_per_line, 15))
+        wrapped = "\n".join(lines)
+        surf, tw, th = render_text_surface(
+            wrapped,
+            family="gmarket_bold",
+            size=eff_size,
+            fill=(255, 255, 255, 255),
+            stroke_width=3,
+            stroke_fill=(12, 16, 24, 180),
+            shadow_alpha=0,
+            line_spacing=10,
+            highlights=hl_tuple,
+        )
+        bar_w = min(W - 180.0, max(360.0, tw + 44.0))
+        bar_h = max(72.0, th + 18.0)
+        bar_y = max(y, 1385.0)
+        ctx.save()
+        ctx.translate(W * 0.5, bar_y)
+        ctx.scale(pop_sc, pop_sc)
+        _rounded_rect_path(ctx, -bar_w * 0.5, -bar_h * 0.5, bar_w, bar_h, 18.0)
+        if bar_mode == "hook":
+            ctx.set_source_rgba(0.86, 0.25, 0.22, 0.92 * alpha)
+        else:
+            ctx.set_source_rgba(0.06, 0.08, 0.12, 0.82 * alpha)
+        ctx.fill_preserve()
+        ctx.set_source_rgba(1.0, 1.0, 1.0, 0.18 * alpha)
+        ctx.set_line_width(2.0)
+        ctx.stroke()
+        ctx.set_source_surface(surf, -tw * 0.5, -th * 0.5)
+        ctx.paint_with_alpha(min(1.0, max(0.0, alpha)))
+        ctx.restore()
+        return
+
+    lines = _wrap_korean_lines(text.strip(), max_chars=max_chars_per_line)
+    wrapped = "\n".join(lines)
     paint_text(
         ctx,
         wrapped,
@@ -458,6 +506,81 @@ def voiceover_subtitle(
         line_spacing=16,
         highlights=hl_tuple,
     )
+
+
+def speech_callout(
+    ctx: cairo.Context,
+    text: str,
+    x: float,
+    y: float,
+    pointer: str = "down",
+    bg: str = "#FFFFFF",
+    border: str = "#141821",
+    text_color: tuple[int, int, int, int] = (20, 24, 33, 255),
+    size: int = 34,
+    scale: float = 1.0,
+    alpha: float = 1.0,
+    t: float = 0.0,
+) -> None:
+    """Mapledge-style crisp comic speech bubble anchored to a map coordinate (`'바꾸고 와라'`, `'주파수가 달라..'`)."""
+    if alpha <= 0.01 or scale <= 0.01 or not text:
+        return
+    surf, tw, th = render_text_surface(
+        text,
+        family="gmarket_bold",
+        size=size,
+        fill=text_color,
+        stroke_width=0,
+        shadow_alpha=0,
+    )
+    bw = max(140.0, tw + 26.0)
+    bh = max(56.0, th + 12.0)
+    bob = math.sin(t * 4.2) * 3.0 if t > 0 else 0.0
+
+    def _rgb(h: str) -> tuple[float, float, float]:
+        s = h.lstrip("#")
+        return int(s[0:2], 16) / 255.0, int(s[2:4], 16) / 255.0, int(s[4:6], 16) / 255.0
+
+    ctx.save()
+    ctx.translate(x, y + bob)
+    ctx.scale(scale, scale)
+    ctx.push_group()
+
+    # Soft shadow
+    _rounded_rect_path(ctx, -bw * 0.5, -bh * 0.5 + 8, bw, bh, 20.0)
+    ctx.set_source_rgba(0.03, 0.05, 0.10, 0.42)
+    ctx.fill()
+
+    # Bubble body + pointer tail
+    _rounded_rect_path(ctx, -bw * 0.5, -bh * 0.5, bw, bh, 20.0)
+    ctx.set_source_rgb(*_rgb(bg))
+    ctx.fill_preserve()
+    ctx.set_source_rgb(*_rgb(border))
+    ctx.set_line_width(4.0)
+    ctx.stroke()
+
+    if pointer in ("down", "down_left", "down_right"):
+        tx = 0.0 if pointer == "down" else (-bw * 0.24 if pointer == "down_left" else bw * 0.24)
+        ctx.new_path()
+        ctx.move_to(tx - 13, bh * 0.5 - 3)
+        ctx.line_to(tx + 13, bh * 0.5 - 3)
+        ctx.line_to(tx, bh * 0.5 + 18)
+        ctx.close_path()
+        ctx.set_source_rgb(*_rgb(bg))
+        ctx.fill()
+        ctx.new_path()
+        ctx.move_to(tx - 13, bh * 0.5 - 1)
+        ctx.line_to(tx, bh * 0.5 + 18)
+        ctx.line_to(tx + 13, bh * 0.5 - 1)
+        ctx.set_source_rgb(*_rgb(border))
+        ctx.set_line_width(3.8)
+        ctx.stroke()
+
+    ctx.set_source_surface(surf, -tw * 0.5, -th * 0.5)
+    ctx.paint()
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(min(1.0, max(0.0, alpha)))
+    ctx.restore()
 
 
 def kinetic_callout(

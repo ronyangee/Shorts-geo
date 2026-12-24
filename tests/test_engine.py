@@ -280,6 +280,154 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         surf.flush()
         self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
 
+    def test_p0_assets_cutout_sticker_worldlayer_and_bottom_bar(self):
+        import json
+        import tempfile
+        import cairo
+        import numpy as np
+        from PIL import Image, ImageDraw
+        from engine import assets, geo, typography
+        from engine.camera import View
+        from engine.canvas import Frame
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1) Create a synthetic white-background photo and verify remove_background + stickerize
+            photo_path = os.path.join(tmp, "subject.png")
+            im = Image.new("RGB", (180, 180), (255, 255, 255))
+            d = ImageDraw.Draw(im)
+            d.ellipse((45, 45, 135, 135), fill=(210, 48, 42))
+            im.save(photo_path)
+
+            cutout = assets.remove_background(photo_path)
+            self.assertEqual(cutout.mode, "RGBA")
+            arr = np.asarray(cutout)
+            cy, cx = arr.shape[0] // 2, arr.shape[1] // 2
+            self.assertEqual(int(arr[0, 0, 3]), 0)       # corner background removed
+            self.assertGreater(int(arr[cy, cx, 3]), 200) # center subject preserved
+            self.assertLess(cutout.width, 140)           # trimmed tightly around subject
+
+            sticker = assets.stickerize(cutout, border_px=8)
+            self.assertEqual(sticker.mode, "RGBA")
+            self.assertGreater(sticker.width, cutout.width)
+
+            # 2) Verify SVG loading via cairosvg + local fetch + .asset.json credit harvesting
+            svg_path = os.path.join(tmp, "bolt.svg")
+            with open(svg_path, "w", encoding="utf-8") as f:
+                f.write(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">'
+                    '<polygon points="65,10 25,68 58,68 48,110 95,52 62,52" fill="#FFD44C" stroke="#141821" stroke-width="5"/>'
+                    '</svg>'
+                )
+            svg_surf = assets.load_asset_surface(svg_path, max_size=128, sticker=True)
+            self.assertGreater(svg_surf.get_width(), 0)
+
+            out_dir = os.path.join(tmp, "assets", "cutouts")
+            fetched = assets.fetch_wikimedia_asset(photo_path, out_dir=out_dir, name="red_dot", cutout=True, sticker=True)
+            self.assertTrue(fetched["ok"])
+            self.assertTrue(os.path.exists(fetched["sidecar"]))
+            with open(fetched["sidecar"], encoding="utf-8") as sf:
+                self.assertIn("credit", json.load(sf))
+            credits_found = assets.collect_asset_credits(tmp)
+            self.assertEqual(len(credits_found), 1)
+
+            # 3) Verify WorldLayer + fill_canvas_mask + bottom_bar subtitles + speech_callout
+            surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 540, 960)
+            ctx = cairo.Context(surf)
+            ctx.scale(0.5, 0.5)
+            fr = Frame(ctx, surf, View.at(138.0, 36.0, 18.0), 1080, 1920, t=2.0, res=0.5)
+            jp = geo.country("Japan")
+            sr = fr.screen_rings(fr.wrap_rings(jp.merc_rings))
+            fr.fill_canvas_mask(sr)
+
+            layer = assets.WorldLayer(
+                tmp,
+                pins=[
+                    assets.WorldPin(139.69, 35.68, src=svg_path, appear_t=0.5, base_px=120, label="도쿄 50Hz"),
+                    assets.WorldPin(135.50, 34.69, src=fetched["file"], appear_t=0.8, base_px=120, label="오사카 60Hz"),
+                ],
+            )
+            layer.draw(fr)
+
+            typography.speech_callout(ctx, "주파수가 달라..!", 540, 640, pointer="down", t=2.0)
+            typography.voiceover_subtitle(ctx, "동쪽은 50Hz, 서쪽은 60Hz", style="bottom_bar", bar_mode="hook", age=0.1)
+            typography.voiceover_subtitle(ctx, "독일과 미국 발전기 때문입니다", style="bottom_bar", bar_mode="body", age=0.2)
+
+            pts = assets.pack_points_in_polygon(jp, count=4, seed=7)
+            self.assertEqual(len(pts), 4)
+            surf.flush()
+            self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
+
+    def test_p1_perspective_25d_cloud_wipe_hatch_flood_sparks_viirs_buffer(self):
+        import cairo
+        import numpy as np
+        from engine import camera as cam_mod
+        from engine import geo, tiles, transitions
+        from engine.camera import View
+        from engine.canvas import Frame, project_25d
+
+        # 1) Camera pitch & bearing interpolation
+        v0 = View.at(138.0, 36.0, 18.0, pitch=0.0, bearing=0.0)
+        v1 = View.at(138.0, 36.0, 12.0).tilted(28.0, -12.0)
+        cam = cam_mod.CameraPath(v0).fly(0.0, 2.0, v1)
+        vmid = cam(1.0)
+        self.assertGreater(vmid.pitch, 5.0)
+        self.assertLess(vmid.bearing, -2.0)
+
+        # 2) VIIRS tile provider URL + 12-NM maritime buffer polygon
+        self.assertIn("viirs", tiles.PROVIDERS)
+        ts = tiles.TileSource("viirs")
+        self.assertIn("VIIRS_Black_Marble", ts.url)
+
+        kr = geo.country("South Korea")
+        buf = geo.buffer_polygon_km(kr, km=22.224)
+        self.assertGreater(len(buf.merc_rings), 0)
+
+        # 3) Canvas P1 primitives + 2.5D warp + cloud_wipe
+        surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 540, 960)
+        ctx = cairo.Context(surf)
+        ctx.scale(0.5, 0.5)
+        fr = Frame(ctx, surf, v1, 1080, 1920, t=1.2, res=0.5)
+        fr.blueprint_backdrop()
+        sr = fr.screen_rings(fr.wrap_rings(kr.merc_rings))
+        sr_buf = fr.screen_rings(fr.wrap_rings(buf.merc_rings))
+        fr.fill_hatch(sr_buf, color="#3A9BFF")
+        fr.flood_reveal_mask(sr, (126.98, 37.56), progress=0.7)
+        fr.boundary_sparks((126.5, 37.9), (128.4, 38.4), t=1.2)
+        fr.ripple_waves(126.98, 37.56, t=1.2)
+
+        H_mat = fr.apply_perspective_25d(pitch_deg=26.0, bearing_deg=-8.0)
+        self.assertIsNotNone(H_mat)
+        self.assertEqual(H_mat.shape, (3, 3))
+        px, py = project_25d(540.0, 960.0, H_mat)
+        self.assertTrue(np.isfinite(px) and np.isfinite(py))
+
+        transitions.cloud_wipe(fr, progress=0.5)
+        surf.flush()
+        self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
+
+    def test_p2_timeline_export_schema(self):
+        import json
+        import tempfile
+        from engine.timeline_export import export_project_timeline
+
+        project_dir = os.path.join(geo.ROOT, "projects", "nuclear_top5_2026")
+        with tempfile.TemporaryDirectory() as tmp:
+            out_json = os.path.join(tmp, "timeline.json")
+            data = export_project_timeline(project_dir, out_json, sample_hz=5.0)
+            self.assertEqual(data["schema"], "atlas-shorts/timeline/v1")
+            self.assertEqual(data["width"], 1080)
+            self.assertEqual(data["height"], 1920)
+            self.assertEqual(data["fps"], 30)
+            self.assertGreater(len(data["camera_samples"]), 50)
+            self.assertIn("pitch", data["camera_samples"][0])
+            self.assertIn("bearing", data["camera_samples"][0])
+            self.assertGreater(len(data["subtitles"]), 5)
+            self.assertTrue(os.path.exists(out_json))
+            with open(out_json, encoding="utf-8") as f:
+                reloaded = json.load(f)
+            self.assertEqual(reloaded["schema"], "atlas-shorts/timeline/v1")
+
 
 if __name__ == "__main__":
     unittest.main()
+

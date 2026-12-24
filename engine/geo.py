@@ -263,6 +263,42 @@ def country_admin1_shapes(country_query: str, min_area: float = 0.002) -> list[S
     ]
 
 
+def buffer_polygon_km(shape: Shape, km: float = 22.224, simplify_deg: float = 0.03) -> Shape:
+    """P1 maritime / territorial water buffer (default 12 NM = 22.224 km) using Shapely + PyProj AEQD projection."""
+    from pyproj import CRS, Transformer
+    from shapely.geometry import MultiPolygon, Polygon
+    from shapely.ops import transform as shp_transform, unary_union
+
+    clon, clat = shape.centroid
+    aeqd = CRS.from_proj4(f"+proj=aeqd +lat_0={clat:.6f} +lon_0={clon:.6f} +units=m +datum=WGS84")
+    wgs84 = CRS.from_epsg(4326)
+    to_m = Transformer.from_crs(wgs84, aeqd, always_xy=True).transform
+    to_ll = Transformer.from_crs(aeqd, wgs84, always_xy=True).transform
+
+    polys = []
+    for ring in shape.rings:
+        if len(ring) >= 4:
+            p = Polygon([(float(x), float(y)) for x, y in ring]).buffer(0)
+            if not p.is_empty:
+                polys.append(p)
+    if not polys:
+        return shape
+
+    merged_m = shp_transform(to_m, unary_union(polys))
+    buffered_m = merged_m.buffer(km * 1000.0)
+    buffered_ll = shp_transform(to_ll, buffered_m)
+    if simplify_deg > 0:
+        buffered_ll = buffered_ll.simplify(simplify_deg, preserve_topology=True)
+
+    geoms = list(buffered_ll.geoms) if isinstance(buffered_ll, MultiPolygon) else [buffered_ll]
+    out_rings: list[np.ndarray] = []
+    for g in geoms:
+        if isinstance(g, Polygon) and len(g.exterior.coords) >= 4:
+            out_rings.append(np.asarray(g.exterior.coords, dtype=np.float64))
+    return Shape(out_rings, name=f"{shape.name}_buf_{km:.1f}km", min_area=0.0001)
+
+
+
 def all_borders() -> list[np.ndarray]:
     """Load global Natural Earth country border polylines in normalized Mercator coordinates."""
     global _BORDERS_CACHE

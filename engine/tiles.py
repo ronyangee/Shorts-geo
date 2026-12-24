@@ -34,6 +34,13 @@ PROVIDERS = {
         license="Public Domain (NASA GIBS)",
         credit=["Imagery: NASA Blue Marble / GIBS"],
     ),
+    "viirs": dict(
+        url="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
+        max_level=8,
+        commercial=True,
+        license="Public Domain (NASA Earth Observatory / VIIRS Black Marble)",
+        credit=["Imagery: NASA VIIRS Black Marble (Public Domain)"],
+    ),
 }
 
 DEFAULT_PROVIDER = "s2"

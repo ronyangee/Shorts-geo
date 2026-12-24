@@ -73,3 +73,66 @@ def vhs_fast_forward(fr, progress: float, direction: str = "forward", intensity:
     _draw_chevrons(0, 6, (0.04, 0.06, 0.10, 0.45 * env))
     _draw_chevrons(0, 0, (1.0, 1.0, 1.0, 0.94 * env))
     c.restore()
+
+
+def cloud_wipe(
+    fr,
+    progress: float,
+    seed: int = 7,
+    tint: str = "#F7F8FA",
+    shadow_tint: str = "#CFD8E6",
+    direction: str = "left_to_right",
+    alpha: float = 1.0,
+) -> None:
+    """P1 Mapledge-style billowing layered cloud bank sweeping across the frame for seamless era transitions."""
+    if progress <= 0.005 or progress >= 0.995 or alpha <= 0.01:
+        return
+    p = max(0.0, min(1.0, float(progress)))
+    # Smooth density envelope peaking cleanly at p=0.50 (full whiteout cover for instant era swap!)
+    env = math.sin(math.pi * p) ** 0.72 * alpha
+
+    def _rgb(h: str) -> tuple[float, float, float]:
+        s = h.lstrip("#")
+        return int(s[0:2], 16) / 255.0, int(s[2:4], 16) / 255.0, int(s[4:6], 16) / 255.0
+
+    tr, tg, tb = _rgb(tint)
+    sr, sg, sb = _rgb(shadow_tint)
+    W, H = fr.W, fr.H
+    c = fr.ctx
+    rng = np.random.default_rng(seed)
+    sign = 1.0 if direction == "left_to_right" else -1.0
+
+    # Sweep center x from off-screen left to off-screen right
+    sweep_x = W * (-0.55 + 2.10 * p) if sign > 0 else W * (1.55 - 2.10 * p)
+
+    c.save()
+    # Soft atmospheric mist veil at peak transition
+    veil_a = (math.sin(math.pi * p) ** 1.8) * 0.58 * alpha
+    if veil_a > 0.01:
+        c.set_source_rgba(tr, tg, tb, veil_a)
+        c.rectangle(0, 0, W, H)
+        c.fill()
+
+    # 3 parallax layers of soft volumetric cloud puffs
+    for layer_idx, (n_puffs, speed_mul, rad_min, rad_max, col, a_mul) in enumerate((
+        (16, 0.82, 260.0, 440.0, (sr, sg, sb), 0.72),
+        (22, 1.00, 220.0, 390.0, (tr, tg, tb), 0.88),
+        (14, 1.18, 180.0, 320.0, (1.0, 1.0, 1.0), 0.92),
+    )):
+        for _ in range(n_puffs):
+            ox = float(rng.uniform(-W * 0.65, W * 0.65))
+            oy = float(rng.uniform(-120.0, H + 120.0))
+            rad = float(rng.uniform(rad_min, rad_max))
+            px = sweep_x * speed_mul + ox
+            py = oy + math.sin(p * math.pi * 2.0 + layer_idx) * 24.0
+            if px + rad < -100 or px - rad > W + 100:
+                continue
+            g = cairo.RadialGradient(px, py - rad * 0.12, rad * 0.10, px, py, rad)
+            g.add_color_stop_rgba(0.0, col[0], col[1], col[2], min(1.0, env * a_mul))
+            g.add_color_stop_rgba(0.55, col[0], col[1], col[2], min(1.0, env * a_mul * 0.72))
+            g.add_color_stop_rgba(1.0, col[0], col[1], col[2], 0.0)
+            c.set_source(g)
+            c.arc(px, py, rad, 0, 2 * math.pi)
+            c.fill()
+    c.restore()
+

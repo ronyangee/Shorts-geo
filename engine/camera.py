@@ -10,20 +10,22 @@ from .geo import inv_merc, merc
 
 @dataclass
 class View:
-    """Camera center (cx, cy) and horizontal span w in normalized Mercator [0, 1]."""
+    """Camera center (cx, cy), horizontal span w in normalized Mercator [0, 1], and optional 2.5D pitch/bearing."""
 
     cx: float
     cy: float
     w: float
+    pitch: float = 0.0     # 0..45 deg 2.5D perspective tilt
+    bearing: float = 0.0   # -180..180 deg map rotation
 
     @classmethod
-    def at(cls, lon: float, lat: float, width_deg: float) -> "View":
+    def at(cls, lon: float, lat: float, width_deg: float, pitch: float = 0.0, bearing: float = 0.0) -> "View":
         x, y = merc(lon, lat)
-        return cls(float(x), float(y), max(1e-4, float(width_deg) / 360.0))
+        return cls(float(x), float(y), max(1e-4, float(width_deg) / 360.0), float(pitch), float(bearing))
 
     @classmethod
     def fit(cls, bbox: tuple[float, float, float, float], W: int, H: int, pad: float = 0.22,
-            y_shift: float = 0.0) -> "View":
+            y_shift: float = 0.0, pitch: float = 0.0, bearing: float = 0.0) -> "View":
         """Fit a Mercator bbox cleanly inside portrait WxH with vertical safe-zone offset."""
         x0, y0, x1, y1 = bbox
         bw = max(1e-4, x1 - x0)
@@ -31,7 +33,7 @@ class View:
         w = max(bw / (1.0 - 2 * pad), bh / ((H / W) * (1.0 - 2 * pad)))
         cx = (x0 + x1) * 0.5
         cy = (y0 + y1) * 0.5 + y_shift * w * (H / W)
-        return cls(cx, cy, w)
+        return cls(cx, cy, w, float(pitch), float(bearing))
 
     @classmethod
     def fit_points(
@@ -44,6 +46,8 @@ class View:
         pad_top: float = 0.22,
         pad_bottom: float = 0.28,
         min_width_deg: float = 6.0,
+        pitch: float = 0.0,
+        bearing: float = 0.0,
     ) -> "View":
         """Fits every (lon, lat) point cleanly inside YouTube Shorts portrait safe margins.
 
@@ -51,7 +55,7 @@ class View:
         and top/bottom margins (bottom >= 24% for Shorts title + centered subtitles).
         """
         if not lonlats:
-            return cls.at(0.0, 20.0, 120.0)
+            return cls.at(0.0, 20.0, 120.0, pitch=pitch, bearing=bearing)
         xs = [float(merc(lo, la)[0]) for lo, la in lonlats]
         ys = [float(merc(lo, la)[1]) for lo, la in lonlats]
 
@@ -71,14 +75,12 @@ class View:
         usable_h = max(0.20, 1.0 - pad_top - pad_bottom)
         aspect = H / float(W)
         w = max(bw / usable_w, bh / (aspect * usable_h), min_width_deg / 360.0)
-        # Shift center so [x0..x1] centers inside [pad_left .. 1-pad_right] and [y0..y1] inside [pad_top .. 1-pad_bottom]
         target_cx_frac = 0.5 * (pad_left + (1.0 - pad_right))
         target_cy_frac = 0.5 * (pad_top + (1.0 - pad_bottom))
         cx = 0.5 * (x0 + x1) - (target_cx_frac - 0.5) * w
         cy = 0.5 * (y0 + y1) - (target_cy_frac - 0.5) * w * aspect
-        # Normalize cx back into [0, 1)
         cx = cx % 1.0
-        return cls(cx, cy, w)
+        return cls(cx, cy, w, float(pitch), float(bearing))
 
     def screen_pt(self, lon: float, lat: float, W: int = 1080, H: int = 1920) -> tuple[float, float]:
         """Projects (lon, lat) to screen pixels using nearest periodic world copy."""
@@ -90,10 +92,13 @@ class View:
         return float(sx), float(sy)
 
     def zoomed(self, factor: float) -> "View":
-        return View(self.cx, self.cy, self.w / factor)
+        return View(self.cx, self.cy, self.w / factor, self.pitch, self.bearing)
+
+    def tilted(self, pitch: float, bearing: float | None = None) -> "View":
+        return View(self.cx, self.cy, self.w, float(pitch), self.bearing if bearing is None else float(bearing))
 
     def shifted(self, dx_frac: float = 0.0, dy_frac: float = 0.0) -> "View":
-        return View(self.cx + dx_frac * self.w, self.cy + dy_frac * self.w, self.w)
+        return View(self.cx + dx_frac * self.w, self.cy + dy_frac * self.w, self.w, self.pitch, self.bearing)
 
     def lonlat(self) -> tuple[float, float]:
         lo, la = inv_merc(self.cx, self.cy)
@@ -102,11 +107,17 @@ class View:
 
 def _lerp_view(a: View, b: View, p: float) -> View:
     w = a.w * ((b.w / a.w) ** p)
-    return View(a.cx + (b.cx - a.cx) * p, a.cy + (b.cy - a.cy) * p, w)
+    return View(
+        a.cx + (b.cx - a.cx) * p,
+        a.cy + (b.cy - a.cy) * p,
+        w,
+        a.pitch + (b.pitch - a.pitch) * p,
+        a.bearing + (b.bearing - a.bearing) * p,
+    )
 
 
 def vanwijk(a: View, b: View, rho: float = 1.35):
-    """van Wijk & Nuij (2003) smooth zoom-and-pan curve."""
+    """van Wijk & Nuij (2003) smooth zoom-and-pan curve with smooth 2.5D pitch/bearing blend."""
     w0, w1 = a.w, b.w
     dx, dy = b.cx - a.cx, b.cy - a.cy
     u1 = math.hypot(dx, dy)
@@ -125,24 +136,31 @@ def vanwijk(a: View, b: View, rho: float = 1.35):
     sinh_r0 = math.sinh(r0)
 
     def f(s: float) -> View:
+        p = s / S if S > 1e-9 else 1.0
         rs = rho * s + r0
         w = w0 * cosh_r0 / math.cosh(rs)
         u = (w0 / rho2) * (cosh_r0 * math.tanh(rs) - sinh_r0)
-        return View(a.cx + ux * u, a.cy + uy * u, w)
+        return View(
+            a.cx + ux * u,
+            a.cy + uy * u,
+            w,
+            a.pitch + (b.pitch - a.pitch) * p,
+            a.bearing + (b.bearing - a.bearing) * p,
+        )
 
     return S, f
 
 
 class CameraPath:
-    """Declarative 2.5D camera timeline with energetic flights, whip-pans, punch zooms, impact shakes, and breathing."""
+    """Declarative 2.5D camera timeline with energetic flights, pitch/bearing tilts, whip-pans, punches, shakes, and breathing."""
 
     def __init__(self, start: View, breathe_amp: float = 0.0):
         self.start = start
         self.segs: list[tuple[float, float, callable]] = []
         self.last = start
         self.t_last = 0.0
-        self._punches: list[tuple[float, float, float]] = []      # (t0, dur, zoom_amount)
-        self._shakes: list[tuple[float, float, float, float]] = []  # (t0, dur, amp_frac, freq)
+        self._punches: list[tuple[float, float, float]] = []
+        self._shakes: list[tuple[float, float, float, float]] = []
         self._breathe_amp = breathe_amp
 
     def _add(self, t0: float, t1: float, fn, end: View) -> "CameraPath":
@@ -175,9 +193,8 @@ class CameraPath:
         def g(p: float) -> View:
             e = E.in_out_quint(p)
             v = _lerp_view(a, target, e)
-            # Brief zoom-out arc in the middle for kinetic momentum
             bump = math.sin(math.pi * p) ** 1.3
-            return View(v.cx, v.cy, v.w * (1.0 + (arc_zoom - 1.0) * bump))
+            return View(v.cx, v.cy, v.w * (1.0 + (arc_zoom - 1.0) * bump), v.pitch, v.bearing)
 
         return self._add(t0, t1, g, target)
 
@@ -186,28 +203,24 @@ class CameraPath:
         return self._add(t0, t1, lambda p: _lerp_view(a, target, ease(p)), target)
 
     def drift(self, t0: float, t1: float, zoom: float = 1.06, dx: float = 0.0, dy: float = 0.0,
-              ease=E.in_out_sine) -> "CameraPath":
+              dpitch: float = 0.0, dbearing: float = 0.0, ease=E.in_out_sine) -> "CameraPath":
         a = self.last
-        b = View(a.cx + dx * a.w, a.cy + dy * a.w, a.w / zoom)
+        b = View(a.cx + dx * a.w, a.cy + dy * a.w, a.w / zoom, a.pitch + dpitch, a.bearing + dbearing)
         return self._add(t0, t1, lambda p: _lerp_view(a, b, ease(p)), b)
 
     def custom(self, t0: float, t1: float, fn, end: View | None = None) -> "CameraPath":
         e = end if end is not None else fn(t1)
         return self._add(t0, t1, lambda p: fn(t0 + (t1 - t0) * p), e)
 
-    # ---- Non-destructive kinetic modifiers (compose smoothly on top of any move/fly/drift) ----
     def punch(self, t0: float, dur: float = 0.42, zoom: float = 1.09) -> "CameraPath":
-        """Fast zoom punch-in & elastic settle for hooks, reveals, and micro-hook beats."""
         self._punches.append((float(t0), max(0.05, float(dur)), float(zoom)))
         return self
 
     def shake(self, t0: float, dur: float = 0.34, px: float = 16.0, freq: float = 34.0, W: int = 1080) -> "CameraPath":
-        """Damped camera impact shake (in screen pixels) for stamps, slams, and twists."""
         self._shakes.append((float(t0), max(0.05, float(dur)), float(px) / float(W), float(freq)))
         return self
 
     def breathe(self, amp: float = 0.012) -> "CameraPath":
-        """Subtle continuous handheld documentary float so the map always feels alive."""
         self._breathe_amp = float(amp)
         return self
 
@@ -215,33 +228,29 @@ class CameraPath:
         v = self.start
         for t0, t1, fn in self.segs:
             if t < t0:
-                return View(v.cx, v.cy, v.w)
+                return View(v.cx, v.cy, v.w, v.pitch, v.bearing)
             if t <= t1:
                 p = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
                 r = fn(p)
-                return View(r.cx, r.cy, r.w)
+                return View(r.cx, r.cy, r.w, r.pitch, r.bearing)
             v = fn(1.0)
-        return View(v.cx, v.cy, v.w)
+        return View(v.cx, v.cy, v.w, v.pitch, v.bearing)
 
     def __call__(self, t: float) -> View:
         v = self._base_view(t)
 
-        # Apply zoom punches (fast attack, smooth release)
         for t0, dur, z in self._punches:
             if t0 <= t <= t0 + dur:
                 u = (t - t0) / dur
-                # Quick peak around u=0.22 then smooth settle back to 1.0
                 env = math.sin(min(1.0, u / 0.22) * math.pi * 0.5) if u < 0.22 else (1.0 - (u - 0.22) / 0.78) ** 2.0
                 v.w /= 1.0 + (z - 1.0) * env
 
-        # Apply impact shakes
         for t0, dur, amp_frac, freq in self._shakes:
             if t0 <= t <= t0 + dur:
                 dx_n, dy_n = E.shake_offset(t, t0, dur, amp=amp_frac, freq=freq)
                 v.cx += dx_n * v.w
                 v.cy += dy_n * v.w
 
-        # Apply continuous subtle breathing parallax
         if self._breathe_amp > 0:
             v.cx += math.sin(t * 0.85) * self._breathe_amp * 0.35 * v.w
             v.cy += math.cos(t * 0.63) * self._breathe_amp * 0.28 * v.w

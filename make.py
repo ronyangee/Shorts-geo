@@ -570,6 +570,67 @@ def cmd_credits(a) -> None:
     print(credits_report(os.path.join(d, "scene.py")))
 
 
+def cmd_asset(a) -> None:
+    from engine.assets import collect_asset_credits, fetch_wikimedia_asset, search_wikimedia_assets
+
+    act = a.asset_cmd
+    if act == "search":
+        res = search_wikimedia_assets(a.query, limit=a.limit)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif act == "fetch":
+        d = project_dir(a.project)
+        out_dir = os.path.join(d, "assets", "cutouts")
+        res = fetch_wikimedia_asset(a.source, out_dir=out_dir, name=a.name, cutout=a.cutout, sticker=a.sticker)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif act == "credits":
+        d = project_dir(a.project)
+        items = collect_asset_credits(d)
+        if not items:
+            print("No .asset.json credit sidecars found.")
+        else:
+            for line in items:
+                print(f"- {line}")
+
+
+def cmd_export_timeline(a) -> None:
+    from engine.timeline_export import export_project_timeline
+
+    d = project_dir(a.project)
+    name = os.path.basename(d)
+    out = a.out or os.path.join(ROOT, "out", f"{name}_timeline.json")
+    tl = export_project_timeline(d, out_json=out, sample_hz=a.hz)
+    print(f"[timeline] exported {tl['total_frames']} frames ({tl['duration']}s, {len(tl['camera_samples'])} cam samples) -> {out}")
+
+
+def cmd_render_hybrid(a) -> None:
+    from engine.audio import mix_project
+    from engine.render import load_scene
+    from engine.timeline_export import export_project_timeline
+
+    d = project_dir(a.project)
+    name = os.path.basename(d)
+    tl_json = os.path.join(ROOT, "out", f"{name}_timeline.json")
+    video_only = os.path.join(ROOT, "out", f"{name}_hybrid_video.mp4")
+    final_mp4 = a.out or os.path.join(ROOT, "out", f"{name}_hybrid.mp4")
+    export_project_timeline(d, out_json=tl_json, sample_hz=a.hz)
+
+    web_dir = os.path.join(ROOT, "web-renderer")
+    if not os.path.isdir(os.path.join(web_dir, "node_modules")):
+        sys.exit("Install P2 hybrid renderer first: `cd web-renderer && npm install`")
+    props_json = json.dumps({"timeline": json.load(open(tl_json, encoding="utf-8"))}, ensure_ascii=False)
+    props_file = os.path.join(ROOT, "out", f"{name}_remotion_props.json")
+    with open(props_file, "w", encoding="utf-8") as pf:
+        pf.write(props_json)
+
+    cmd = ["npx", "remotion", "render", "src/index.ts", "AtlasShort", video_only, "--props", props_file]
+    if a.browser_executable:
+        cmd += ["--browser-executable", a.browser_executable]
+    subprocess.run(cmd, cwd=web_dir, check=True)
+    scene = load_scene(os.path.join(d, "scene.py"))
+    mix_project(d, scene, video_only, final_mp4)
+    print(f"[hybrid] -> {final_mp4}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="make.py", description="Atlas Shorts v2 — Korean Editorial Map Shorts CLI (30–60s)")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -707,6 +768,38 @@ def main() -> None:
     p_cr = sub.add_parser("credits")
     p_cr.add_argument("project")
     p_cr.set_defaults(fn=cmd_credits)
+
+    # P0 Real cutout / SVG brand logo asset CLI
+    p_as = sub.add_parser("asset", help="Search, fetch, cutout & stickerize photos/SVG logos (Wikimedia / local)")
+    as_sub = p_as.add_subparsers(dest="asset_cmd", required=True)
+    p_as_s = as_sub.add_parser("search")
+    p_as_s.add_argument("query")
+    p_as_s.add_argument("--limit", type=int, default=6)
+    p_as_s.set_defaults(fn=cmd_asset)
+    p_as_f = as_sub.add_parser("fetch")
+    p_as_f.add_argument("project")
+    p_as_f.add_argument("source", help="Local file path, image/SVG URL, or Wikimedia Commons query")
+    p_as_f.add_argument("--name", default=None)
+    p_as_f.add_argument("--cutout", action="store_true", help="Remove background into transparent PNG cutout")
+    p_as_f.add_argument("--sticker", action="store_true", help="Add Mapledge white sticker border + drop shadow")
+    p_as_f.set_defaults(fn=cmd_asset)
+    p_as_c = as_sub.add_parser("credits")
+    p_as_c.add_argument("project")
+    p_as_c.set_defaults(fn=cmd_asset)
+
+    # P2 Hybrid WebGL (MapLibre GL JS + Remotion) CLI
+    p_et = sub.add_parser("export-timeline", help="Export project scene to atlas-shorts/timeline/v1 JSON for P2 WebGL/Remotion")
+    p_et.add_argument("project")
+    p_et.add_argument("--out", default=None)
+    p_et.add_argument("--hz", type=float, default=10.0)
+    p_et.set_defaults(fn=cmd_export_timeline)
+
+    p_rh = sub.add_parser("render-hybrid", help="Render project via P2 MapLibre GL JS + Remotion WebGL renderer")
+    p_rh.add_argument("project")
+    p_rh.add_argument("--out", default=None)
+    p_rh.add_argument("--hz", type=float, default=10.0)
+    p_rh.add_argument("--browser-executable", default="/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None)
+    p_rh.set_defaults(fn=cmd_render_hybrid)
 
     args = p.parse_args()
     args.fn(args)
