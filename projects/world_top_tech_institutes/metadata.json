@@ -1,0 +1,32 @@
+{
+  "title": "한국엔 카이스트·과기원, 세계 6개국 공대 끝판왕은?",
+  "description": "한국엔 카이스트와 4대 과학기술원(KAIST·GIST·DGIST·UNIST)이 있다면, 일본·인도·스위스·프랑스·미국 최강 이공계 대학은 어딜까요?\n지도 위를 날아다니며 세계 6개국 카이스트급 명문 공대와 충격적인 팩트를 1분 안에 정리했습니다!\n\n이공계 천재로 태어난다면 6개국 중 어디 가실래요? 댓글로 알려주세요!\n\n#카이스트 #과기원 #세계공대 #MIT #지도쇼츠 #shorts",
+  "hashtags": [
+    "#카이스트",
+    "#과기원",
+    "#세계공대",
+    "#MIT",
+    "#지도쇼츠"
+  ],
+  "category": "Education",
+  "language": "ko",
+  "containsSyntheticMedia": false,
+  "hook_type": "비교 / 호기심 갭",
+  "target_duration_sec": [42, 52],
+  "style_overrides": {
+    "subtitle_style": "kinetic",
+    "perspective_25d_fullbleed_pitch_deg": 21.0,
+    "era_transition": "cloud_wipe",
+    "official_university_logos": true,
+    "real_scene_photo_insets": true,
+    "meme_sfx": true
+  },
+  "fact_check": [
+    "한국(고정): KAIST(대전) · GIST(광주) · DGIST(대구) · UNIST(울산) 4대 과학기술원",
+    "일본(2개): 도쿄과학대학(2024년 도쿄공대+의치대 통합 출범) · 도호쿠대학(일본 유일 국제탁월연구대학 1호 선정)",
+    "인도: 인도공과대학교(IIT, JEE 140만+ 응시 · 합격률 1% 미만, 구글 순다르 피차이 등 CEO 배출)",
+    "스위스: ETH 취리히(아인슈타인 모교, 노벨상 수상자 22명 배출)",
+    "프랑스: 에콜 폴리테크니크(1794년 창설, 국방부 소속, 학생 급여 지급 및 바스티유 데이 이각모·예도 행진)",
+    "미국: MIT · 칼텍(Caltech, 학부생 ~1,000명 규모에 노벨상 관련 수상자 40명+)"
+  ]
+}

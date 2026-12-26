@@ -1,0 +1,32 @@
+{
+  "title": "한국엔 한예종·서울예대, 세계 6개국 최강 예술대는?",
+  "description": "한국엔 한예종과 서울예대가 있다면, 일본·영국·프랑스·이탈리아·미국 최강 예술대는 어딜까요?\n지도 위를 날아다니며 6개국 대표 예술대 공식 로고와 충격적인 비하인드 팩트를 1분 안에 정리했습니다!\n\n재능과 학비 둘 다 주어진다면 6개국 중 어디 가실래요? 댓글로 알려주세요!\n\n#세계예술대 #한예종 #서울예대 #지도쇼츠 #미대순위 #shorts",
+  "hashtags": [
+    "#세계예술대",
+    "#한예종",
+    "#서울예대",
+    "#지도쇼츠",
+    "#미대순위"
+  ],
+  "category": "Education",
+  "language": "ko",
+  "containsSyntheticMedia": false,
+  "hook_type": "비교 / 호기심 갭",
+  "target_duration_sec": [42, 52],
+  "style_overrides": {
+    "subtitle_style": "kinetic",
+    "perspective_25d_fullbleed_pitch_deg": 21.0,
+    "era_transition": "cloud_wipe",
+    "official_university_logos": true,
+    "real_scene_photo_insets": true,
+    "meme_sfx": true
+  },
+  "fact_check": [
+    "한국(고정): 한국예술종합학교(한예종) · 서울예술대학교(서울예대)",
+    "일본(2개): 도쿄예술대학(게이다이, 국립 최강) · 무사시노 미술대학(사립 미대 명문)",
+    "영국: 왕립예술학교(RCA, QS Art & Design 10년+ 연속 세계 1위) · 센트럴 세인트 마틴(CSM, 알렉산더 맥퀸 배출)",
+    "프랑스: 에콜 데 보자르(1648년 왕립 회화조각아카데미 기원, 모네·르누아르 수학, 국립대 저학비)",
+    "이탈리아: 피렌체 국립미술원(1563년 창립·미켈란젤로 참여, 아카데미아 미술관 다비드상 인접)",
+    "미국: 줄리아드 음대(합격률 ~6~7%, 연 학비 5.5만달러+ ≈ 8천만 원대) · 파슨스 · RISD"
+  ]
+}
