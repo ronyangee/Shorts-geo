@@ -33,6 +33,14 @@
       "artist": "Asher Fulero",
       "mood": ["tension", "drama", "conflict", "sad"],
       "default_gain_db": -18.0
+    },
+    {
+      "id": "christmas",
+      "file": "christmas_carol.mp3",
+      "title": "Jingle Bells & Merry Christmas (Public Domain Carol Medley)",
+      "artist": "Atlas Shorts Public Domain Arrangement",
+      "mood": ["christmas", "holiday", "festive", "carol", "winter"],
+      "default_gain_db": -15.5
     }
   ]
 }

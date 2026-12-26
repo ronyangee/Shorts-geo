@@ -384,6 +384,26 @@ MEME_SFX_CATALOG: dict[str, str] = {
 }
 
 
+def sleigh_bells(dur: float = 0.72, gain: float = 0.56):
+    """Festive stereo Christmas sleigh-bell jingle shake for holiday hooks and transitions."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    L = np.zeros(n)
+    R = np.zeros(n)
+    # 3 rapid jingle shakes across dur
+    for shake_t, w in ((0.0, 1.0), (0.14, 0.85), (0.28, 0.92)):
+        dt = np.maximum(0.0, t - shake_t)
+        mask = (t >= shake_t).astype(np.float64)
+        for f0 in (4420.0, 5280.0, 6390.0, 7540.0, 8790.0, 9940.0):
+            ph = float(_RNG.uniform(0, 2 * np.pi))
+            env = mask * np.exp(-dt * 12.5) * np.clip(dt / 0.005, 0.0, 1.0)
+            L += np.sin(2 * np.pi * f0 * dt + ph) * env * w
+            R += np.sin(2 * np.pi * (f0 * 1.012) * dt + ph + 0.6) * env * w
+    sparkle = _svf_bandpass(_RNG.standard_normal(n), np.full(n, 7200.0), q=1.5) * np.exp(-t * 6.5) * 0.25
+    st = np.stack([L * 0.16 + sparkle, R * 0.16 + sparkle], axis=1)
+    return _norm(st) * gain
+
+
 SFX_GEN = dict(
     whoosh=whoosh,
     swish=swish,
@@ -398,6 +418,7 @@ SFX_GEN = dict(
     ding=ding,
     vhs_ff=vhs_ff,
     shimmer=shimmer,
+    sleigh_bells=sleigh_bells,
     # Viral Meme & Geopolitical SFX
     vine_boom=vine_boom,
     applause=applause,

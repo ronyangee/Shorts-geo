@@ -1,11 +1,12 @@
-"""Ep.7: 여름에 크리스마스를 맞는 국가가 있다?! 남반구 5개국 한여름 크리스마스 문화 지도 투어
-(호주 본다이 비치 → 뉴질랜드 포후투카와 → [구름 전환] 브라질 리우 수상 트리 → 아르헨티나 풍등 → [구름 전환] 남아공 애벌레·브라이).
+"""Ep.7 v2: 여름에 크리스마스를 맞는 국가가 있다?! 남반구 5개국 한여름 크리스마스 문화 지도 투어
+(캐롤 BGM + 전 구간 눈송이 & 크리스마스 요정 조명 프레임 + 설명 100% 일치 현지 이미지 5종).
 
 Style Overrides (docs/STYLE_GUIDE.md v2.2):
 - Full-bleed 0px-margin 2.5D tilted perspective (`apply_perspective_25d`) + vibrant animated border-trace & wavefront flag painting.
-- Glowing Equator (0°) crossing + billowing `cloud_wipe` on intercontinental jumps (Northern→Southern Hemisphere, Oceania→South America, South America→Africa).
-- 5 REAL Wikimedia cultural scene photos mounted in crisp cream inset cards + 2 verified text-free GIPHY reaction memes + Meme SFX.
-- Boxless `Gmarket Sans Bold` 70px kinetic subtitles (NO box), clean top safe zone, iOS-safe AAC 48kHz stereo audio.
+- Festive Public Domain Christmas Carol BGM ("Jingle Bells & We Wish You a Merry Christmas") + sleigh_bells SFX.
+- Multi-layer crystalline falling snowflakes overlay + warm twinkling Christmas fairy-light border on all 5 scene cards.
+- 5 exact-match visuals (Surfing Santas & Shrimp BBQ editorial illustration, bright red Pohutukawa close-up, glowing Rio Lagoa floating tree,
+  night sky filled with wish lanterns, sizzling charcoal Braai BBQ grill) + 2 verified GIPHY memes + boxless 70px kinetic subtitles.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ CUTOUTS_DIR = os.path.join(PDIR, "assets", "cutouts")
 VO_OFFSET = 0.0
 WDS = timing.Words(os.path.join(PDIR, "vo", "words.json"), offset=VO_OFFSET)
 VO = [("vo/voice.wav", VO_OFFSET)]
-MUSIC = ("documentary", -19.5)
+MUSIC = ("christmas", -14.5)
 DURATION = 54.60
 
 # Exact word-locked beat timestamps
@@ -57,7 +58,7 @@ T_BRAAI = WDS.at("숯불")
 T_CTA = WDS.at("눈 오는")
 
 # 3-in-1 Hook metadata (QA gate item #2)
-HOOK_KICKER = "지구 반대편 문화 지도"
+HOOK_KICKER = "지구 반대편 크리스마스 지도"
 HOOK_LINES = ("35도 한여름 크리스마스?!", "남반구 5개국의 반전 문화")
 
 # Auto-built 2-4 word boxless kinetic subtitles synchronized to Gemini TTS
@@ -109,25 +110,27 @@ MEMES = [
     ),
 ]
 
-# Tactile SFX timeline (meme SFX auto-wired from MEMES above)
+# Tactile SFX timeline with festive sleigh_bells accents!
 SFX = [
-    (0.05, "boom", {"gain": 0.68}),
-    (T_35C, "thump", {"gain": 0.56}),
-    (4.65, "riser", {"dur": 0.75, "gain": 0.42}),
-    (4.90, "whoosh", {"dur": 0.95, "gain": 0.55}),
-    (T_BONDI, "pop", {"f0": 520.0, "gain": 0.50}),
+    (0.05, "sleigh_bells", {"dur": 0.90, "gain": 0.65}),
+    (0.12, "boom", {"gain": 0.56}),
+    (T_35C, "thump", {"gain": 0.54}),
+    (4.65, "riser", {"dur": 0.75, "gain": 0.40}),
+    (4.90, "whoosh", {"dur": 0.95, "gain": 0.52}),
+    (5.75, "sleigh_bells", {"dur": 0.65, "gain": 0.48}),
+    (T_BONDI, "pop", {"f0": 520.0, "gain": 0.48}),
     (T_SHRIMP, "ding", {"gain": 0.48}),
-    (15.30, "whoosh", {"dur": 0.85, "gain": 0.48}),
-    (T_POHUTUKAWA, "pop", {"f0": 580.0, "gain": 0.52}),
-    (22.00, "riser", {"dur": 0.72, "gain": 0.42}),
-    (22.18, "whoosh", {"dur": 0.95, "gain": 0.56}),
-    (T_FLOATING_TREE, "ding", {"gain": 0.52}),
-    (31.20, "whoosh", {"dur": 0.85, "gain": 0.48}),
-    (T_LANTERN, "pop", {"f0": 540.0, "gain": 0.50}),
-    (38.75, "riser", {"dur": 0.72, "gain": 0.42}),
-    (38.92, "whoosh", {"dur": 0.95, "gain": 0.56}),
-    (T_BRAAI, "pop", {"f0": 580.0, "gain": 0.52}),
-    (T_CTA, "ding", {"gain": 0.48}),
+    (15.30, "whoosh", {"dur": 0.85, "gain": 0.46}),
+    (T_POHUTUKAWA, "sleigh_bells", {"dur": 0.65, "gain": 0.48}),
+    (22.00, "riser", {"dur": 0.72, "gain": 0.40}),
+    (22.18, "whoosh", {"dur": 0.95, "gain": 0.54}),
+    (T_FLOATING_TREE, "sleigh_bells", {"dur": 0.75, "gain": 0.52}),
+    (31.20, "whoosh", {"dur": 0.85, "gain": 0.46}),
+    (T_LANTERN, "sleigh_bells", {"dur": 0.65, "gain": 0.46}),
+    (38.75, "riser", {"dur": 0.72, "gain": 0.40}),
+    (38.92, "whoosh", {"dur": 0.95, "gain": 0.54}),
+    (T_BRAAI, "pop", {"f0": 580.0, "gain": 0.50}),
+    (T_CTA, "sleigh_bells", {"dur": 0.95, "gain": 0.62}),
 ]
 
 # Key Southern Hemisphere city coordinates
@@ -199,6 +202,21 @@ FRAME_CHECKS = [
     (44.5, [("케이프타운", *CAPETOWN_LL)]),
 ]
 
+# Pre-seeded deterministic snowflake particle table (multi-depth parallax + crystal/bokeh mix)
+_SNOWFLAKES = [
+    (
+        (i * 197.3 + 41.0) % W,          # x0
+        (i * 313.7 + 19.0) % H,          # y0
+        3.2 + (i % 7) * 1.45,            # radius
+        92.0 + (i % 5) * 34.0,           # fall speed px/s
+        16.0 + (i % 4) * 10.0,           # sway amp px
+        0.9 + (i % 6) * 0.28,            # sway freq
+        (i * 1.13) % math.tau,           # phase
+        i % 5 == 0,                      # is_crystal (6-spoke snowflake star)
+    )
+    for i in range(96)
+]
+
 
 def setup() -> dict:
     def _load(name: str):
@@ -219,19 +237,96 @@ def setup() -> dict:
     }
 
 
+def _draw_snowfall(ctx, t: float, intensity: float = 1.0) -> None:
+    """Magical multi-depth Christmas snowfall with glowing bokeh orbs and 6-point crystal stars."""
+    if intensity <= 0.01:
+        return
+    n_flakes = max(24, int(len(_SNOWFLAKES) * min(1.0, 0.55 + 0.45 * intensity)))
+    ctx.save()
+    for idx in range(n_flakes):
+        x0, y0, rad, vy, amp, freq, ph, is_star = _SNOWFLAKES[idx]
+        y = (y0 + t * vy) % (H + 60.0) - 30.0
+        x = (x0 + math.sin(t * freq + ph) * amp + t * 18.0) % (W + 60.0) - 30.0
+        twinkle = 0.72 + 0.28 * math.sin(t * 2.8 + ph)
+        a = min(0.92, (0.34 + 0.52 * (rad / 12.0)) * intensity * twinkle)
+
+        # Soft icy-white halo glow
+        ctx.arc(x, y, rad * 1.9, 0, math.tau)
+        ctx.set_source_rgba(0.92, 0.96, 1.0, a * 0.22)
+        ctx.fill()
+
+        if is_star and rad >= 6.5:
+            # Crisp 6-point crystalline snowflake star
+            ctx.save()
+            ctx.translate(x, y)
+            ctx.rotate(t * 0.45 + ph)
+            ctx.set_source_rgba(1.0, 1.0, 1.0, a * 0.92)
+            ctx.set_line_width(1.8)
+            r_arm = rad * 1.35
+            for k in range(3):
+                ang = k * math.pi / 3.0
+                dx, dy = math.cos(ang) * r_arm, math.sin(ang) * r_arm
+                ctx.move_to(-dx, -dy)
+                ctx.line_to(dx, dy)
+            ctx.stroke()
+            ctx.restore()
+        else:
+            ctx.arc(x, y, rad, 0, math.tau)
+            ctx.set_source_rgba(1.0, 1.0, 1.0, a * 0.86)
+            ctx.fill()
+    ctx.restore()
+
+
+def _draw_festive_garland_lights(ctx, t: float, alpha: float = 0.92) -> None:
+    """Subtle top Christmas fairy-light garland arc with warm twinkling red/gold/green bulbs."""
+    if alpha <= 0.01:
+        return
+    ctx.save()
+    # Thin dark evergreen garland cord draping gently across very top (y=30..78, well above header y=212)
+    ctx.set_line_width(3.2)
+    ctx.set_source_rgba(0.08, 0.32, 0.18, 0.72 * alpha)
+    ctx.move_to(0, 42)
+    ctx.curve_to(270, 96, 810, 96, W, 42)
+    ctx.stroke()
+
+    bulb_colors = [
+        (0.95, 0.24, 0.24),  # Christmas Crimson
+        (1.00, 0.84, 0.28),  # Warm Gold
+        (0.22, 0.82, 0.44),  # Pine Green
+        (1.00, 0.95, 0.78),  # Warm Fairy White
+    ]
+    for i in range(13):
+        u = (i + 0.5) / 13.0
+        bx = u * W
+        # Cubic bezier sag
+        by = 42.0 + 4.0 * u * (1.0 - u) * 44.0
+        r, g, b = bulb_colors[i % len(bulb_colors)]
+        tw = 0.65 + 0.35 * math.sin(t * 4.2 + i * 1.1)
+        # Soft festive bokeh halo
+        ctx.arc(bx, by + 6, 18.0 * tw, 0, math.tau)
+        ctx.set_source_rgba(r, g, b, 0.24 * alpha * tw)
+        ctx.fill()
+        # Crisp bulb core
+        ctx.arc(bx, by + 6, 5.5, 0, math.tau)
+        ctx.set_source_rgba(r, g, b, 0.95 * alpha * tw)
+        ctx.fill()
+    ctx.restore()
+
+
 def _draw_photo_card(
     ctx,
     surf,
     cx: float,
     cy: float,
-    box_w: float = 475.0,
-    box_h: float = 282.0,
+    box_w: float = 478.0,
+    box_h: float = 284.0,
     caption: str = "",
     scale: float = 1.0,
     alpha: float = 1.0,
     crop_y_bias: float = 0.5,
+    t: float = 0.0,
 ) -> None:
-    """Crisp rounded-rectangle real-photo inset card with cream frame, shadow & caption pill."""
+    """Crisp festive Christmas photo inset card with cream/crimson border, shadow, fairy dots & gold caption pill."""
     if surf is None or alpha <= 0.01 or scale <= 0.01:
         return
     import cairo as _cairo
@@ -248,17 +343,20 @@ def _draw_photo_card(
         ctx.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
         ctx.close_path()
 
+    # Drop shadow
     _rrect(-box_w / 2 - 4, -box_h / 2 + 12, box_w + 8, box_h + 8, rad + 4)
-    ctx.set_source_rgba(0.03, 0.05, 0.09, 0.52 * alpha)
+    ctx.set_source_rgba(0.03, 0.05, 0.09, 0.54 * alpha)
     ctx.fill()
 
-    _rrect(-box_w / 2 - 8, -box_h / 2 - 8, box_w + 16, box_h + 16, rad + 4)
-    ctx.set_source_rgba(0.97, 0.95, 0.91, 0.98 * alpha)
+    # Festive warm cream frame with Christmas crimson outer accent ring
+    _rrect(-box_w / 2 - 9, -box_h / 2 - 9, box_w + 18, box_h + 18, rad + 5)
+    ctx.set_source_rgba(0.98, 0.96, 0.92, 0.98 * alpha)
     ctx.fill_preserve()
-    ctx.set_source_rgba(0.08, 0.09, 0.13, 0.95 * alpha)
-    ctx.set_line_width(4.5)
+    ctx.set_source_rgba(0.76, 0.16, 0.18, 0.96 * alpha)
+    ctx.set_line_width(5.0)
     ctx.stroke()
 
+    # Clipped cover-fit image
     ctx.save()
     _rrect(-box_w / 2, -box_h / 2, box_w, box_h, rad - 3)
     ctx.clip()
@@ -276,11 +374,23 @@ def _draw_photo_card(
     ctx.paint_with_alpha(alpha)
     ctx.restore()
 
+    # Subtle twinkling gold corner sparkle dots on card frame
+    for idx, (dx, dy) in enumerate((
+        (-box_w / 2 + 8, -box_h / 2 - 8),
+        (box_w / 2 - 8, -box_h / 2 - 8),
+        (-box_w / 2 + 8, box_h / 2 + 8),
+        (box_w / 2 - 8, box_h / 2 + 8),
+    )):
+        tw = 0.65 + 0.35 * math.sin(t * 5.0 + idx * 1.4)
+        ctx.arc(dx, dy, 5.0, 0, math.tau)
+        ctx.set_source_rgba(1.0, 0.85, 0.30, 0.92 * alpha * tw)
+        ctx.fill()
+
     if caption:
         pw = min(box_w - 24.0, max(230.0, len(caption) * 18.0 + 40.0))
         ph = 42.0
         _rrect(-box_w / 2 + 12, -box_h / 2 + 12, pw, ph, 14.0)
-        ctx.set_source_rgba(0.08, 0.10, 0.15, 0.86 * alpha)
+        ctx.set_source_rgba(0.08, 0.10, 0.15, 0.88 * alpha)
         ctx.fill()
         typography.paint_text(
             ctx, caption, -box_w / 2 + 12 + pw / 2, -box_h / 2 + 12 + ph / 2 + 1,
@@ -431,6 +541,16 @@ def draw(fr: Frame, s: dict) -> None:
     # ── 2. FULL-BLEED 2.5D PERSPECTIVE WARP (0px BLACK MARGINS!) ──
     H_mat = fr.apply_perspective_25d()
 
+    # ── 2.5 MAGICAL CHRISTMAS SNOWFALL & TOP FAIRY-LIGHT GARLAND ──
+    # Heavy magical snowfall on winter intro (0-5.4s) & white-vs-summer finale (47-54.6s), gentle snowfall throughout!
+    snow_int = 0.56
+    if t < 5.6:
+        snow_int = 1.0 - 0.44 * E.clamp((t - 4.4) / 1.2)
+    elif t >= T_CTA - 0.4:
+        snow_int = 0.56 + 0.44 * E.clamp((t - (T_CTA - 0.4)) / 0.8)
+    _draw_snowfall(ctx, t, intensity=snow_int)
+    _draw_festive_garland_lights(ctx, t, alpha=0.94)
+
     # ── 3. PROJECTED CITY PINS & UPRIGHT VISUAL STORYTELLING ──
     a_eq_lbl = E.envelope(t, 2.55, 5.20, fade_in=0.28, fade_out=0.35)
     if a_eq_lbl > 0.01:
@@ -454,7 +574,7 @@ def draw(fr: Frame, s: dict) -> None:
 
     # Clean Editorial Country Headers (inside top safe zone)
     if a_au > 0.01:
-        _country_header(ctx, "호주 · 본다이 비치", "35°C 해변 서핑 산타", E.envelope(t, 5.75, 15.35, 0.25, 0.3))
+        _country_header(ctx, "호주 · 본다이 비치", "35°C 산타 서핑 & 새우 BBQ", E.envelope(t, 5.75, 15.35, 0.25, 0.3))
     if a_nz > 0.01:
         _country_header(ctx, "뉴질랜드 · 오클랜드", "붉은 꽃나무 '포후투카와'", E.envelope(t, 15.90, 22.25, 0.25, 0.3))
     if a_br > 0.01:
@@ -462,9 +582,9 @@ def draw(fr: Frame, s: dict) -> None:
     if a_ar > 0.01:
         _country_header(ctx, "아르헨티나 · 부에노스아이레스", "자정 소원 풍등 & 냉고기 만찬", E.envelope(t, 31.80, 38.90, 0.25, 0.3))
     if a_za > 0.01:
-        _country_header(ctx, "남아프리카공화국", "튀긴 애벌레 & 야외 바비큐 '브라이'", E.envelope(t, 39.65, 47.00, 0.25, 0.3))
+        _country_header(ctx, "남아프리카공화국", "튀긴 애벌레 & 야외 숯불 '브라이'", E.envelope(t, 39.65, 47.00, 0.25, 0.3))
 
-    # 1. Australia: Sydney pin + REAL Bondi Beach photo + Shrimp BBQ card
+    # 1. Australia: Sydney pin + Surfing Santas & Shrimp BBQ editorial scene + stat card
     if a_au > 0.01 and t >= 6.2:
         sx, sy = project_25d(*fr.pt(*SYDNEY_LL), H_mat)
         _city_pin(ctx, sx, sy, "시드니 · 본다이 비치", E.envelope(t, 6.2, 15.35, 0.25, 0.25))
@@ -472,10 +592,10 @@ def draw(fr: Frame, s: dict) -> None:
     if a_bondi > 0.01:
         pop_b = E.out_back(E.clamp((t - (T_BONDI - 0.15)) / 0.34))
         _draw_photo_card(
-            ctx, s.get("bondi_photo"), cx=540.0, cy=1085.0, box_w=468.0, box_h=276.0,
-            caption="한여름 시드니 본다이 비치", scale=pop_b, alpha=a_bondi, crop_y_bias=0.52,
+            ctx, s.get("bondi_photo"), cx=540.0, cy=1085.0, box_w=476.0, box_h=282.0,
+            caption="산타 모자 서핑 + 새우 BBQ", scale=pop_b, alpha=a_bondi, crop_y_bias=0.58, t=t,
         )
-        sprites.person(ctx, 182, 1175, scale=1.46, role="cosplay", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_BONDI + 0.15) / 0.35), alpha=a_bondi)
+        sprites.person(ctx, 180, 1175, scale=1.46, role="cosplay", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_BONDI + 0.15) / 0.35), alpha=a_bondi)
     a_shrimp = E.envelope(t, T_SHRIMP - 0.35, 15.35, fade_in=0.20, fade_out=0.25)
     if a_shrimp > 0.01:
         infographics.cream_card(
@@ -484,7 +604,7 @@ def draw(fr: Frame, s: dict) -> None:
             scale=E.out_back(E.clamp((t - (T_SHRIMP - 0.35)) / 0.30)),
         )
 
-    # 2. New Zealand: Auckland pin + REAL blooming red Pohutukawa tree photo + callout
+    # 2. New Zealand: Auckland pin + REAL bright red blooming Pohutukawa flowers close-up + callout
     if a_nz > 0.01 and t >= 16.2:
         ax, ay = project_25d(*fr.pt(*AUCKLAND_LL), H_mat)
         _city_pin(ctx, ax, ay, "오클랜드", E.envelope(t, 16.2, 22.15, 0.25, 0.25))
@@ -492,15 +612,15 @@ def draw(fr: Frame, s: dict) -> None:
     if a_poh > 0.01:
         pop_p = E.out_back(E.clamp((t - (T_REDFLOWER - 0.20)) / 0.34))
         _draw_photo_card(
-            ctx, s.get("pohutukawa_photo"), cx=540.0, cy=1085.0, box_w=468.0, box_h=276.0,
-            caption="12월 만개 · 포후투카와", scale=pop_p, alpha=a_poh, crop_y_bias=0.45,
+            ctx, s.get("pohutukawa_photo"), cx=540.0, cy=1085.0, box_w=476.0, box_h=282.0,
+            caption="12월 만개 · 붉은 포후투카와", scale=pop_p, alpha=a_poh, crop_y_bias=0.50, t=t,
         )
         typography.speech_callout(
             ctx, "전나무 대신 붉은 꽃 트리!", 480, 495, pointer="down", bg="#FFEBEB", size=34,
             scale=E.out_back(E.clamp((t - T_POHUTUKAWA + 0.35) / 0.30)), alpha=a_poh, t=t,
         )
 
-    # 3. Brazil: Rio pin + REAL Lagoa floating Christmas tree photo (appears AFTER sweating meme clears at 27.60s!)
+    # 3. Brazil: Rio pin + REAL huge sparkling Lagoa floating tree at twilight (appears AFTER sweating meme clears at 27.60s!)
     if a_br > 0.01 and t >= 23.4:
         rx, ry = project_25d(*fr.pt(*RIO_LL), H_mat)
         _city_pin(ctx, rx, ry, "리우데자네이루", E.envelope(t, 23.4, 31.25, 0.25, 0.25))
@@ -508,12 +628,12 @@ def draw(fr: Frame, s: dict) -> None:
     if a_rio > 0.01:
         pop_r = E.out_back(E.clamp((t - (T_FLOATING_TREE - 0.20)) / 0.34))
         _draw_photo_card(
-            ctx, s.get("rio_photo"), cx=540.0, cy=1085.0, box_w=468.0, box_h=276.0,
-            caption="리우 세계 최대 수상 트리", scale=pop_r, alpha=a_rio, crop_y_bias=0.45,
+            ctx, s.get("rio_photo"), cx=540.0, cy=1085.0, box_w=476.0, box_h=282.0,
+            caption="리우 호수 · 세계 최대 수상 트리", scale=pop_r, alpha=a_rio, crop_y_bias=0.45, t=t,
         )
-        sprites.person(ctx, 182, 1175, scale=1.46, role="graduate", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_FLOATING_TREE + 0.20) / 0.35), alpha=a_rio)
+        sprites.person(ctx, 180, 1175, scale=1.46, role="graduate", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - T_FLOATING_TREE + 0.20) / 0.35), alpha=a_rio)
 
-    # 4. Argentina: Buenos Aires pin + REAL sky lanterns photo + cold feast card
+    # 4. Argentina: Buenos Aires pin + REAL night sky full of glowing wish lanterns + cold feast card
     if a_ar > 0.01 and t >= 32.0:
         bx, by = project_25d(*fr.pt(*BUENOS_LL), H_mat)
         _city_pin(ctx, bx, by, "부에노스아이레스", E.envelope(t, 32.0, 38.85, 0.25, 0.25))
@@ -521,8 +641,8 @@ def draw(fr: Frame, s: dict) -> None:
     if a_lan > 0.01:
         pop_l = E.out_back(E.clamp((t - (T_LANTERN - 0.25)) / 0.34))
         _draw_photo_card(
-            ctx, s.get("lanterns_photo"), cx=540.0, cy=1085.0, box_w=468.0, box_h=276.0,
-            caption="이브 자정 · 소원 풍등", scale=pop_l, alpha=a_lan, crop_y_bias=0.42,
+            ctx, s.get("lanterns_photo"), cx=540.0, cy=1085.0, box_w=476.0, box_h=282.0,
+            caption="이브 자정 · 하늘 가득 소원 풍등", scale=pop_l, alpha=a_lan, crop_y_bias=0.45, t=t,
         )
     a_cold = E.envelope(t, T_COLDMEAT - 0.45, 38.85, fade_in=0.20, fade_out=0.25)
     if a_cold > 0.01:
@@ -532,7 +652,7 @@ def draw(fr: Frame, s: dict) -> None:
             scale=E.out_back(E.clamp((t - (T_COLDMEAT - 0.45)) / 0.30)),
         )
 
-    # 5. South Africa: Cape Town pin + REAL Braai barbecue fire photo (appears AFTER caterpillar meme clears at 43.60s!)
+    # 5. South Africa: Cape Town pin + REAL sizzling charcoal Braai BBQ grill (appears AFTER caterpillar meme clears at 43.60s!)
     if a_za > 0.01 and t >= 40.0:
         cx_za, cy_za = project_25d(*fr.pt(*CAPETOWN_LL), H_mat)
         _city_pin(ctx, cx_za, cy_za, "케이프타운", E.envelope(t, 40.0, 46.95, 0.25, 0.25))
@@ -540,19 +660,16 @@ def draw(fr: Frame, s: dict) -> None:
     if a_braai > 0.01:
         pop_z = E.out_back(E.clamp((t - (T_BRAAI - 0.85)) / 0.34))
         _draw_photo_card(
-            ctx, s.get("braai_photo"), cx=540.0, cy=1085.0, box_w=468.0, box_h=276.0,
-            caption="남아공 숯불 바비큐 브라이", scale=pop_z, alpha=a_braai, crop_y_bias=0.50,
+            ctx, s.get("braai_photo"), cx=540.0, cy=1085.0, box_w=476.0, box_h=282.0,
+            caption="남아공 야외 숯불 BBQ '브라이'", scale=pop_z, alpha=a_braai, crop_y_bias=0.58, t=t,
         )
-        sprites.person(ctx, 182, 1175, scale=1.46, role="graduate", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - (T_BRAAI - 0.85)) / 0.35), alpha=a_braai)
+        sprites.person(ctx, 180, 1175, scale=1.46, role="graduate", action="cheer", mood="happy", t=t, pop_p=E.clamp((t - (T_BRAAI - 0.85)) / 0.35), alpha=a_braai)
 
     # ── INTERCONTINENTAL BILLOWING CLOUD FLY-THROUGH TRANSITIONS ──
-    # 1) Northern Hemisphere Winter -> Southern Hemisphere Summer (4.70 - 5.88s)
     if 4.70 <= t <= 5.88:
         transitions.cloud_wipe(fr, progress=(t - 4.70) / 1.18, seed=31, direction="left_to_right")
-    # 2) Oceania (New Zealand) -> South America (Brazil) across South Pacific (22.05 - 23.23s)
     if 22.05 <= t <= 23.23:
         transitions.cloud_wipe(fr, progress=(t - 22.05) / 1.18, seed=37, direction="right_to_left")
-    # 3) South America (Argentina) -> Africa (South Africa) across South Atlantic (38.80 - 39.98s)
     if 38.80 <= t <= 39.98:
         transitions.cloud_wipe(fr, progress=(t - 38.80) / 1.18, seed=43, direction="right_to_left")
 
