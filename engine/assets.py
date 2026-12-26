@@ -107,7 +107,7 @@ def remove_background(
             if corner_std < 18.0:
                 # Studio / white / solid backdrop: clean flood-fill alpha matting from all 4 corners
                 mask = np.zeros((h + 2, w + 2), np.uint8)
-                flags = 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY
+                flags = 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE
                 work = bgr.copy()
                 lo_up = (corner_tol, corner_tol, corner_tol)
                 for seed in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
@@ -300,10 +300,6 @@ class WorldLayer:
             if eff_a <= 0.01 or pop_s <= 0.01:
                 continue
 
-            path = resolve_asset_path(self.project_dir, pin.src)
-            if not path:
-                continue
-            surf = load_asset_surface(path, max_size=480, sticker=pin.sticker, border_px=pin.border_px)
             sx, sy = fr.ll_to_screen(pin.lon, pin.lat)
             if H_mat is not None:
                 sx, sy = project_25d(sx, sy, H_mat)
@@ -315,26 +311,59 @@ class WorldLayer:
             if pin.scale_with_zoom and cur_width_deg > 1e-4:
                 z_sc = max(pin.min_scale, min(pin.max_scale, pin.ref_width_deg / cur_width_deg))
 
-            target_max = pin.base_px * z_sc * pop_s
-            sw, sh = surf.get_width(), surf.get_height()
-            draw_sc = target_max / max(1.0, float(max(sw, sh)))
             bob_y = math.sin(t * 3.8 + idx * 1.1) * pin.bob_amp if pin.bob_amp > 0 else 0.0
+            src_str = (pin.src or "").strip()
+            rendered_h = pin.base_px * z_sc * pop_s
 
-            c.save()
-            c.translate(sx, sy + bob_y)
-            if abs(pin.rotation_deg) > 0.01:
-                c.rotate(math.radians(pin.rotation_deg))
-            c.scale(draw_sc, draw_sc)
-            c.set_source_surface(surf, -sw * 0.5, -sh * 0.5)
-            c.paint_with_alpha(eff_a)
-            c.restore()
+            if src_str.startswith(("mascot:", "illus:", "emoji:")):
+                kind, item_name = src_str.split(":", 1)
+                if kind == "mascot":
+                    from . import asset_pack
+                    asset_pack.mascot(
+                        c, item_name, sx, sy + bob_y, height_px=rendered_h,
+                        t=t, pop_p=p_in, alpha=eff_a, sticker=pin.sticker,
+                        border_px=pin.border_px, anchor="center",
+                    )
+                elif kind == "illus":
+                    from . import illustrations
+                    illustrations.draw(
+                        c, item_name, sx, sy + bob_y, size=rendered_h,
+                        t=t, pop_p=p_in, alpha=eff_a, sticker=pin.sticker,
+                        rotation_deg=pin.rotation_deg,
+                    )
+                else:
+                    from . import emojis
+                    emojis.draw(
+                        c, item_name, sx, sy + bob_y, size=rendered_h,
+                        t=t, pop_p=p_in, alpha=eff_a, sticker=pin.sticker,
+                        rotation_deg=pin.rotation_deg,
+                    )
+                label_y = sy + bob_y + rendered_h * 0.5 + pin.label_dy
+            else:
+                path = resolve_asset_path(self.project_dir, src_str)
+                if not path:
+                    continue
+                surf = load_asset_surface(path, max_size=480, sticker=pin.sticker, border_px=pin.border_px)
+                target_max = rendered_h
+                sw, sh = surf.get_width(), surf.get_height()
+                draw_sc = target_max / max(1.0, float(max(sw, sh)))
+
+                c.save()
+                c.translate(sx, sy + bob_y)
+                if abs(pin.rotation_deg) > 0.01:
+                    c.rotate(math.radians(pin.rotation_deg))
+                c.scale(draw_sc, draw_sc)
+                c.set_source_surface(surf, -sw * 0.5, -sh * 0.5)
+                c.paint_with_alpha(eff_a)
+                c.restore()
+                label_y = sy + bob_y + (sh * draw_sc) * 0.5 + pin.label_dy
 
             if pin.label:
                 paint_text(
                     c,
                     pin.label,
                     sx,
-                    sy + bob_y + (sh * draw_sc) * 0.5 + pin.label_dy,
+                    label_y,
                     anchor="center",
                     alpha=eff_a,
                     family="gmarket_bold",

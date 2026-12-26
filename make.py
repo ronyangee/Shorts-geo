@@ -654,6 +654,132 @@ def cmd_render_hybrid(a) -> None:
     print(f"[hybrid] -> {final_mp4}")
 
 
+def cmd_catalog(a) -> None:
+    """Lists and optionally renders high-res visual showcase sheets for the Atlas v3 Asset System."""
+    from engine import asset_pack, emojis, illustrations, sprites
+
+    print("=== Atlas Shorts v3 Asset Library ===")
+    print(f"1) Mascot Sticker Pack ({len(asset_pack.MASCOT_POSES)} poses — sprites.mascot / mascot:<pose>):")
+    for k, (anim, desc) in asset_pack.MASCOT_POSES.items():
+        print(f"   - {k:14s} [{anim:10s}] : {desc}")
+    print(f"\n2) Articulated Vector Characters ({len(sprites.CHARACTER_ROLES)} roles × {len(sprites.CHARACTER_ACTIONS)} actions × {len(sprites.CHARACTER_MOODS)} moods):")
+    print("   Roles  :", ", ".join(sprites.CHARACTER_ROLES))
+    print("   Actions:", ", ".join(sprites.CHARACTER_ACTIONS))
+    print("   Moods  :", ", ".join(sprites.CHARACTER_MOODS))
+    print("   Props  :", ", ".join(sprites.CHARACTER_PROPS))
+    print(f"\n3) Editorial 2D Illustrations ({len(illustrations.ILLUSTRATIONS)} items — illustrations.draw / illus:<name>):")
+    for k, (cat, desc) in illustrations.ILLUSTRATIONS.items():
+        print(f"   - {k:18s} [{cat:11s}] : {desc}")
+    print(f"\n4) Animated 2D Reaction Emojis ({len(emojis.EMOJIS)} items — emojis.draw / emoji:<name>):")
+    for k, desc in emojis.EMOJIS.items():
+        print(f"   - {k:14s} : {desc}")
+
+    if not a.render:
+        return
+
+    import cairo
+    from PIL import Image
+    from engine.typography import paint_text
+
+    out_dir = os.path.abspath(a.out or os.path.join(ROOT, "out", "catalog"))
+    os.makedirs(out_dir, exist_ok=True)
+
+    def _save_surface(surf: cairo.ImageSurface, jpg_path: str) -> None:
+        surf.flush()
+        w, h = surf.get_width(), surf.get_height()
+        arr = memoryview(surf.get_data())
+        im = Image.frombuffer("RGBA", (w, h), arr, "raw", "BGRA", 0, 1).convert("RGB")
+        im.save(jpg_path, quality=93)
+        print(f"[catalog] rendered -> {jpg_path} ({w}x{h})")
+
+    def _grid_sheet(title: str, subtitle: str, items: list, cols: int, cw: int, ch: int, draw_fn, out_name: str) -> None:
+        rows = (len(items) + cols - 1) // cols
+        hdr = 112
+        W_s, H_s = cols * cw, hdr + rows * ch
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W_s, H_s)
+        ctx = cairo.Context(surf)
+        # Deep oceanic editorial slate backdrop
+        ctx.set_source_rgb(0.075, 0.115, 0.185)
+        ctx.paint()
+        paint_text(ctx, title, W_s * 0.5, 44, anchor="center", family="gmarket_bold", size=34, fill=(255, 255, 255, 255), stroke_width=4, stroke_fill=(10, 14, 22, 240))
+        paint_text(ctx, subtitle, W_s * 0.5, 86, anchor="center", family="gmarket_bold", size=21, fill=(255, 212, 76, 255), stroke_width=0, shadow_alpha=0)
+        for idx, item in enumerate(items):
+            r, c = divmod(idx, cols)
+            x0, y0 = c * cw, hdr + r * ch
+            # Subtle tile panel
+            ctx.set_source_rgba(1, 1, 1, 0.05)
+            ctx.rectangle(x0 + 8, y0 + 8, cw - 16, ch - 16)
+            ctx.fill()
+            draw_fn(ctx, item, x0, y0, cw, ch)
+        _save_surface(surf, os.path.join(out_dir, out_name))
+
+    # Sheet 1: 16 Mascot Sticker Poses
+    _grid_sheet(
+        "Atlas Shorts v3 — 채널 마스코트 스티커팩 (16종)",
+        "sprites.mascot(ctx, pose, x, y)  |  WorldPin(..., src='mascot:<pose>')",
+        list(asset_pack.MASCOT_POSES.items()), 4, 300, 320,
+        lambda ctx, it, x0, y0, cw, ch: (
+            asset_pack.mascot(ctx, it[0], x0 + cw * 0.5, y0 + ch - 44, height_px=220, t=0.6, sticker=True),
+            paint_text(ctx, it[0], x0 + cw * 0.5, y0 + ch - 22, anchor="center", family="gmarket_bold", size=22, fill=(255, 216, 92, 255), shadow_alpha=0),
+        ),
+        "01_mascot_pack_16.jpg",
+    )
+
+    # Sheet 2: Rebuilt v3 Articulated Characters (15 Roles + 16 Distinct Actions Showcase!)
+    char_showcase = [
+        ("explorer · point", "explorer", "point", "happy", None),
+        ("explorer · think", "explorer", "think", "confused", None),
+        ("explorer · shrug", "explorer", "shrug", "confused", None),
+        ("explorer · mindblown", "explorer", "mindblown", "starry", None),
+        ("explorer · sweat", "explorer", "sweat", "sweating", None),
+        ("explorer · facepalm", "explorer", "facepalm", "sad", None),
+        ("detective · spy", "detective", "spy", "determined", "magnifying_glass"),
+        ("tycoon · rich", "tycoon", "rich", "smug", "cash"),
+        ("citizen · cry", "citizen", "cry", "sad", None),
+        ("voter · angry", "voter", "angry", "angry", "sign"),
+        ("graduate · cheer", "graduate", "cheer", "happy", "scroll"),
+        ("scientist · talk", "scientist", "talk", "happy", "flask"),
+        ("artist · idle", "artist", "idle", "happy", "palette"),
+        ("santa · wave", "santa", "wave", "smug", "surfboard"),
+        ("soldier · salute", "soldier", "salute", "determined", None),
+        ("chef · walk", "chef", "walk", "happy", "trophy"),
+    ]
+    _grid_sheet(
+        "Atlas Shorts v3 — 관절 캐릭터 (15역할 · 18액션 · 10표정)",
+        "sprites.person(ctx, x, y, role=..., action=..., mood=..., prop=...)",
+        char_showcase, 4, 300, 290,
+        lambda ctx, it, x0, y0, cw, ch: (
+            sprites.person(ctx, x0 + cw * 0.5, y0 + ch - 52, scale=1.55, role=it[1], action=it[2], mood=it[3], prop=it[4], t=0.16, sign_text="반대!"),
+            paint_text(ctx, it[0], x0 + cw * 0.5, y0 + ch - 22, anchor="center", family="gmarket_bold", size=19, fill=(255, 216, 92, 255), shadow_alpha=0),
+        ),
+        "02_characters_v3_16.jpg",
+    )
+
+    # Sheet 3: 24 Editorial 2D Illustrations
+    _grid_sheet(
+        "Atlas Shorts v3 — 주제별 2D 에디토리얼 일러스트 (24종)",
+        "illustrations.draw(ctx, name, x, y)  |  WorldPin(..., src='illus:<name>')",
+        list(illustrations.ILLUSTRATIONS.items()), 6, 220, 225,
+        lambda ctx, it, x0, y0, cw, ch: (
+            illustrations.draw(ctx, it[0], x0 + cw * 0.5, y0 + ch * 0.44, size=132, t=0.7, sticker=True),
+            paint_text(ctx, it[0], x0 + cw * 0.5, y0 + ch - 24, anchor="center", family="gmarket_bold", size=17, fill=(255, 216, 92, 255), shadow_alpha=0),
+        ),
+        "03_illustrations_24.jpg",
+    )
+
+    # Sheet 4: 24 Animated 2D Reaction Emojis
+    _grid_sheet(
+        "Atlas Shorts v3 — 움직이는 2D 리액션 이모지 (24종)",
+        "emojis.draw(ctx, name, x, y)  |  WorldPin(..., src='emoji:<name>')",
+        list(emojis.EMOJIS.items()), 6, 220, 225,
+        lambda ctx, it, x0, y0, cw, ch: (
+            emojis.draw(ctx, it[0], x0 + cw * 0.5, y0 + ch * 0.44, size=122, t=0.7, sticker=True),
+            paint_text(ctx, it[0], x0 + cw * 0.5, y0 + ch - 24, anchor="center", family="gmarket_bold", size=18, fill=(255, 216, 92, 255), shadow_alpha=0),
+        ),
+        "04_emojis_24.jpg",
+    )
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="make.py", description="Atlas Shorts v2 — Korean Editorial Map Shorts CLI (30–60s)")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -823,6 +949,12 @@ def main() -> None:
     p_rh.add_argument("--hz", type=float, default=10.0)
     p_rh.add_argument("--browser-executable", default="/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None)
     p_rh.set_defaults(fn=cmd_render_hybrid)
+
+    # v3 Asset Library Catalog CLI
+    p_cat = sub.add_parser("catalog", help="List & render visual gallery sheets for v3 mascots, characters, illustrations & emojis")
+    p_cat.add_argument("--render", action="store_true", help="Render 4 high-res showcase gallery JPG sheets")
+    p_cat.add_argument("--out", default=None, help="Output directory for catalog sheets (default out/catalog)")
+    p_cat.set_defaults(fn=cmd_catalog)
 
     args = p.parse_args()
     args.fn(args)

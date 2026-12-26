@@ -435,6 +435,52 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
                 reloaded = json.load(f)
             self.assertEqual(reloaded["schema"], "atlas-shorts/timeline/v1")
 
+    def test_v3_asset_library_mascots_characters_illustrations_emojis(self):
+        from engine import asset_pack, assets, emojis, illustrations
+
+        # 1) All 16 mascot PNG stickers must exist and render cleanly
+        self.assertEqual(len(asset_pack.MASCOT_POSES), 16)
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 540, 960)
+        ctx = cairo.Context(surf)
+        ctx.scale(0.5, 0.5)
+        for idx, pose in enumerate(asset_pack.list_mascot_poses()):
+            p = asset_pack.resolve_mascot_path(pose)
+            self.assertIsNotNone(p, f"Missing mascot asset for pose '{pose}'")
+            asset_pack.mascot(ctx, pose, 140 + (idx % 4) * 240, 260 + (idx // 4) * 240, height_px=180, t=0.6)
+
+        # 2) All 15 character roles, 18 actions, 10 moods & 14 props render cleanly
+        self.assertGreaterEqual(len(sprites.CHARACTER_ROLES), 15)
+        self.assertGreaterEqual(len(sprites.CHARACTER_ACTIONS), 18)
+        self.assertGreaterEqual(len(sprites.CHARACTER_MOODS), 10)
+        for i, role in enumerate(sprites.CHARACTER_ROLES):
+            act = sprites.CHARACTER_ACTIONS[i % len(sprites.CHARACTER_ACTIONS)]
+            mood = sprites.CHARACTER_MOODS[i % len(sprites.CHARACTER_MOODS)]
+            prop = sprites.CHARACTER_PROPS[i % len(sprites.CHARACTER_PROPS)]
+            sprites.person(ctx, 180 + (i % 5) * 180, 1200 + (i // 5) * 180, scale=1.1, role=role, action=act, mood=mood, prop=prop, t=0.8)
+
+        # 3) All 24 editorial illustrations & 24 animated emojis render cleanly
+        self.assertEqual(len(illustrations.ILLUSTRATIONS), 24)
+        self.assertEqual(len(emojis.EMOJIS), 24)
+        for i, name in enumerate(illustrations.list_illustrations()):
+            illustrations.draw(ctx, name, 120 + (i % 6) * 160, 1400, size=96, t=0.9)
+        for i, name in enumerate(emojis.list_emojis()):
+            emojis.draw(ctx, name, 120 + (i % 6) * 160, 1560, size=96, t=0.9)
+
+        # 4) WorldLayer virtual prefixes (mascot:, illus:, emoji:) project cleanly onto 2.5D map
+        fr = Frame(ctx, surf, View.at(127.8, 36.2, 12.0).tilted(20.0, 0.0), 1080, 1920, t=1.5, res=0.5)
+        H_mat = fr.apply_perspective_25d()
+        wl = assets.WorldLayer(
+            geo.ROOT,
+            pins=[
+                assets.WorldPin(126.98, 37.56, src="mascot:detective", appear_t=0.0, base_px=150, label="서울 탐정"),
+                assets.WorldPin(127.36, 36.37, src="illus:atom", appear_t=0.0, base_px=120, label="대전 과학"),
+                assets.WorldPin(129.07, 35.18, src="emoji:fire", appear_t=0.0, base_px=110, label="부산 핫플"),
+            ],
+        )
+        wl.draw(fr, H_mat=H_mat)
+        surf.flush()
+        self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

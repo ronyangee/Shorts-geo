@@ -62,14 +62,25 @@ Atlas Shorts는 **대시보드 없는 깨끗한 에디토리얼 다큐멘터리 
 
 정적인 지도와 뻣뻣한 일러스트를 완전히 탈피해 **매 프레임이 살아 숨 쉬는 역동성**을 구현합니다.
 
-### 3.1 관절·표정 기반 움직이는 2D 캐릭터 (`engine/sprites.py`)
-- `person(..., action, mood, t, pop_p, prop)`는 실시간 액션(`walk`, `wave`, `protest`, `cheer`, `shock`, `angry`, `talk`, `idle`)과 5가지 표정(눈·눈썹·입·자연스러운 눈 깜박임)을 지원합니다.
-- `marching_crowd(fr, a_ll, b_ll, ...)`: 여러 캐릭터가 시차를 두고 실제 지도 좌표 A→B 경로를 따라 행진합니다.
-- 모든 등장 요소는 `E.squash_stretch(pop_p)` 탄성 스쿼시·스트레치로 톡톡 튀어 오릅니다.
+### 3.1 에디토리얼 2D 캐릭터 & 채널 마스코트 시스템 v3 (`engine/asset_pack.py`, `engine/sprites.py`)
+- **반복 점프/웃음 금지 원칙**: 장면의 맥락과 무관하게 웃으며 점프(`cheer`)하는 단일 캐릭터를 남발하지 않습니다. 반드시 아래 2가지 스튜디오 캐릭터 시스템 중 상황에 맞는 포즈·감정을 선택합니다.
+  1. **전용 채널 마스코트 스티커팩 (`sprites.mascot(ctx, pose, x, y, ...)` / `WorldPin(..., src="mascot:<pose>")`) — 히어로 전경 추천**:
+     - 쿠르츠게작트·복스풍으로 통일된 **16종 고퀄리티 다이컷 스티커 포즈**:
+       - 상황·감정 12종: `pointing`(지적/설명), `thinking`(추론/의문), `shocked`(충격/반전), `sweating`(폭염/극한 난이도/긴장), `mindblown`(초충격), `rich_cool`(경제/1위/자신감), `detective`(미스터리/팩트체크), `celebrating`(축하/승리), `shrug`(황당/어이없음), `angry`(갈등/분노), `crying`(비싼 학비/패배/비극), `facepalm`(어처구니/역사적 실수)
+       - 주제별 코스튬 4종: `graduate`(명문대/입시), `scientist`(과기원/과학), `artist`(예술대/미술), `summer_santa`(여름 크리스마스/휴양)
+  2. **관절·표정 벡터 캐릭터 v3 (`sprites.person(..., role, action, mood, prop)`) — 군중·행진·커스텀 팻말용**:
+     - **15종 역할**(`explorer`, `citizen`, `voter`, `miner`, `official`, `graduate`, `cosplay`, `professor`, `scientist`, `artist`, `detective`, `tycoon`, `santa`, `chef`, `soldier`), **18종 액션**(`point`, `think`, `shrug`, `mindblown`, `sweat`, `facepalm`, `spy`, `rich`, `cry`, `salute`, `talk`, `walk`, `idle`, `wave`, `protest`, `cheer`, `shock`, `angry`), **10종 표정**, **14종 소품** 지원.
+     - `marching_crowd(fr, a_ll, b_ll, ...)`: 여러 캐릭터가 시차를 두고 실제 지도 좌표 A→B 경로를 따라 행진합니다.
 
-### 3.2 생동감 있는 소품 & 지도 카메라 연출
-- **소품 모션**: `polling_place`, `factory`, `mine_tower`, `steamship`, `border_barrier`, `money_stack`, `gavel_slam`, `radar_pulse`, 3D 돌출 데이터 기둥(`pillar_3d`).
-- **카메라 다이내믹스 (`engine/camera.py`)**: `cam.punch`, `cam.shake`, `cam.whip`, `cam.breathe`.
+### 3.2 주제별 2D 일러스트 24종 · 움직이는 이모지 24종 & 지도 카메라 연출
+- **주제별 2D 에디토리얼 일러스트 (`engine/illustrations.py`, `WorldPin(..., src="illus:<name>")`)**:
+  - 순위/경제: `trophy`, `crown`, `rocket`, `chart_up`, `chart_down`, `coin_stack`, `diamond`
+  - 미스터리/지정학: `magnifying_glass`, `warning`, `radiation`, `missile`, `compass`, `padlock`
+  - 과학/예술/교육: `graduation_cap`, `atom`, `palette_brush`, `books_stack`, `lightbulb`
+  - 문화/여행/날씨: `airplane`, `palm_tree`, `christmas_tree`, `snowflake`, `bbq_grill`, `fire_flame`
+- **움직이는 2D 리액션 이모지 (`engine/emojis.py`, `WorldPin(..., src="emoji:<name>")`)**:
+  - `mindblown`, `fire`, `sweat`, `shock`, `skull`, `laugh_cry`, `eyes`, `thinking`, `angry`, `cry`, `money_face`, `sunglasses`, `party`, `star_eyes`, `question`, `exclamation`, `siren`, `hundred`, `heart`, `thumbs_up`, `thumbs_down`, `ghost`, `clown`, `sparkle`
+- **클래식 지리 소품 & 카메라**: `polling_place`, `factory`, `mine_tower`, `steamship`, `border_barrier`, `money_stack`, `gavel_slam`, `radar_pulse`, `pillar_3d`, `cam.punch`/`shake`/`whip`/`breathe`. (`python3 make.py catalog --render`로 전체 에셋 시트 조회 가능)
 
 ### 3.3 다국가 프레이밍 안전 가드 & 국기 폴리곤 마스킹 (컷오프 방지 필수 규칙)
 - **수동 `View.at(...)` 추측 금지 (다국가 샷)**: 2개국 이상을 한 화면에 담을 때는 반드시 **`View.fit_points([ll1, ll2, ...], W=W, H=H)`** 로 자동 계산해 좌측 라벨 여백(12%)·우측 Shorts UI(17%)·하단 자막/UI(28%) 안쪽에 모든 국가가 100% 들어오게 합니다.

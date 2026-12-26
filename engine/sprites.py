@@ -69,13 +69,89 @@ def radar_pulse(
     ctx.restore()
 
 
-# -------------------------------------------------------------- 1. Articulated Animated Character
+# -------------------------------------------------------------- 1. Studio v3 Articulated Editorial Character
+CHARACTER_ROLES: tuple[str, ...] = (
+    "citizen", "voter", "miner", "official", "graduate", "cosplay", "professor",
+    "explorer", "scientist", "artist", "detective", "tycoon", "santa", "chef", "soldier",
+)
+
+CHARACTER_ACTIONS: tuple[str, ...] = (
+    "idle", "walk", "wave", "protest", "cheer", "shock", "angry", "talk",
+    "point", "think", "shrug", "mindblown", "sweat", "facepalm", "spy", "rich", "cry", "salute",
+)
+
+CHARACTER_MOODS: tuple[str, ...] = (
+    "neutral", "happy", "shocked", "angry", "determined",
+    "confused", "smug", "sad", "sweating", "starry",
+)
+
+CHARACTER_PROPS: tuple[str, ...] = (
+    "none", "ballot", "pickaxe", "sign", "gold", "scroll",
+    "magnifying_glass", "flask", "palette", "cash", "book", "coffee", "surfboard", "trophy",
+)
+
+
+def _shade_hex(hex_color: str, factor: float) -> tuple[float, float, float]:
+    r, g, b = hex2rgb(hex_color)
+    return (
+        max(0.0, min(1.0, r * factor)),
+        max(0.0, min(1.0, g * factor)),
+        max(0.0, min(1.0, b * factor)),
+    )
+
+
+def _draw_2seg_arm(
+    ctx: cairo.Context,
+    sx: float,
+    sy: float,
+    elbow_xy: tuple[float, float],
+    hand_xy: tuple[float, float],
+    coat_hex: str,
+    skin_hex: str,
+    cuff_hex: str | None = None,
+) -> tuple[float, float]:
+    """Draws a crisp cel-shaded 2-segment articulated arm (upper arm -> elbow -> forearm -> cuff -> hand)."""
+    ex, ey = elbow_xy
+    hx, hy = hand_xy
+    # Thick outer dark ink silhouette
+    ctx.save()
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.set_source_rgb(*INK)
+    ctx.set_line_width(13.6)
+    ctx.move_to(sx, sy); ctx.line_to(ex, ey); ctx.line_to(hx, hy); ctx.stroke()
+    # Sleeve fill
+    ctx.set_source_rgb(*hex2rgb(coat_hex))
+    ctx.set_line_width(8.6)
+    ctx.move_to(sx, sy); ctx.line_to(ex, ey); ctx.line_to(hx, hy); ctx.stroke()
+    # Subtle top-left sleeve highlight
+    ctx.set_source_rgb(*_shade_hex(coat_hex, 1.18))
+    ctx.set_line_width(3.0)
+    ctx.move_to(sx - 1.2, sy - 1.5); ctx.line_to(ex - 1.2, ey - 1.5); ctx.line_to(hx - 1.0, hy - 1.2); ctx.stroke()
+    # Sleeve cuff band near wrist
+    if cuff_hex:
+        cx_w = ex + (hx - ex) * 0.78
+        cy_w = ey + (hy - ey) * 0.78
+        ctx.set_source_rgb(*hex2rgb(cuff_hex))
+        ctx.set_line_width(9.2)
+        ctx.move_to(cx_w, cy_w); ctx.line_to(hx, hy); ctx.stroke()
+        ctx.set_source_rgb(*INK)
+        ctx.set_line_width(2.0)
+        ctx.arc(cx_w, cy_w, 4.5, 0, 2 * math.pi)
+    # Soft rounded hand
+    ctx.new_path()
+    ctx.arc(hx, hy, 5.4, 0, 2 * math.pi)
+    _fill_ink(ctx, skin_hex, 2.2)
+    ctx.restore()
+    return hx, hy
+
+
 def person(
     ctx: cairo.Context,
     x: float,
     y: float,
     scale: float = 1.0,
-    role: str = "citizen",
+    role: str = "explorer",
     facing: int = 1,
     alpha: float = 1.0,
     bob: float = 0.0,
@@ -87,134 +163,228 @@ def person(
     prop: str | None = None,
     sign_text: str = "YES!",
 ) -> None:
-    """Expressive 2.5-head-tall stylized character with articulated limbs, squash/stretch & moods.
+    """Studio v3 Kurzgesagt/Vox-style 2.3-head-tall editorial character with cel-shading, layered hair,
+    2-segment articulated arms, chunky sneakers, 15 distinct roles, 18 actions, 10 moods & 14 props.
 
-    role:   'citizen' | 'voter' | 'miner' | 'official'
-    action: 'idle' | 'walk' | 'wave' | 'protest' | 'cheer' | 'shock' | 'angry' | 'talk'
-    mood:   'neutral' | 'happy' | 'shocked' | 'angry' | 'determined'
-    prop:   None | 'ballot' | 'pickaxe' | 'sign' | 'gold' | 'scroll'
+    Tip: For maximum hero impact in foreground reactions, you can also use `engine.asset_pack.mascot(...)`
+    (16 pre-illustrated Vox/Kurzgesagt die-cut sticker poses of the Atlas Shorts channel mascot!).
     """
     if scale <= 0.01 or alpha <= 0.01 or pop_p <= 0.01:
         return
 
     palettes = {
-        "citizen": dict(coat="#4A6FA5", hat="#3C4654", skin="#F4CCA9", accent="#F2D99B"),
-        "voter": dict(coat="#C9463E", hat="#272E3A", skin="#F3C8A4", accent="#F7F3E9"),
-        "miner": dict(coat="#A66D3E", hat="#D4A24E", skin="#ECC097", accent="#F5BE38"),
-        "official": dict(coat="#2F415B", hat="#1B202A", skin="#F4CEA9", accent="#E5B64C"),
-        "graduate": dict(coat="#1D2B44", hat="#141821", skin="#F4CCA9", accent="#F5BE38"),
-        "cosplay": dict(coat="#7C2D9B", hat="#5B21B6", skin="#F4CCA9", accent="#FFD44C"),
-        "professor": dict(coat="#6B4C35", hat="#272E3A", skin="#F1C7A2", accent="#D63830"),
+        "explorer": dict(coat="#4C7A9E", shirt="#F5EFE2", pants="#242C3D", hair="#222B3C", hat="#3B6280", skin="#F7C79E", accent="#F5BE38", shoe="#F5EFE2"),
+        "citizen": dict(coat="#4A74A8", shirt="#F7F3E9", pants="#283142", hair="#272F40", hat="#3A4557", skin="#F6C8A0", accent="#F2C94C", shoe="#F4EFE6"),
+        "voter": dict(coat="#C9463E", shirt="#FAF6EC", pants="#262D3B", hair="#2A2422", hat="#272E3A", skin="#F5C59D", accent="#F7F3E9", shoe="#EAE4D8"),
+        "miner": dict(coat="#A96E3C", shirt="#E9DEC8", pants="#3B322A", hair="#3D2B1F", hat="#E0AA3E", skin="#EFBE95", accent="#F5BE38", shoe="#5C3D24"),
+        "official": dict(coat="#2B3E5A", shirt="#FFFFFF", pants="#1E2738", hair="#3A404C", hat="#1B2230", skin="#F5C9A4", accent="#D63830", shoe="#1B202A"),
+        "graduate": dict(coat="#222B42", shirt="#FFFFFF", pants="#1A2030", hair="#1F2636", hat="#19202E", skin="#F6C8A0", accent="#F5BE38", shoe="#EFEADF"),
+        "cosplay": dict(coat="#7C3AED", shirt="#FEF3C7", pants="#311B5C", hair="#262238", hat="#5B21B6", skin="#F6C8A0", accent="#FFD44C", shoe="#F7F3E9"),
+        "professor": dict(coat="#74513A", shirt="#F7F3E9", pants="#3B2F28", hair="#7D8594", hat="#272E3A", skin="#F3C49E", accent="#B91C1C", shoe="#4B3626"),
+        "scientist": dict(coat="#F4F6FA", shirt="#E0F2FE", pants="#243044", hair="#222B3C", hat="#38BDF8", skin="#F6C8A0", accent="#F5BE38", shoe="#E2E8F0"),
+        "artist": dict(coat="#2B3A55", shirt="#FFFFFF", pants="#1E2534", hair="#23293A", hat="#D63830", skin="#F6C8A0", accent="#F5BE38", shoe="#F5EFE2"),
+        "detective": dict(coat="#B99464", shirt="#F5EFE2", pants="#3D3228", hair="#2B2520", hat="#8F6E45", skin="#F5C69E", accent="#9A3412", shoe="#4D3724"),
+        "tycoon": dict(coat="#1E293B", shirt="#FFFFFF", pants="#0F172A", hair="#232B3B", hat="#0F172A", skin="#F6C8A0", accent="#F5BE38", shoe="#141821"),
+        "santa": dict(coat="#14B8A6", shirt="#FFF7ED", pants="#334155", hair="#222B3C", hat="#DC2626", skin="#F6C8A0", accent="#FACC15", shoe="#F5EFE2"),
+        "chef": dict(coat="#FAF9F5", shirt="#FAF9F5", pants="#262E3D", hair="#2B2420", hat="#FFFFFF", skin="#F6C8A0", accent="#DC2626", shoe="#22262E"),
+        "soldier": dict(coat="#4D6644", shirt="#D6D3B8", pants="#3B4E34", hair="#222922", hat="#3F5638", skin="#F2C096", accent="#EAB308", shoe="#2C261F"),
     }
-    pal = palettes.get(role, palettes["citizen"])
+    pal = palettes.get(role, palettes["explorer"])
 
-    # Resolve implicit prop from role if not explicitly overridden
+    # Resolve implicit prop from action or role
     eff_prop = prop
     if eff_prop is None:
-        if role == "voter":
+        if action == "spy":
+            eff_prop = "magnifying_glass"
+        elif action == "rich":
+            eff_prop = "cash"
+        elif role == "voter":
             eff_prop = "ballot"
         elif role == "miner":
             eff_prop = "pickaxe"
-        elif role == "graduate":
+        elif role in ("graduate", "professor"):
             eff_prop = "scroll"
-        elif role == "professor":
-            eff_prop = "scroll"
+        elif role == "scientist":
+            eff_prop = "flask"
+        elif role == "artist":
+            eff_prop = "palette"
+        elif role == "detective":
+            eff_prop = "magnifying_glass"
+        elif role == "tycoon":
+            eff_prop = "cash"
+        elif role == "santa":
+            eff_prop = "surfboard"
 
     tt = t + phase
+    pop_sx, pop_sy = E.squash_stretch(pop_p, strength=0.28) if pop_p < 0.999 else (1.0, 1.0)
 
-    # Squash-and-stretch entrance multiplier
-    pop_sx, pop_sy = E.squash_stretch(pop_p, strength=0.30) if pop_p < 0.999 else (1.0, 1.0)
-
-    # Action-driven kinematics
-    jump_y = abs(bob) * 8.0
+    # Action-driven expressive 2-segment kinematics (NO MORE jumping everywhere!)
+    jump_y = abs(bob) * 6.0
     jitter_x = 0.0
     lean_rad = 0.0
     breath_sx, breath_sy = 1.0, 1.0
     leg_l, leg_r = 0.0, 0.0
-    arm_l_ang = -0.35  # radians down-left (outward)
-    arm_r_ang = 0.35   # radians down-right (outward)
     head_nod = 0.0
     head_tilt = 0.0
 
+    # Default shoulder anchors at (-16, -48) and (16, -48)
+    l_elb, l_hand = (-24.0, -34.0), (-21.0, -21.0)
+    r_elb, r_hand = (24.0, -34.0), (21.0, -21.0)
+
     if action == "idle":
-        br = math.sin(tt * 3.4)
-        breath_sx = 1.0 - br * 0.03
-        breath_sy = 1.0 + br * 0.035
-        head_nod = br * 1.4
-        arm_r_ang = 0.32 + math.sin(tt * 2.5) * 0.12
+        br = math.sin(tt * 3.0)
+        breath_sx = 1.0 - br * 0.024
+        breath_sy = 1.0 + br * 0.028
+        head_nod = br * 1.2
+        r_hand = (21.0 + math.sin(tt * 2.2) * 1.5, -21.0)
     elif action == "walk":
-        cy = tt * 10.5
-        stride = math.sin(cy)
-        step_hop = abs(math.cos(cy))
-        jump_y += step_hop * 7.5
-        lean_rad = 0.09
-        leg_l = stride * 12.5
-        leg_r = -stride * 12.5
-        arm_l_ang = -0.45 - stride * 0.65
-        arm_r_ang = 0.45 + stride * 0.65
-        breath_sy = 1.0 + step_hop * 0.06
-        breath_sx = 1.0 - step_hop * 0.04
+        cy = tt * 10.0
+        st = math.sin(cy)
+        hop = abs(math.cos(cy))
+        jump_y += hop * 5.5
+        lean_rad = 0.07
+        leg_l, leg_r = st * 12.0, -st * 12.0
+        l_elb, l_hand = (-20.0 - st * 8.0, -34.0), (-16.0 - st * 14.0, -21.0 - max(0, -st) * 5.0)
+        r_elb, r_hand = (20.0 + st * 8.0, -34.0), (16.0 + st * 14.0, -21.0 - max(0, st) * 5.0)
+        breath_sy = 1.0 + hop * 0.045
+        breath_sx = 1.0 - hop * 0.032
+    elif action == "point":
+        # Confident explainer leaning forward & pointing cleanly right!
+        br = math.sin(tt * 4.0)
+        lean_rad = 0.06
+        head_nod = br * 1.4
+        l_elb, l_hand = (-25.0, -34.0), (-18.0, -24.0)  # hand on hip
+        r_elb = (31.0, -48.0 + br * 1.5)
+        r_hand = (48.0 + br * 2.5, -52.0 + br * 2.0)
+    elif action == "think":
+        # Ponderous hand on chin, other hand on hip, head tilted thoughtfully!
+        sw = math.sin(tt * 2.4)
+        head_tilt = -0.09 + sw * 0.04
+        l_elb, l_hand = (-26.0, -35.0), (-16.0, -24.0)
+        r_elb = (25.0, -40.0 + sw * 1.5)
+        r_hand = (7.0, -52.0 + sw * 1.2)
+        if mood == "neutral":
+            mood = "confused"
+    elif action == "shrug":
+        # Classic baffled shrug: shoulders up, both elbows bent outward, palms up!
+        sw = math.sin(tt * 3.8)
+        head_tilt = sw * 0.08
+        l_elb, l_hand = (-29.0, -36.0 + sw * 2.0), (-41.0, -47.0 + sw * 2.5)
+        r_elb, r_hand = (29.0, -36.0 - sw * 2.0), (41.0, -47.0 - sw * 2.5)
+        if mood == "neutral":
+            mood = "confused"
+    elif action == "mindblown":
+        # Both hands clutching sides of head + cosmic starburst!
+        sh = math.sin(tt * 22.0)
+        jitter_x = sh * 2.2
+        breath_sy = 1.05 + abs(math.sin(tt * 8.0)) * 0.04
+        l_elb, l_hand = (-33.0, -54.0), (-21.0, -69.0 + sh * 1.5)
+        r_elb, r_hand = (33.0, -54.0), (21.0, -69.0 - sh * 1.5)
+        if mood == "neutral":
+            mood = "starry"
+    elif action == "sweat":
+        # Drooping posture wiping forehead with animated falling sweat drops!
+        sigh = math.sin(tt * 2.6)
+        breath_sy = 0.96 + sigh * 0.03
+        breath_sx = 1.03 - sigh * 0.02
+        head_nod = 2.0 + sigh * 1.5
+        l_elb, l_hand = (-23.0, -32.0), (-21.0, -18.0)
+        r_elb, r_hand = (28.0, -56.0), (10.0 + math.sin(tt * 5.0) * 3.0, -76.0)
+        if mood == "neutral":
+            mood = "sweating"
+    elif action == "facepalm":
+        # Exasperated hand slapping over forehead, shaking head!
+        head_tilt = math.sin(tt * 7.0) * 0.10
+        l_elb, l_hand = (-25.0, -35.0), (-16.0, -24.0)
+        r_elb, r_hand = (24.0, -50.0), (6.0, -68.0)
+        if mood == "neutral":
+            mood = "sad"
+    elif action == "spy":
+        # Detective crouch squinting forward with magnifying glass!
+        lean_rad = 0.12
+        head_tilt = 0.05 + math.sin(tt * 2.5) * 0.04
+        l_elb, l_hand = (-24.0, -36.0), (-18.0, -25.0)
+        r_elb, r_hand = (28.0, -45.0), (22.0, -61.0 + math.sin(tt * 2.5) * 2.0)
+        if mood == "neutral":
+            mood = "determined"
+    elif action == "rich":
+        # Cool leaned-back swagger fanning banknotes!
+        sw = math.sin(tt * 3.5)
+        lean_rad = -0.06
+        l_elb, l_hand = (-24.0, -35.0), (-15.0, -23.0)
+        r_elb, r_hand = (27.0, -40.0), (34.0, -55.0 + sw * 3.0)
+        if mood == "neutral":
+            mood = "smug"
+    elif action == "cry":
+        # Head tilted back with streaming waterfall tears!
+        sob = math.sin(tt * 9.0)
+        jitter_x = sob * 1.2
+        head_nod = abs(sob) * 2.5
+        l_elb, l_hand = (-25.0, -42.0), (-14.0, -56.0 + sob * 2.0)
+        r_elb, r_hand = (25.0, -42.0), (14.0, -56.0 - sob * 2.0)
+        if mood == "neutral":
+            mood = "sad"
+    elif action == "salute":
+        # Crisp military/official salute!
+        l_elb, l_hand = (-22.0, -34.0), (-19.0, -20.0)
+        r_elb, r_hand = (30.0, -52.0), (15.0, -76.0)
+        if mood == "neutral":
+            mood = "determined"
     elif action in ("wave", "protest"):
-        hop = abs(math.sin(tt * 7.2))
-        jump_y += hop * 11.0
-        lean_rad = math.sin(tt * 7.2) * 0.06
-        arm_r_ang = 2.45 + math.sin(tt * 14.0) * 0.38
-        arm_l_ang = -0.48 - math.sin(tt * 7.2) * 0.25
-        breath_sy = 1.0 + hop * 0.09
-        breath_sx = 1.0 - hop * 0.06
+        w = math.sin(tt * 10.0)
+        lean_rad = w * 0.04
+        l_elb, l_hand = (-24.0, -35.0), (-20.0, -22.0)
+        r_elb, r_hand = (29.0, -54.0), (34.0 + w * 7.0, -76.0 + abs(w) * 3.0)
     elif action == "cheer":
-        hop = abs(math.sin(tt * 8.6))
-        jump_y += (hop ** 0.7) * 18.0
-        arm_l_ang = -2.45 - math.sin(tt * 12.0) * 0.25
-        arm_r_ang = 2.45 + math.sin(tt * 12.0) * 0.25
-        breath_sy = 1.0 + (hop - 0.35) * 0.16
-        breath_sx = 1.0 - (hop - 0.35) * 0.12
-        head_tilt = math.sin(tt * 8.6) * 0.08
+        hop = abs(math.sin(tt * 7.8))
+        jump_y += (hop ** 0.75) * 14.0
+        l_elb, l_hand = (-30.0, -55.0), (-36.0, -76.0 - hop * 4.0)
+        r_elb, r_hand = (30.0, -55.0), (36.0, -76.0 - hop * 4.0)
+        breath_sy = 1.0 + (hop - 0.35) * 0.12
+        breath_sx = 1.0 - (hop - 0.35) * 0.09
     elif action == "shock":
-        jitter_x = math.sin(tt * 48.0) * 3.8
-        jump_y += abs(math.sin(tt * 18.0)) * 5.0
-        arm_l_ang = -2.20 - math.sin(tt * 28.0) * 0.18
-        arm_r_ang = 2.20 + math.sin(tt * 28.0) * 0.18
-        breath_sy = 1.08
-        breath_sx = 0.93
+        jitter_x = math.sin(tt * 42.0) * 3.4
+        jump_y += abs(math.sin(tt * 16.0)) * 4.0
+        l_elb, l_hand = (-28.0, -48.0), (-18.0, -61.0)
+        r_elb, r_hand = (28.0, -48.0), (18.0, -61.0)
+        breath_sy, breath_sx = 1.06, 0.95
         if mood == "neutral":
             mood = "shocked"
     elif action == "angry":
-        stomp = abs(math.sin(tt * 9.5))
-        jump_y += stomp * 8.0
-        jitter_x = math.sin(tt * 34.0) * 1.8
-        lean_rad = 0.11
-        arm_r_ang = 2.05 + math.sin(tt * 19.0) * 0.42
-        arm_l_ang = -0.75
-        breath_sx = 1.06
-        breath_sy = 0.95
+        stomp = abs(math.sin(tt * 9.0))
+        jump_y += stomp * 5.0
+        jitter_x = math.sin(tt * 32.0) * 1.8
+        lean_rad = 0.08
+        l_elb, l_hand = (-28.0, -38.0), (-20.0, -50.0 + stomp * 3.0)
+        r_elb, r_hand = (28.0, -38.0), (22.0, -52.0 - stomp * 3.0)
+        breath_sx, breath_sy = 1.05, 0.96
         if mood == "neutral":
             mood = "angry"
     elif action == "talk":
-        w = math.sin(tt * 11.0)
-        head_nod = abs(w) * 2.4
-        head_tilt = math.sin(tt * 5.5) * 0.07
-        arm_r_ang = 1.35 + math.sin(tt * 9.0) * 0.40
-        arm_l_ang = -0.40 + math.cos(tt * 7.0) * 0.22
-        breath_sy = 1.0 + abs(w) * 0.04
+        w = math.sin(tt * 10.5)
+        head_nod = abs(w) * 2.0
+        head_tilt = math.sin(tt * 4.8) * 0.06
+        l_elb, l_hand = (-24.0, -36.0), (-20.0, -25.0 + w * 3.0)
+        r_elb, r_hand = (27.0, -42.0), (35.0, -50.0 + w * 6.0)
+        breath_sy = 1.0 + abs(w) * 0.035
 
     ctx.save()
     ctx.translate(x + jitter_x * scale, y)
     ctx.push_group()
 
-    # Dynamic ground shadow shrinks as character jumps
+    # Dynamic ground shadow
     sh_k = max(0.55, 1.0 - jump_y * 0.015)
-    _ground_shadow(ctx, 24 * scale * sh_k * pop_sx, 7.5 * scale * sh_k, y=2 * scale, alpha=0.36)
+    _ground_shadow(ctx, 27 * scale * sh_k * pop_sx, 8.0 * scale * sh_k, y=2 * scale, alpha=0.38)
 
-    # Walking dust puffs behind feet
     if action == "walk":
         for di in range(2):
-            dp = (tt * 2.4 + di * 0.5) % 1.0
-            dx = (-16 - dp * 26) * facing * scale
-            dy = (-3 - dp * 12) * scale
-            dr = (4.5 + dp * 6.5) * scale
-            ctx.set_source_rgba(0.95, 0.92, 0.84, (1.0 - dp) * 0.58)
+            dp = (tt * 2.2 + di * 0.5) % 1.0
+            dx = (-16 - dp * 22) * facing * scale
+            dy = (-3 - dp * 9) * scale
+            dr = (3.0 + dp * 4.5) * scale
+            ctx.set_source_rgba(0.95, 0.92, 0.84, (1.0 - dp) * 0.34)
             ctx.arc(dx, dy, dr, 0, 2 * math.pi)
+            ctx.arc(dx - 3.5 * facing * scale, dy - 2.0 * scale, dr * 0.72, 0, 2 * math.pi)
             ctx.fill()
 
     ctx.translate(0, -jump_y * scale)
@@ -222,260 +392,404 @@ def person(
     if lean_rad:
         ctx.rotate(lean_rad)
 
-    # Back arm (drawn behind torso)
-    def _draw_arm(sx: float, sy: float, ang: float, length: float = 22.0) -> tuple[float, float]:
-        ex = sx + math.sin(ang) * length
-        ey = sy + math.cos(ang) * length
-        ctx.set_source_rgb(*INK)
-        ctx.set_line_width(9.2)
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.move_to(sx, sy); ctx.line_to(ex, ey); ctx.stroke()
-        ctx.set_source_rgb(*hex2rgb(pal["coat"]))
-        ctx.set_line_width(4.8)
-        ctx.move_to(sx, sy); ctx.line_to(ex, ey); ctx.stroke()
-        # Hand circle
-        ctx.new_path()
-        ctx.arc(ex, ey, 4.4, 0, 2 * math.pi)
-        _fill_ink(ctx, pal["skin"], 2.0)
-        return ex, ey
+    # ── Back Arm (drawn behind torso) ──
+    _draw_2seg_arm(ctx, -16, -47, l_elb, l_hand, pal["coat"], pal["skin"], cuff_hex=pal["coat"])
 
-    _draw_arm(-13, -41, arm_l_ang)
-
-    # Articulated animated legs + shoes
+    # ── Proper Tapered Trousers + Chunky Editorial Sneakers ──
     for lx_top, lx_foot, ly_lift in (
-        (-7, -8 + leg_l, max(0.0, -leg_l * 0.25)),
-        (7, 8 + leg_r, max(0.0, -leg_r * 0.25)),
+        (-8.0, -9.0 + leg_l, max(0.0, -leg_l * 0.25)),
+        (8.0, 9.0 + leg_r, max(0.0, -leg_r * 0.25)),
     ):
-        ctx.set_source_rgb(*INK)
-        ctx.set_line_width(7.0)
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.move_to(lx_top, -19)
-        ctx.line_to(lx_foot, -3 - ly_lift)
-        ctx.stroke()
-        # Little shoe tip
-        ctx.set_line_width(6.0)
-        ctx.move_to(lx_foot, -3 - ly_lift)
-        ctx.line_to(lx_foot + 5.5, -3 - ly_lift)
-        ctx.stroke()
+        # Leg trousers
+        ctx.new_path()
+        ctx.move_to(lx_top - 6.0, -21)
+        ctx.line_to(lx_top + 6.0, -21)
+        ctx.line_to(lx_foot + 4.8, -5 - ly_lift)
+        ctx.line_to(lx_foot - 4.8, -5 - ly_lift)
+        ctx.close_path()
+        _fill_ink(ctx, pal["pants"], 2.6)
+        # Chunky rounded sneaker + sole
+        _rounded_rect(ctx, lx_foot - 6.2, -7.5 - ly_lift, 16.5, 8.2, 4.0)
+        _fill_ink(ctx, pal["shoe"], 2.4)
+        ctx.set_source_rgb(*hex2rgb("#D6CEBF"))
+        ctx.rectangle(lx_foot - 4.5, -1.6 - ly_lift, 13.0, 2.0)
+        ctx.fill()
 
-    # Torso coat (rounded trapezoid)
-    ctx.new_path()
-    ctx.move_to(-16, -47)
-    ctx.line_to(16, -47)
-    ctx.line_to(20, -16)
-    ctx.line_to(-20, -16)
-    ctx.close_path()
+    # ── Cel-Shaded Rounded Jacket / Torso ──
+    _rounded_rect(ctx, -19.5, -52.5, 39.0, 35.0, 10.5)
     _fill_ink(ctx, pal["coat"], 2.8)
-
-    # Collar / tie detail
-    ctx.new_path()
-    ctx.move_to(-5.5, -47); ctx.line_to(5.5, -47); ctx.line_to(0, -34); ctx.close_path()
-    _fill_ink(ctx, pal["accent"], 1.8)
-
-    # Head group (with subtle tilt & nod)
+    # Right-side cel-shade shadow strip on jacket
     ctx.save()
-    ctx.translate(0, -61 + head_nod)
+    _rounded_rect(ctx, -18.0, -51.0, 36.0, 32.0, 9.5)
+    ctx.clip()
+    ctx.set_source_rgba(*_shade_hex(pal["coat"], 0.78), 0.55)
+    ctx.rectangle(8.0, -52.0, 14.0, 36.0)
+    ctx.fill()
+    # Center inner sweater/shirt placket
+    _rounded_rect(ctx, -6.5, -52.0, 13.0, 33.5, 3.0)
+    _fill_ink(ctx, pal["shirt"], 2.0)
+    # Artist Breton stripes or Santa floral dots!
+    if role == "artist":
+        ctx.set_source_rgb(*hex2rgb("#1E293B"))
+        for sy_st in (-44, -37, -30, -23):
+            ctx.rectangle(-18, sy_st, 36, 3.0)
+            ctx.fill()
+    elif role == "santa":
+        ctx.set_source_rgb(*hex2rgb("#FB7185"))
+        for fx, fy in ((-12, -40), (11, -33), (-10, -26), (12, -44)):
+            ctx.arc(fx, fy, 3.2, 0, 2 * math.pi); ctx.fill()
+    # Jacket chest pockets
+    if role in ("explorer", "citizen", "detective"):
+        for px_pk in (-14.5, 8.0):
+            _rounded_rect(ctx, px_pk, -39.0, 6.5, 6.5, 1.5)
+            _fill_ink(ctx, pal["coat"], 1.6)
+    ctx.restore()
+
+    # Signature Neck Scarf / Tie / Lapel Accent
+    if role in ("explorer", "scientist", "artist"):
+        # Flowing golden scarf + fluttering tail!
+        tail_w = math.sin(tt * 5.0) * 2.5
+        ctx.new_path()
+        ctx.move_to(-13, -49); ctx.line_to(-25, -54 + tail_w); ctx.line_to(-22, -45 + tail_w); ctx.close_path()
+        _fill_ink(ctx, pal["accent"], 2.2)
+        ctx.new_path()
+        ctx.move_to(-15, -53); ctx.curve_to(-8, -42, 8, -42, 15, -53)
+        ctx.line_to(13, -46); ctx.curve_to(4, -37, -4, -37, -13, -46); ctx.close_path()
+        _fill_ink(ctx, pal["accent"], 2.3)
+    else:
+        ctx.new_path()
+        ctx.move_to(-4.5, -51); ctx.line_to(4.5, -51); ctx.line_to(2.8, -36); ctx.line_to(0, -32); ctx.line_to(-2.8, -36); ctx.close_path()
+        _fill_ink(ctx, pal["accent"], 1.9)
+
+    # ── Expressive Editorial Head Group ──
+    ctx.save()
+    ctx.translate(0, -69.0 + head_nod)
     if head_tilt:
         ctx.rotate(head_tilt)
 
-    ctx.new_path()
-    ctx.arc(0, 0, 16.0, 0, 2 * math.pi)
-    _fill_ink(ctx, pal["skin"], 2.8)
+    # Back ear + front ear
+    for ex_ear in (-18.5, 18.0):
+        ctx.new_path()
+        ctx.arc(ex_ear, 2.0, 4.6, 0, 2 * math.pi)
+        _fill_ink(ctx, pal["skin"], 2.3)
 
-    # Periodic natural blink (every ~3.6s)
+    # Rounded head silhouette with subtle warm shading
+    ctx.new_path()
+    ctx.arc(0, 0, 19.2, 0, 2 * math.pi)
+    _fill_ink(ctx, pal["skin"], 2.8)
+    # Soft rosy cheek blushes
+    ctx.set_source_rgba(0.95, 0.48, 0.44, 0.30)
+    ctx.arc(-4.5, 6.2, 3.8, 0, 2 * math.pi); ctx.fill()
+    ctx.arc(13.5, 6.2, 3.8, 0, 2 * math.pi); ctx.fill()
+
+    # Sculpted layered editorial hair (bangs + crown tufts — eliminates "bald circle head" look!)
+    ctx.new_path()
+    ctx.arc(0, -3.0, 20.2, math.pi * 0.92, math.pi * 2.08)
+    ctx.curve_to(17, -10, 11, -13, 6, -8)
+    ctx.curve_to(2, -13, -5, -13, -10, -8)
+    ctx.curve_to(-15, -10, -18, -6, -19.5, -2)
+    ctx.close_path()
+    _fill_ink(ctx, pal["hair"], 2.6)
+    # Top hair tuft swoop
+    ctx.new_path()
+    ctx.move_to(-8, -21); ctx.curve_to(-2, -28, 8, -27, 13, -21); ctx.curve_to(7, -20, 0, -19, -8, -21); ctx.close_path()
+    _fill_ink(ctx, pal["hair"], 2.2)
+
+    # Periodic natural blink
     blinking = ((tt + 1.3) % 3.6) < 0.11 and mood == "neutral"
 
-    # Expressive Eyes & Eyebrows & Mouth
+    # Expressive Eyes, Eyebrows & Mouth (10 distinct moods!)
     ctx.set_source_rgb(*INK)
     if mood == "shocked":
-        # Wide white eyes with tiny pupils
-        for ex in (3.5, 11.0):
+        for ex in (1.5, 11.5):
+            ctx.new_path(); ctx.arc(ex, 0.0, 4.6, 0, 2 * math.pi); _fill_ink(ctx, "#FFFFFF", 2.0)
+            ctx.set_source_rgb(*INK); ctx.arc(ex + 0.5, 0.0, 1.7, 0, 2 * math.pi); ctx.fill()
+        ctx.new_path(); ctx.arc(6.5, 10.0, 4.6, 0, 2 * math.pi); _fill_ink(ctx, "#991B1B", 2.0)
+    elif mood == "starry":
+        for ex in (0.2, 12.6):
+            ctx.new_path(); ctx.arc(ex, 0.2, 3.8, 0, 2 * math.pi); _fill_ink(ctx, "#141821", 1.5)
+            # Crisp 4-point golden star highlight inside each eye
+            ctx.set_source_rgb(*hex2rgb("#FFD44C"))
             ctx.new_path()
-            ctx.arc(ex, -1.5, 4.0, 0, 2 * math.pi)
-            _fill_ink(ctx, "#FFFFFF", 1.8)
-            ctx.set_source_rgb(*INK)
-            ctx.arc(ex + 0.5, -1.5, 1.5, 0, 2 * math.pi); ctx.fill()
-        # Surprised O-mouth
-        ctx.new_path()
-        ctx.arc(7.5, 7.5, 4.2, 0, 2 * math.pi)
-        _fill_ink(ctx, "#8A2828", 1.8)
+            for si in range(8):
+                sr = 3.0 if si % 2 == 0 else 1.1
+                sang = -math.pi / 2 + si * math.pi / 4.0
+                px_s, py_s = ex + math.cos(sang) * sr, 0.2 + math.sin(sang) * sr
+                ctx.move_to(px_s, py_s) if si == 0 else ctx.line_to(px_s, py_s)
+            ctx.close_path(); ctx.fill()
+        ctx.new_path(); ctx.arc(6.5, 8.6, 5.0, 0.08 * math.pi, 0.92 * math.pi); ctx.close_path(); _fill_ink(ctx, "#B91C1C", 1.9)
     elif mood == "angry":
-        ctx.arc(4.0, -0.5, 2.3, 0, 2 * math.pi); ctx.fill()
-        ctx.arc(11.0, -0.5, 2.3, 0, 2 * math.pi); ctx.fill()
-        # Furrowed V brows
-        ctx.set_line_width(2.4)
-        ctx.move_to(1.0, -6.5); ctx.line_to(6.8, -3.5); ctx.stroke()
-        ctx.move_to(14.0, -6.5); ctx.line_to(8.8, -3.5); ctx.stroke()
-        # Shouting frown mouth
-        ctx.new_path()
-        ctx.arc(7.5, 9.0, 4.0, math.pi * 1.1, math.pi * 1.9)
-        ctx.stroke()
+        ctx.arc(2.0, 0.5, 2.5, 0, 2 * math.pi); ctx.fill()
+        ctx.arc(11.2, 0.5, 2.5, 0, 2 * math.pi); ctx.fill()
+        ctx.set_line_width(2.6)
+        ctx.move_to(-2.0, -5.8); ctx.line_to(5.0, -2.8); ctx.stroke()
+        ctx.move_to(14.8, -5.8); ctx.line_to(8.0, -2.8); ctx.stroke()
+        _rounded_rect(ctx, 2.0, 7.2, 9.0, 4.8, 2.0); _fill_ink(ctx, "#991B1B", 1.8)
     elif mood == "happy":
-        # Joyful smiling arc eyes
+        ctx.set_line_width(2.5)
+        ctx.arc(2.0, 0.5, 3.0, math.pi * 1.12, math.pi * 1.88); ctx.stroke()
+        ctx.arc(11.2, 0.5, 3.0, math.pi * 1.12, math.pi * 1.88); ctx.stroke()
+        ctx.new_path(); ctx.arc(6.5, 6.2, 5.4, 0.08 * math.pi, 0.92 * math.pi); ctx.close_path(); _fill_ink(ctx, "#B91C1C", 1.9)
+    elif mood == "confused":
+        ctx.arc(2.0, 0.5, 2.5, 0, 2 * math.pi); ctx.fill()
+        ctx.arc(11.2, 0.5, 2.5, 0, 2 * math.pi); ctx.fill()
         ctx.set_line_width(2.3)
-        ctx.arc(4.0, -1.0, 2.6, math.pi * 1.1, math.pi * 1.9); ctx.stroke()
-        ctx.arc(11.0, -1.0, 2.6, math.pi * 1.1, math.pi * 1.9); ctx.stroke()
-        # Big smile
+        ctx.move_to(-1.0, -5.5); ctx.line_to(4.5, -4.0); ctx.stroke()
+        ctx.move_to(8.5, -6.5); ctx.line_to(14.2, -5.2); ctx.stroke()
+        ctx.move_to(2.5, 9.2); ctx.curve_to(5.0, 7.2, 8.0, 10.8, 10.5, 8.6); ctx.stroke()
+    elif mood == "sad":
+        # Squeezed/worried brows + dramatic streaming blue comic tears if crying!
+        ctx.set_line_width(2.5)
+        ctx.move_to(-1.0, -4.0); ctx.line_to(4.5, -6.0); ctx.stroke()
+        ctx.move_to(14.0, -4.0); ctx.line_to(8.5, -6.0); ctx.stroke()
+        ctx.arc(2.0, 1.0, 2.6, 0.15 * math.pi, 0.85 * math.pi); ctx.stroke()
+        ctx.arc(11.2, 1.0, 2.6, 0.15 * math.pi, 0.85 * math.pi); ctx.stroke()
+        if action == "cry":
+            for tx in (1.5, 11.2):
+                ctx.set_source_rgba(0.32, 0.72, 0.98, 0.88)
+                ctx.set_line_width(4.2)
+                ctx.move_to(tx, 3.5); ctx.line_to(tx, 16.5 + math.sin(tt * 14.0) * 2.0); ctx.stroke()
+        ctx.set_source_rgb(*INK); ctx.set_line_width(2.2)
+        ctx.arc(6.5, 11.5, 3.8, math.pi * 1.15, math.pi * 1.85); ctx.stroke()
+    elif mood == "sweating":
+        ctx.set_line_width(2.3)
+        ctx.move_to(-1.0, -4.0); ctx.line_to(4.5, -5.8); ctx.stroke()
+        ctx.move_to(14.0, -4.0); ctx.line_to(8.5, -5.8); ctx.stroke()
+        ctx.move_to(-0.5, 0.8); ctx.line_to(4.5, 0.8); ctx.stroke()
+        ctx.move_to(8.5, 0.8); ctx.line_to(13.5, 0.8); ctx.stroke()
+        ctx.arc(6.5, 10.8, 3.6, math.pi * 1.15, math.pi * 1.85); ctx.stroke()
+        # Animated sliding blue sweatdrop on LEFT temple (always visible, never blocked by right hand!)
+        sd_y = -6.0 + ((tt * 1.4) % 1.0) * 10.0
         ctx.new_path()
-        ctx.arc(7.5, 4.5, 4.8, 0.15 * math.pi, 0.85 * math.pi)
-        ctx.stroke()
+        ctx.move_to(-16.5, sd_y - 7.5)
+        ctx.curve_to(-11.8, sd_y, -11.8, sd_y + 5.8, -16.5, sd_y + 5.8)
+        ctx.curve_to(-21.2, sd_y + 5.8, -21.2, sd_y, -16.5, sd_y - 7.5)
+        ctx.close_path()
+        _fill_ink(ctx, "#38BDF8", 2.0)
+    elif mood == "smug":
+        # Sleek dark sunglasses + cool side smirk!
+        _rounded_rect(ctx, -3.5, -4.2, 10.0, 7.2, 2.2); _fill_ink(ctx, "#141821", 1.8)
+        _rounded_rect(ctx, 7.5, -4.2, 10.0, 7.2, 2.2); _fill_ink(ctx, "#141821", 1.8)
+        ctx.set_source_rgb(*INK); ctx.set_line_width(2.2); ctx.move_to(6.0, -1.5); ctx.line_to(8.0, -1.5); ctx.stroke()
+        ctx.set_source_rgba(1, 1, 1, 0.55); ctx.set_line_width(1.6)
+        ctx.move_to(-1.0, -2.5); ctx.line_to(2.0, 1.0); ctx.stroke()
+        ctx.move_to(10.0, -2.5); ctx.line_to(13.0, 1.0); ctx.stroke()
+        ctx.set_source_rgb(*INK); ctx.set_line_width(2.3)
+        ctx.move_to(2.5, 8.8); ctx.curve_to(6.5, 10.5, 10.0, 8.5, 11.5, 6.2); ctx.stroke()
     else:
         if blinking:
-            ctx.set_line_width(2.2)
-            ctx.move_to(2.0, -1.0); ctx.line_to(6.0, -1.0); ctx.stroke()
-            ctx.move_to(9.0, -1.0); ctx.line_to(13.0, -1.0); ctx.stroke()
+            ctx.set_line_width(2.4)
+            ctx.move_to(-0.5, 0.5); ctx.line_to(4.5, 0.5); ctx.stroke()
+            ctx.move_to(8.5, 0.5); ctx.line_to(13.5, 0.5); ctx.stroke()
         else:
-            ctx.arc(4.2, -1.2, 2.2, 0, 2 * math.pi); ctx.fill()
-            ctx.arc(11.0, -1.2, 2.2, 0, 2 * math.pi); ctx.fill()
+            ctx.arc(2.0, 0.2, 2.5, 0, 2 * math.pi); ctx.fill()
+            ctx.arc(11.2, 0.2, 2.5, 0, 2 * math.pi); ctx.fill()
+            ctx.set_source_rgb(1, 1, 1)
+            ctx.arc(1.2, -0.6, 0.9, 0, 2 * math.pi); ctx.fill()
+            ctx.arc(10.4, -0.6, 0.9, 0, 2 * math.pi); ctx.fill()
+        ctx.set_source_rgb(*INK)
         if action == "talk":
-            mh = 1.5 + abs(math.sin(tt * 15.0)) * 3.0
-            ctx.new_path()
-            ctx.save()
-            ctx.translate(7.5, 6.8)
-            ctx.scale(3.6, mh)
-            ctx.arc(0, 0, 1.0, 0, 2 * math.pi)
-            ctx.restore()
-            ctx.fill()
+            mh = 1.6 + abs(math.sin(tt * 15.0)) * 3.4
+            ctx.save(); ctx.translate(6.5, 8.4); ctx.scale(4.0, mh); ctx.arc(0, 0, 1.0, 0, 2 * math.pi); ctx.restore()
+            _fill_ink(ctx, "#991B1B", 1.7)
         elif mood == "determined":
+            ctx.set_line_width(2.4)
+            ctx.move_to(1.5, 8.6); ctx.line_to(11.0, 7.6); ctx.stroke()
+        else:
             ctx.set_line_width(2.2)
-            ctx.move_to(4.0, 6.8); ctx.line_to(11.2, 6.2); ctx.stroke()
+            ctx.arc(6.5, 6.5, 4.0, 0.18 * math.pi, 0.82 * math.pi); ctx.stroke()
 
-    # Period / themed headgear
+    # ── Role-Specific Headgear (sculpted with cel-shading!) ──
     if role == "miner":
-        ctx.new_path()
-        ctx.move_to(-24, -11); ctx.line_to(24, -11); ctx.line_to(18, -15); ctx.line_to(-18, -15); ctx.close_path()
-        _fill_ink(ctx, pal["hat"], 2.4)
-        ctx.new_path()
-        ctx.arc(0, -13, 13.5, math.pi, 2 * math.pi)
-        ctx.close_path()
-        _fill_ink(ctx, pal["hat"], 2.4)
+        ctx.new_path(); ctx.arc(0, -14, 16.5, math.pi, 2 * math.pi); ctx.close_path(); _fill_ink(ctx, pal["hat"], 2.4)
+        _rounded_rect(ctx, -23, -16, 46, 5.5, 2.5); _fill_ink(ctx, pal["hat"], 2.4)
+        ctx.new_path(); ctx.arc(8, -21, 4.2, 0, 2 * math.pi); _fill_ink(ctx, "#FFF3B0", 1.8)
     elif role == "graduate":
-        # Academic square mortarboard cap with swaying gold tassel
-        ctx.new_path()
-        ctx.move_to(-26, -15); ctx.line_to(0, -25); ctx.line_to(26, -15); ctx.line_to(0, -7); ctx.close_path()
-        _fill_ink(ctx, "#141821", 2.4)
-        _rounded_rect(ctx, -12, -13, 24, 6, 2)
-        _fill_ink(ctx, "#1E293B", 2.0)
-        sway = math.sin(tt * 9.0) * 4.5
-        ctx.set_source_rgb(*hex2rgb("#F5BE38"))
-        ctx.set_line_width(3.0)
-        ctx.move_to(0, -16); ctx.line_to(21 + sway * 0.4, -14); ctx.line_to(23 + sway, -1); ctx.stroke()
-        ctx.arc(23 + sway, 0, 3.2, 0, 2 * math.pi); ctx.fill()
+        ctx.new_path(); ctx.move_to(-29, -18); ctx.line_to(0, -29); ctx.line_to(29, -18); ctx.line_to(0, -9); ctx.close_path()
+        _fill_ink(ctx, "#1E2538", 2.5)
+        sway = math.sin(tt * 8.0) * 4.5
+        ctx.set_source_rgb(*hex2rgb("#F5BE38")); ctx.set_line_width(3.0)
+        ctx.move_to(0, -19); ctx.line_to(23 + sway * 0.4, -17); ctx.line_to(25 + sway, -2); ctx.stroke()
+        ctx.arc(25 + sway, -1, 3.4, 0, 2 * math.pi); ctx.fill()
     elif role == "cosplay":
-        # Kyoto cosplay wizard/hero pointed hat with glowing gold star
-        ctx.new_path()
-        ctx.move_to(-27, -11); ctx.line_to(27, -11); ctx.line_to(22, -16); ctx.line_to(-22, -16); ctx.close_path()
+        ctx.new_path(); ctx.move_to(-29, -13); ctx.line_to(29, -13); ctx.line_to(23, -18); ctx.line_to(-23, -18); ctx.close_path()
         _fill_ink(ctx, "#5B21B6", 2.4)
-        ctx.new_path()
-        ctx.move_to(-15, -15); ctx.line_to(15, -15); ctx.line_to(-3 + math.sin(tt * 7.0) * 3.0, -44); ctx.close_path()
+        ctx.new_path(); ctx.move_to(-16, -17); ctx.line_to(16, -17); ctx.line_to(-4 + math.sin(tt * 6.0) * 3.0, -47); ctx.close_path()
         _fill_ink(ctx, "#7C3AED", 2.4)
-        ctx.set_source_rgb(*hex2rgb("#FFD44C"))
-        ctx.arc(0, -24, 4.8, 0, 2 * math.pi); ctx.fill()
+        ctx.set_source_rgb(*hex2rgb("#FFD44C")); ctx.arc(0, -26, 5.0, 0, 2 * math.pi); ctx.fill()
     elif role == "professor":
-        # Round academic spectacles + classic scholar mortarboard
-        ctx.set_source_rgb(*hex2rgb("#F5BE38"))
-        ctx.set_line_width(2.0)
-        ctx.arc(4.2, -1.0, 4.4, 0, 2 * math.pi); ctx.stroke()
-        ctx.arc(11.6, -1.0, 4.4, 0, 2 * math.pi); ctx.stroke()
-        ctx.new_path()
-        ctx.move_to(-24, -14); ctx.line_to(0, -23); ctx.line_to(24, -14); ctx.line_to(0, -7); ctx.close_path()
-        _fill_ink(ctx, "#1E293B", 2.4)
-    else:
-        _rounded_rect(ctx, -21, -15, 42, 5.8, 2.5)
-        _fill_ink(ctx, pal["hat"], 2.4)
-        _rounded_rect(ctx, -13.5, -26.5, 27, 12.5, 4)
-        _fill_ink(ctx, pal["hat"], 2.4)
-        ctx.set_source_rgb(*hex2rgb(pal["accent"]))
-        ctx.rectangle(-12.5, -18, 25, 3.2)
-        ctx.fill()
+        ctx.set_source_rgb(*hex2rgb("#F5BE38")); ctx.set_line_width(2.2)
+        ctx.arc(2.0, 0.2, 4.8, 0, 2 * math.pi); ctx.stroke()
+        ctx.arc(11.4, 0.2, 4.8, 0, 2 * math.pi); ctx.stroke()
+        ctx.move_to(6.8, 0.2); ctx.line_to(6.6, 0.2); ctx.stroke()
+    elif role == "scientist":
+        # Push-up safety goggles on forehead!
+        _rounded_rect(ctx, -15, -20, 30, 9.5, 4.5); _fill_ink(ctx, "#475569", 2.2)
+        _rounded_rect(ctx, -12, -18.5, 10.5, 6.5, 3.0); _fill_ink(ctx, "#BAE6FD", 1.8)
+        _rounded_rect(ctx, 1.5, -18.5, 10.5, 6.5, 3.0); _fill_ink(ctx, "#BAE6FD", 1.8)
+    elif role == "artist":
+        # French red beret tilted stylishly!
+        ctx.save(); ctx.rotate(-0.16)
+        ctx.new_path(); ctx.move_to(-22, -14); ctx.curve_to(-24, -32, 22, -32, 22, -14); ctx.close_path()
+        _fill_ink(ctx, "#DC2626", 2.5)
+        ctx.set_source_rgb(*INK); ctx.set_line_width(3.0); ctx.move_to(0, -28); ctx.line_to(3, -33); ctx.stroke()
+        ctx.restore()
+    elif role == "santa":
+        # Bright red Santa hat with fluffy white trim + dangling pom-pom!
+        ctx.new_path(); ctx.move_to(-18, -14); ctx.curve_to(-12, -36, 12, -38, 25, -20); ctx.line_to(17, -13); ctx.close_path()
+        _fill_ink(ctx, "#DC2626", 2.4)
+        _rounded_rect(ctx, -21, -18, 41, 7.5, 3.8); _fill_ink(ctx, "#FFFFFF", 2.2)
+        ctx.new_path(); ctx.arc(26, -18, 5.2, 0, 2 * math.pi); _fill_ink(ctx, "#FFFFFF", 2.0)
+    elif role == "chef":
+        _rounded_rect(ctx, -16, -24, 32, 11, 3); _fill_ink(ctx, "#FFFFFF", 2.2)
+        for bx in (-11, 0, 11):
+            ctx.new_path(); ctx.arc(bx, -27, 9.0, 0, 2 * math.pi); _fill_ink(ctx, "#FFFFFF", 2.2)
+    elif role == "soldier":
+        ctx.new_path(); ctx.arc(0, -12, 21.0, math.pi * 0.96, math.pi * 2.04); ctx.close_path()
+        _fill_ink(ctx, "#3F5638", 2.5)
+    elif role in ("voter", "official", "detective"):
+        _rounded_rect(ctx, -23, -18, 46, 5.8, 2.5); _fill_ink(ctx, pal["hat"], 2.4)
+        _rounded_rect(ctx, -14, -29, 28, 12.5, 4.5); _fill_ink(ctx, pal["hat"], 2.4)
+        ctx.set_source_rgb(*hex2rgb(pal["accent"])); ctx.rectangle(-13, -20.5, 26, 3.2); ctx.fill()
 
     ctx.restore()  # end head group
 
-    # Front arm + held prop
-    hx, hy = _draw_arm(13, -41, arm_r_ang)
+    # ── Front Arm + Held Prop ──
+    hx, hy = _draw_2seg_arm(ctx, 16, -47, r_elb, r_hand, pal["coat"], pal["skin"], cuff_hex=pal["coat"])
 
     if eff_prop == "pickaxe":
-        ctx.save()
-        ctx.translate(hx, hy)
-        ctx.rotate(arm_r_ang * 0.45 - 0.35 + math.sin(tt * 6.0) * 0.08)
-        ctx.set_source_rgb(*hex2rgb("#6E4B2F"))
-        ctx.set_line_width(3.8)
-        ctx.move_to(-6, 12); ctx.line_to(12, -26); ctx.stroke()
-        ctx.set_source_rgb(*hex2rgb("#9AA6B4"))
-        ctx.set_line_width(4.5)
-        ctx.move_to(2, -31); ctx.curve_to(12, -28, 19, -22, 22, -14); ctx.stroke()
+        ctx.save(); ctx.translate(hx, hy); ctx.rotate(-0.3 + math.sin(tt * 6.0) * 0.08)
+        ctx.set_source_rgb(*hex2rgb("#6E4B2F")); ctx.set_line_width(4.0); ctx.move_to(-5, 12); ctx.line_to(12, -26); ctx.stroke()
+        ctx.set_source_rgb(*hex2rgb("#9AA6B4")); ctx.set_line_width(4.8); ctx.move_to(2, -31); ctx.curve_to(12, -28, 19, -22, 22, -14); ctx.stroke()
         ctx.restore()
     elif eff_prop == "ballot":
-        ctx.save()
-        ctx.translate(hx + 3, hy - 2)
-        ctx.rotate(-0.22 + math.sin(tt * 9.0) * 0.12)
-        _rounded_rect(ctx, -8, -10, 16, 20, 2.5)
-        _fill_ink(ctx, "#F7F3E9", 2.0)
-        ctx.set_source_rgb(*hex2rgb("#D63830"))
-        ctx.set_line_width(2.4)
-        ctx.move_to(-3.5, -3.5); ctx.line_to(3.5, 3.5); ctx.stroke()
-        ctx.move_to(3.5, -3.5); ctx.line_to(-3.5, 3.5); ctx.stroke()
+        ctx.save(); ctx.translate(hx + 3, hy - 2); ctx.rotate(-0.18 + math.sin(tt * 8.0) * 0.10)
+        _rounded_rect(ctx, -8, -10, 16, 20, 2.5); _fill_ink(ctx, "#F7F3E9", 2.0)
+        ctx.set_source_rgb(*hex2rgb("#D63830")); ctx.set_line_width(2.4)
+        ctx.move_to(-3.5, -3.5); ctx.line_to(3.5, 3.5); ctx.move_to(3.5, -3.5); ctx.line_to(-3.5, 3.5); ctx.stroke()
+        ctx.restore()
+    elif eff_prop == "scroll":
+        ctx.save(); ctx.translate(hx + 2, hy - 3); ctx.rotate(-0.35)
+        _rounded_rect(ctx, -4.5, -14, 9.0, 26.0, 3.0); _fill_ink(ctx, "#FEF3C7", 2.0)
+        ctx.set_source_rgb(*hex2rgb("#DC2626")); ctx.rectangle(-4.5, -3, 9.0, 4.0); ctx.fill()
+        ctx.restore()
+    elif eff_prop == "magnifying_glass":
+        ctx.save(); ctx.translate(hx, hy)
+        ctx.set_source_rgb(*hex2rgb("#854D0E")); ctx.set_line_width(4.2); ctx.move_to(0, 8); ctx.line_to(0, -6); ctx.stroke()
+        ctx.new_path(); ctx.arc(0, -16, 11.5, 0, 2 * math.pi); _fill_ink(ctx, "#BAE6FD", 2.8)
+        ctx.set_source_rgb(*hex2rgb("#D97706")); ctx.set_line_width(3.0); ctx.arc(0, -16, 11.5, 0, 2 * math.pi); ctx.stroke()
+        ctx.restore()
+    elif eff_prop == "flask":
+        ctx.save(); ctx.translate(hx + 2, hy - 2)
+        ctx.new_path(); ctx.move_to(-4, -15); ctx.line_to(4, -15); ctx.line_to(11, 2); ctx.line_to(-11, 2); ctx.close_path()
+        _fill_ink(ctx, "#38BDF8", 2.2)
+        ctx.set_source_rgb(1, 1, 1); ctx.arc(-2, -4, 2.0, 0, 2 * math.pi); ctx.fill()
+        ctx.restore()
+    elif eff_prop == "palette":
+        ctx.save(); ctx.translate(hx + 5, hy - 2)
+        ctx.new_path(); ctx.arc(0, 0, 12.0, 0, 2 * math.pi); _fill_ink(ctx, "#D4A373", 2.2)
+        for px_c, py_c, col_c in ((-5, -4, "#EF4444"), (4, -5, "#FACC15"), (5, 3, "#3B82F6"), (-3, 5, "#22C55E")):
+            ctx.set_source_rgb(*hex2rgb(col_c)); ctx.arc(px_c, py_c, 2.8, 0, 2 * math.pi); ctx.fill()
+        ctx.restore()
+    elif eff_prop == "cash":
+        ctx.save(); ctx.translate(hx + 2, hy - 3)
+        for ang_c in (-0.35, -0.10, 0.15):
+            ctx.save(); ctx.rotate(ang_c); _rounded_rect(ctx, -6, -15, 12, 20, 2.0); _fill_ink(ctx, "#4ADE80", 1.8); ctx.restore()
+        ctx.restore()
+    elif eff_prop == "trophy":
+        ctx.save(); ctx.translate(hx, hy - 6)
+        ctx.new_path(); ctx.move_to(-9, -12); ctx.line_to(9, -12); ctx.line_to(5, 0); ctx.line_to(-5, 0); ctx.close_path()
+        _fill_ink(ctx, "#F5BE38", 2.0)
+        _rounded_rect(ctx, -6, 0, 12, 5, 1.5); _fill_ink(ctx, "#B45309", 1.8)
         ctx.restore()
     elif eff_prop == "sign":
-        ctx.save()
-        ctx.translate(hx, hy)
-        ctx.rotate(math.sin(tt * 10.0) * 0.10)
-        ctx.set_source_rgb(*hex2rgb("#6B4E32"))
-        ctx.set_line_width(4.0)
-        ctx.move_to(0, 6); ctx.line_to(0, -34); ctx.stroke()
-        _rounded_rect(ctx, -26, -60, 52, 28, 4)
-        _fill_ink(ctx, "#F7F3E9", 2.4)
-        # Keep sign text readable even when facing=-1
+        ctx.save(); ctx.translate(hx + 4, hy); ctx.rotate(math.sin(tt * 9.0) * 0.08)
+        ctx.set_source_rgb(*hex2rgb("#6B4E32")); ctx.set_line_width(4.0); ctx.move_to(0, 6); ctx.line_to(0, -38); ctx.stroke()
+        _rounded_rect(ctx, -28, -68, 56, 30, 5); _fill_ink(ctx, "#F7F3E9", 2.4)
         ctx.save()
         if facing < 0:
             ctx.scale(-1, 1)
-        paint_text(
-            ctx, sign_text, 0, -46, anchor="center",
-            family="gmarket_bold", size=14, fill=(214, 56, 48, 255), shadow_alpha=0,
-        )
-        ctx.restore()
-        ctx.restore()
+        paint_text(ctx, sign_text, 0, -53, anchor="center", family="gmarket_bold", size=14, fill=(214, 56, 48, 255), shadow_alpha=0)
+        ctx.restore(); ctx.restore()
     elif eff_prop == "gold":
-        ctx.save()
-        ctx.translate(hx + 2, hy - 3)
-        ctx.new_path()
-        ctx.arc(0, 0, 8.0, 0, 2 * math.pi)
-        _fill_ink(ctx, "#F5BE38", 2.0)
+        ctx.save(); ctx.translate(hx + 2, hy - 3); ctx.new_path(); ctx.arc(0, 0, 8.5, 0, 2 * math.pi); _fill_ink(ctx, "#F5BE38", 2.0); ctx.restore()
+    elif eff_prop == "surfboard":
+        ctx.save(); ctx.translate(hx + 6, hy + 4); ctx.rotate(0.14)
+        ctx.new_path(); ctx.move_to(0, -34); ctx.curve_to(11, -18, 11, 12, 0, 24); ctx.curve_to(-11, 12, -11, -18, 0, -34); ctx.close_path()
+        _fill_ink(ctx, "#2DD4BF", 2.2)
+        ctx.set_source_rgb(*hex2rgb("#FACC15")); ctx.set_line_width(3.0); ctx.move_to(0, -28); ctx.line_to(0, 18); ctx.stroke()
         ctx.restore()
+    elif eff_prop == "book":
+        ctx.save(); ctx.translate(hx + 2, hy - 2); _rounded_rect(ctx, -8, -11, 16, 20, 2.5); _fill_ink(ctx, "#2563EB", 2.0); ctx.restore()
+    elif eff_prop == "coffee":
+        ctx.save(); ctx.translate(hx + 2, hy - 2); _rounded_rect(ctx, -5, -9, 10, 13, 2.0); _fill_ink(ctx, "#F7F3E9", 1.8); ctx.restore()
 
-    # Comic emotion accents above head!
-    if action == "cheer":
-        # Golden sparkle bursts
-        ctx.set_source_rgb(*hex2rgb("#FFD44C"))
-        ctx.set_line_width(2.8)
-        for ang_d in (-135, -90, -45):
+    # ── Dynamic Comic Action Accents Above Head! ──
+    if action in ("cheer", "mindblown"):
+        ctx.set_source_rgb(*hex2rgb("#FFD44C")); ctx.set_line_width(3.0)
+        for ang_d in (-140, -90, -40):
             rad = math.radians(ang_d)
-            r0 = 96 + math.sin(tt * 14.0) * 4
-            r1 = r0 + 12
-            ctx.move_to(math.cos(rad) * r0, -56 + math.sin(rad) * r0 * 0.45 - 26)
-            ctx.line_to(math.cos(rad) * r1, -56 + math.sin(rad) * r1 * 0.45 - 32)
-            ctx.stroke()
-    elif action == "shock":
-        # Popping comic '!' burst
+            r0 = 32 + math.sin(tt * 14.0) * 4
+            r1 = r0 + 13
+            ctx.move_to(math.cos(rad) * r0, -94 + math.sin(rad) * r0 * 0.55)
+            ctx.line_to(math.cos(rad) * r1, -94 + math.sin(rad) * r1 * 0.55); ctx.stroke()
+    elif action == "think":
+        # Floating animated thought dots
+        for bi, (bx, by, br) in enumerate(((22, -96, 3.2), (29, -104, 4.6), (37, -114, 6.2))):
+            bob_b = math.sin(tt * 4.5 - bi * 0.8) * 2.0
+            ctx.new_path(); ctx.arc(bx, by + bob_b, br, 0, 2 * math.pi); _fill_ink(ctx, "#F7F3E9", 1.8)
+    elif action in ("shock", "shrug"):
         ctx.save()
         if facing < 0:
             ctx.scale(-1, 1)
+        sym = "?!" if action == "shock" else "?"
         paint_text(
-            ctx, "?!", 22, -95 + math.sin(tt * 20.0) * 3, anchor="center",
+            ctx, sym, 24, -104 + math.sin(tt * 16.0) * 3, anchor="center",
             family="gmarket_bold", size=28, fill=(255, 212, 76, 255),
             stroke_width=4, stroke_fill=(20, 24, 33, 245), shadow_alpha=0,
         )
         ctx.restore()
+    elif action == "facepalm":
+        # Splayed palm over forehead + comic exasperated gloom lines on upper-left!
+        _rounded_rect(ctx, hx - 5.5, hy - 8.0, 11.5, 13.5, 4.2)
+        _fill_ink(ctx, pal["skin"], 2.1)
+        ctx.set_source_rgb(*hex2rgb("#94A3B8")); ctx.set_line_width(2.4)
+        for gi in range(3):
+            gx = -26.0 + gi * 5.0
+            ctx.move_to(gx, -96.0); ctx.line_to(gx, -84.0 + (gi % 2) * 3.0); ctx.stroke()
     elif action == "angry":
-        # Rising steam puff
-        sp = (tt * 2.2) % 1.0
-        ctx.set_source_rgba(1.0, 0.98, 0.95, (1.0 - sp) * 0.85)
-        ctx.arc(20 + sp * 10, -86 - sp * 18, 5 + sp * 5, 0, 2 * math.pi)
-        ctx.fill()
+        # Crisp red comic anger vein symbol on upper-left temple (always clear of right-hand signs/props!)
+        ctx.set_source_rgb(*hex2rgb("#EF4444")); ctx.set_line_width(2.8)
+        cx_a, cy_a = -22.0, -90.0
+        for s1, s2 in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            ctx.move_to(cx_a + s1 * 2, cy_a + s2 * 7); ctx.line_to(cx_a + s1 * 2, cy_a + s2 * 2); ctx.line_to(cx_a + s1 * 7, cy_a + s2 * 2); ctx.stroke()
 
     ctx.pop_group_to_source()
     ctx.paint_with_alpha(alpha)
     ctx.restore()
+
+
+# Re-export the 16-pose Vox/Kurzgesagt editorial mascot sticker helper right on sprites!
+def mascot(
+    ctx: cairo.Context,
+    pose: str,
+    x: float,
+    y: float,
+    height_px: float = 240.0,
+    facing: int = 1,
+    t: float = 0.0,
+    pop_p: float = 1.0,
+    alpha: float = 1.0,
+    sticker: bool = True,
+    border_px: int = 10,
+    anim: str = "auto",
+    anchor: str = "bottom",
+) -> None:
+    from . import asset_pack
+    asset_pack.mascot(
+        ctx, pose, x, y, height_px=height_px, facing=facing, t=t,
+        pop_p=pop_p, alpha=alpha, sticker=sticker, border_px=border_px, anim=anim, anchor=anchor,
+    )
 
 
 # -------------------------------------------------------------- 1b. Marching Geo Crowd

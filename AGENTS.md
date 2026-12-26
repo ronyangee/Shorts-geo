@@ -12,7 +12,7 @@
    - **자막은 무조건 박스 없는 `style="kinetic"`** (`Gmarket Sans Bold` 70~72px 중앙 정렬 + 8px 잉크 외곽선 + 키워드 강조). 사각 배경 박스(`bottom_bar`) 사용 금지.
    - **풀블리드 0px 여백**: 2.5D 틸트(`apply_perspective_25d`)를 포함한 모든 프레임에서 상·하·좌·우 검은 사다리꼴 여백 절대 금지.
    - **공식 로고 의무화**: 실제 대학·기업·브랜드를 다룰 때는 가짜 자체 제작 아이콘 금지 — Wikimedia Commons 등에서 실제 공식 로고/엠블럼을 수집해 `view_file`로 전수 검수한 뒤 `stickerize` 적용.
-   - **생동감 있는 지도 색칠 & 주제 맞춤 캐릭터**: `glow_stroke(progress=...)` 국경선 드로잉 + 발광 웨이브프론트 `fill_flag(wipe=...)` 페인팅 + 주제별 전용 캐릭터(`graduate`, `cosplay`, `professor` 등) 사용. 깨끗한 상단 여백(진행 바·챕터 필 미사용, 연도 헤더 1.5~2.2초 일시 표시).
+   - **생동감 있는 지도 색칠 & v3.0 상황 맞춤 에셋**: `glow_stroke(progress=...)` 국경선 드로잉 + 발광 웨이브프론트 `fill_flag(wipe=...)` 페인팅 + 대륙 횡단 구름 전환(`cloud_wipe`)을 기본으로 사용합니다. 캐릭터는 맥락 없는 웃음·점프 반복을 금지하고, **16종 고퀄 마스코트 스티커(`sprites.mascot` / `mascot:<pose>`)**, **15역할×18액션 관절 캐릭터(`sprites.person`)**, **주제별 2D 일러스트 24종(`illus:<name>`)**, **움직이는 이모지 24종(`emoji:<name>`)**을 적재적소에 배치합니다(`make.py catalog`로 조회). 깨끗한 상단 여백(진행 바·챕터 필 미사용, 연도 헤더 1.5~2.2초 일시 표시).
 4. **실제 리액션 밈 & 밈 효과음**:
    - 중반 마이크로 훅에 `MEMES` (GIPHY API 또는 Vlipsy/`agent-memes` 실제 리액션 클립 — `make.py meme search` → `preview` 시각 검수 → `fetch`) + 밈 전용 효과음(`sfx="what"|"bwek"|"applause"|"vine_boom"` 등)을 1~2회 배치하되, 총 비중 `≤20%` 및 단일 클립 `≤3.5s`를 지킵니다. **AI 생성 이미지를 실제 밈 클립으로 대체하는 것은 절대 금지합니다.**
    - `GEMINI_API_KEY`, `GIPHY_API_KEY`, `VLIPSY_API_KEY` 등 비밀키는 절대 코드나 커밋에 넣지 않고 `.env`(gitignore)에만 보관합니다.
