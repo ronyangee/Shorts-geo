@@ -1,10 +1,10 @@
-"""Ep.6: 세계 각국의 카이스트는 어딜까 6개국 투어 (한국 4대 과기원 → 일본 도쿄과학대·도호쿠대 → 인도 IIT → 스위스 ETH → 프랑스 에콜 폴리테크니크 → 미국 MIT·칼텍).
+"""Ep.6 v2: 세계 각국의 카이스트는 어딜까 6개국 투어 (한국 4대 과기원 → 일본 도쿄과학대·도호쿠대 → 인도 IIT → [구름 전환] 스위스 ETH → 프랑스 에콜 폴리테크니크 → 미국 MIT·칼텍).
 
 Style Overrides (docs/STYLE_GUIDE.md v2.2):
 - Full-bleed 0px-margin 2.5D tilted perspective (`apply_perspective_25d`) + vibrant animated border-trace & wavefront flag painting.
 - 11 REAL official science/tech university logos mounted on crisp glossy white medallions (`WorldLayer`), boxless `Gmarket Sans Bold` kinetic subtitles,
   2 REAL scene photo inset cards (Albert Einstein at blackboard + École Polytechnique Bastille Day Napoleon bicorne parade),
-  `cloud_wipe` 1794 vintage transition, and 2 verified text-free GIPHY reaction memes + Meme SFX.
+  billowing `cloud_wipe` on the Asia→West intercontinental jump (India→Switzerland), 1794 vintage flashback, and 2 verified text-free GIPHY reaction memes + Meme SFX.
 """
 from __future__ import annotations
 
@@ -133,7 +133,8 @@ SFX = [
     (18.25, "whoosh", {"dur": 0.90, "gain": 0.50}),
     (T_IIT, "pop", {"f0": 520.0, "gain": 0.52}),
     (T_IIT_140M, "thump", {"gain": 0.58}),
-    (28.55, "whoosh", {"dur": 0.90, "gain": 0.50}),
+    (28.42, "riser", {"dur": 0.70, "gain": 0.42}),
+    (28.55, "whoosh", {"dur": 0.95, "gain": 0.56}),
     (T_ETH, "pop", {"f0": 550.0, "gain": 0.52}),
     (T_NOBEL22, "ding", {"gain": 0.52}),
     (35.80, "whoosh", {"dur": 0.80, "gain": 0.48}),
@@ -600,6 +601,10 @@ def draw(fr: Frame, s: dict) -> None:
             scale=E.out_back(E.clamp((t - T_IIT_140M + 0.2) / 0.30)),
         )
 
+    # Asia -> West (India -> Switzerland) Intercontinental Cloud Fly-Through (28.48 - 29.66s, peak at 29.07s)
+    if 28.48 <= t <= 29.66:
+        transitions.cloud_wipe(fr, progress=(t - 28.48) / 1.18, seed=29, direction="left_to_right")
+
     # Switzerland: REAL Albert Einstein photo inset card + 22 Nobel laureates stat card!
     a_ein = E.envelope(t, T_ETH - 0.1, 35.85, fade_in=0.22, fade_out=0.30)
     if a_ein > 0.01:
@@ -617,9 +622,9 @@ def draw(fr: Frame, s: dict) -> None:
             scale=E.out_back(E.clamp((t - (T_NOBEL22 - 0.55)) / 0.30)),
         )
 
-    # France: Cloud Wipe Era Transition (36.05 - 37.10s) + Transient "1794년" + Salary stamp + REAL Napoleon bicorne parade photo!
-    if 36.05 <= t <= 37.10:
-        transitions.cloud_wipe(fr, progress=(t - 36.05) / 1.05, seed=23)
+    # France: Vintage VHS Rewind Transition (36.05 - 36.85s) + Transient "1794년" + Salary stamp + REAL Napoleon bicorne parade photo!
+    if 36.05 <= t <= 36.85:
+        transitions.vhs_fast_forward(fr, progress=(t - 36.05) / 0.80, direction="rewind", intensity=0.82)
 
     a_yrfr = E.envelope(t, 36.35, 38.30, fade_in=0.20, fade_out=0.25)
     if a_yrfr > 0.01:

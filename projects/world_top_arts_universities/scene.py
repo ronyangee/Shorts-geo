@@ -1,10 +1,10 @@
-"""Ep.5: 세계 각국의 최고 예술대학 6개국 투어 (한국 한예종·서울예대 → 일본 도쿄예대·무사시노 → 영국 → 프랑스 → 이탈리아 → 미국).
+"""Ep.5 v2: 세계 각국의 최고 예술대학 6개국 투어 (한국 한예종·서울예대 → 일본 도쿄예대·무사시노 → [구름 전환] 영국 → 프랑스 → 이탈리아 → 미국).
 
 Style Overrides (docs/STYLE_GUIDE.md v2.2):
 - Full-bleed 0px-margin 2.5D tilted perspective (`apply_perspective_25d`) + vibrant animated border-trace & wavefront flag painting.
 - 11 REAL official university logos mounted on crisp glossy white medallions (`WorldLayer`), boxless `Gmarket Sans Bold` kinetic subtitles,
-  2 REAL scene photo inset cards (Tokyo Geidai Ueno campus + Michelangelo's David in Florence), `cloud_wipe` 1648 vintage transition,
-  and 2 verified text-free GIPHY reaction memes + Meme SFX.
+  2 REAL scene photo inset cards (Tokyo Geidai Ueno campus + Michelangelo's David in Florence), billowing `cloud_wipe` on the Asia→West
+  intercontinental jump (Japan→UK), 1648 vintage flashback, and 2 verified text-free GIPHY reaction memes + Meme SFX.
 """
 from __future__ import annotations
 
@@ -132,7 +132,8 @@ SFX = [
     (T_GEIDAI, "pop", {"f0": 520.0, "gain": 0.50}),
     (T_MAU, "pop", {"f0": 590.0, "gain": 0.50}),
     (T_SAMSU, "thump", {"gain": 0.58}),
-    (18.25, "whoosh", {"dur": 0.90, "gain": 0.50}),
+    (18.12, "riser", {"dur": 0.70, "gain": 0.42}),
+    (18.25, "whoosh", {"dur": 0.95, "gain": 0.56}),
     (T_UK_NO1, "click", {"gain": 0.46}),
     (T_RCA, "pop", {"f0": 520.0, "gain": 0.50}),
     (T_CSM, "pop", {"f0": 600.0, "gain": 0.50}),
@@ -590,6 +591,10 @@ def draw(fr: Frame, s: dict) -> None:
             scale=E.out_back(E.clamp((t - T_SAMSU + 0.25) / 0.30)), alpha=a_gei, t=t,
         )
 
+    # Asia -> West (Japan -> UK) Intercontinental Cloud Fly-Through (18.18 - 19.36s, peak at 18.77s)
+    if 18.18 <= t <= 19.36:
+        transitions.cloud_wipe(fr, progress=(t - 18.18) / 1.18, seed=17, direction="left_to_right")
+
     # UK: QS #1 for 10+ years editorial card
     a_ukc = E.envelope(t, T_UK_NO1 - 0.1, T_CSM + 0.7, fade_in=0.22, fade_out=0.28)
     if a_ukc > 0.01:
@@ -599,10 +604,10 @@ def draw(fr: Frame, s: dict) -> None:
             scale=E.out_back(E.clamp((t - T_UK_NO1 + 0.1) / 0.32)),
         )
 
-    # France: Cloud Wipe Era Transition (24.85 - 25.95s) + Transient Year "1648년" + Monet/Renoir card
+    # France: Vintage VHS Rewind Transition (24.85 - 25.65s) + Transient Year "1648년" + Monet/Renoir card
     # Clears cleanly before Barbara shocked GIPHY meme at 29.90s!
-    if 24.85 <= t <= 25.95:
-        transitions.cloud_wipe(fr, progress=(t - 24.85) / 1.10, seed=19)
+    if 24.85 <= t <= 25.65:
+        transitions.vhs_fast_forward(fr, progress=(t - 24.85) / 0.80, direction="rewind", intensity=0.82)
 
     a_yr = E.envelope(t, 25.15, 27.35, fade_in=0.22, fade_out=0.25)
     if a_yr > 0.01:
