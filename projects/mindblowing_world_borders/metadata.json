@@ -1,0 +1,20 @@
+{
+  "title": "지도 보다가 뇌 정지 오는 세계 미친 국경선 TOP 4",
+  "description": "네덜란드-벨기에 22조각 바를러 마을, 3.8km인데 시차 21시간인 미국-러시아 디오메드 제도, 프랑스의 가장 긴 국경선 브라질(730km), 그리고 노르웨이에서 나라 딱 1개(러시아)만 건너면 북한이 나오는 소름 돋는 세계 지리 팩트 TOP 4!\n\n이 4개 중 제일 뇌 정지 왔던 건 몇 번인가요? 댓글로 번호만 남겨주세요!",
+  "hashtags": [
+    "#세계국경선",
+    "#지리상식",
+    "#지도쇼츠",
+    "#뇌정지팩트",
+    "#세계지도"
+  ],
+  "containsSyntheticMedia": false,
+  "topic_category": "geography_mystery_ranking",
+  "target_duration_sec": 49,
+  "fact_check": {
+    "baarle": "Baarle-Hertog has 22 Belgian exclaves inside the Netherlands, containing 7 Dutch counter-exclaves (Baarle-Nassau).",
+    "diomede": "Big Diomede (Russia, UTC+12) and Little Diomede (USA, UTC-9) are 3.8 km apart across the International Date Line (21h winter standard time difference).",
+    "france_brazil": "France's longest land border is with Brazil via French Guiana (730.4 km), longer than metropolitan France-Spain (623 km).",
+    "norway_north_korea": "Only one country (Russia) separates Norway (197.7 km border) and North Korea (17 km border along Tumen River)."
+  }
+}
