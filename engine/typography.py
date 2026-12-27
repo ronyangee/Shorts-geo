@@ -51,6 +51,44 @@ def get_font(family: str = "gmarket_bold", size: int = 48) -> ImageFont.FreeType
     return ImageFont.load_default()
 
 
+def measure_text_width(text: str, family: str = "gmarket_bold", size: int = 48, tracking: int = 0) -> float:
+    """Measures exact single-line pixel width of `text` rendered with Pillow FreeType."""
+    if not text:
+        return 0.0
+    font = get_font(family, int(max(6, round(size))))
+    dummy = Image.new("RGBA", (4, 4))
+    dd = ImageDraw.Draw(dummy)
+    lines = text.split("\n")
+    max_w = 0.0
+    for ln in lines:
+        if tracking > 0 and len(ln) > 1:
+            tw = sum(dd.textlength(ch, font=font) for ch in ln) + tracking * (len(ln) - 1)
+        else:
+            tw = dd.textlength(ln, font=font)
+        if tw > max_w:
+            max_w = float(tw)
+    return max_w
+
+
+def fit_font_size(
+    text: str,
+    family: str,
+    max_width: float,
+    start_size: int,
+    min_size: int = 16,
+    tracking: int = 0,
+) -> int:
+    """Returns the largest integer font size <= start_size whose measured width fits within max_width."""
+    if not text or max_width <= 8.0:
+        return start_size
+    size = int(start_size)
+    while size > min_size:
+        if measure_text_width(text, family=family, size=size, tracking=tracking) <= max_width:
+            return size
+        size -= 1
+    return int(min_size)
+
+
 def _pil_rgba_to_cairo(im: Image.Image) -> cairo.ImageSurface:
     arr = np.asarray(im.convert("RGBA"), dtype=np.uint8)
     h, w = arr.shape[:2]

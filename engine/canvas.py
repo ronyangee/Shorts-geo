@@ -965,6 +965,81 @@ class Frame:
         H_persp = cv2.getPerspectiveTransform(s_in, d_in)
         return H_persp @ H_rot_logical
 
+    # -------------------------------------------------------------- Full-Edge Reference Lines
+    def meridian_line(
+        self,
+        lon: float,
+        color: str = "#FFE052",
+        glow_color: str = "#38BDF8",
+        width: float = 5.5,
+        dash: list[float] | None = None,
+        dash_offset: float = 0.0,
+        progress: float = 1.0,
+        alpha: float = 1.0,
+    ) -> float:
+        """Draws a full-height edge-to-edge meridian line (e.g. Date Line / Prime Meridian)
+        extending past top & bottom borders (`-60 .. H+60`) so it NEVER cuts off mid-frame even after 2.5D warp!
+        Returns the screen x-coordinate of the meridian.
+        """
+        sx, _ = self.ll_to_screen(lon, 0.0)
+        if alpha <= 0.01 or progress <= 0.005:
+            return sx
+        y0 = -60.0
+        y1 = float(self.H) + 60.0
+        ye = y0 + (y1 - y0) * max(0.0, min(1.0, progress))
+        c = self.ctx
+        gr, gg, gb = hex2rgb(glow_color)
+        r, g, b = hex2rgb(color)
+        c.save()
+        c.set_line_width(width * 2.8)
+        c.set_source_rgba(gr, gg, gb, 0.34 * alpha)
+        c.move_to(sx, y0); c.line_to(sx, ye); c.stroke()
+        c.set_line_width(width)
+        if dash:
+            c.set_dash(dash, dash_offset)
+        c.set_source_rgba(r, g, b, 0.96 * alpha)
+        c.move_to(sx, y0); c.line_to(sx, ye); c.stroke()
+        c.set_dash([])
+        c.restore()
+        return sx
+
+    def parallel_line(
+        self,
+        lat: float,
+        color: str = "#FF6B59",
+        glow_color: str = "#FFD44C",
+        width: float = 5.5,
+        dash: list[float] | None = None,
+        dash_offset: float = 0.0,
+        progress: float = 1.0,
+        alpha: float = 1.0,
+    ) -> float:
+        """Draws a full-width edge-to-edge latitude line (e.g. Equator / 38th Parallel)
+        extending past left & right borders (`-60 .. W+60`) so it NEVER cuts off mid-frame!
+        Returns the screen y-coordinate of the parallel.
+        """
+        _, sy = self.ll_to_screen(0.0, lat)
+        if alpha <= 0.01 or progress <= 0.005:
+            return sy
+        x0 = -60.0
+        x1 = float(self.W) + 60.0
+        xe = x0 + (x1 - x0) * max(0.0, min(1.0, progress))
+        c = self.ctx
+        gr, gg, gb = hex2rgb(glow_color)
+        r, g, b = hex2rgb(color)
+        c.save()
+        c.set_line_width(width * 2.8)
+        c.set_source_rgba(gr, gg, gb, 0.34 * alpha)
+        c.move_to(x0, sy); c.line_to(xe, sy); c.stroke()
+        c.set_line_width(width)
+        if dash:
+            c.set_dash(dash, dash_offset)
+        c.set_source_rgba(r, g, b, 0.96 * alpha)
+        c.move_to(x0, sy); c.line_to(xe, sy); c.stroke()
+        c.set_dash([])
+        c.restore()
+        return sy
+
 
 def project_25d(x: float, y: float, H_mat: np.ndarray | None) -> tuple[float, float]:
     """Projects a logical screen point `(x, y)` through a 3x3 homography returned by `apply_perspective_25d`."""

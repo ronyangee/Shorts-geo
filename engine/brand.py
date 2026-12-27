@@ -14,7 +14,7 @@ import math
 import cairo
 
 from .canvas import hex2rgb
-from .typography import paint_text
+from .typography import fit_font_size, measure_text_width, paint_text
 
 # -------------------------------------------------------------- Brand Color Tokens
 INK = "#141821"
@@ -181,9 +181,10 @@ def hook_banner(
     ctx.scale(scale * pulse, scale * pulse)
     ctx.push_group()
 
-    # Optional punchy kicker badge above hook headline (e.g. "실화 미스터리", "역사 반전")
+    # Optional punchy kicker badge above hook headline (auto-measured width!)
     if kicker:
-        kw = max(175.0, len(kicker) * 32.0 + 58.0)
+        k_size = fit_font_size(kicker, "gmarket_bold", max_width=W - 240.0, start_size=30, min_size=18)
+        kw = min(W - 160.0, max(180.0, measure_text_width(kicker, "gmarket_bold", k_size) + 60.0))
         kh = 52.0
         ky = -112.0 if line2 else -80.0
         _rounded_rect(ctx, -kw * 0.5, ky - kh * 0.5 + 5, kw, kh, 10)
@@ -202,12 +203,13 @@ def hook_banner(
             ky + 1,
             anchor="center",
             family="gmarket_bold",
-            size=30,
+            size=k_size,
             fill=WHITE_RGBA,
             shadow_alpha=0,
         )
 
-    # Line 1: Huge centered Gmarket Sans Bold white with heavy editorial ink outline
+    # Line 1: Huge centered Gmarket Sans Bold white with guaranteed horizontal safe margin
+    l1_size = fit_font_size(line1, "gmarket_bold", max_width=W - 150.0, start_size=82, min_size=42)
     l1_y = -28.0 if line2 else 0.0
     paint_text(
         ctx,
@@ -216,7 +218,7 @@ def hook_banner(
         l1_y,
         anchor="center",
         family="gmarket_bold",
-        size=82,
+        size=l1_size,
         fill=WHITE_RGBA,
         stroke_width=9,
         stroke_fill=(14, 18, 26, 245),
@@ -225,10 +227,11 @@ def hook_banner(
         shadow_alpha=215,
     )
 
-    # Line 2: Signature Gold punchline with heavy dark outline + subtle underline bar
+    # Line 2: Signature Gold punchline with auto-fit width + measured underline bar
     if line2:
         r, g, b = hex2rgb(accent)
         accent_rgba = (int(r * 255), int(g * 255), int(b * 255), 255)
+        l2_size = fit_font_size(line2, "gmarket_bold", max_width=W - 140.0, start_size=88, min_size=44)
         paint_text(
             ctx,
             line2,
@@ -236,7 +239,7 @@ def hook_banner(
             66.0,
             anchor="center",
             family="gmarket_bold",
-            size=88,
+            size=l2_size,
             fill=accent_rgba,
             stroke_width=10,
             stroke_fill=(14, 18, 26, 248),
@@ -244,8 +247,9 @@ def hook_banner(
             shadow_blur=16,
             shadow_alpha=220,
         )
-        # Editorial underline accent
-        ul_w = min(680.0, max(240.0, len(line2) * 52.0))
+        # Editorial underline accent matched to measured text width
+        l2_tw = measure_text_width(line2, "gmarket_bold", l2_size)
+        ul_w = min(W - 180.0, max(220.0, l2_tw * 0.92))
         _rounded_rect(ctx, -ul_w * 0.5, 118.0, ul_w, 8.0, 4.0)
         ctx.set_source_rgb(r, g, b)
         ctx.fill()
@@ -267,7 +271,7 @@ def cta_question_card(
     alpha: float = 1.0,
     t: float = 0.0,
 ) -> None:
-    """High-engagement centered opinion/debate CTA card (replaces low-retention begging CTAs)."""
+    """High-engagement centered opinion/debate CTA card with guaranteed text auto-fit padding."""
     if alpha <= 0.01 or scale <= 0.01 or not question:
         return
     card_w, card_h = 740.0, 248.0
@@ -292,8 +296,10 @@ def cta_question_card(
     ctx.set_line_width(3.6)
     ctx.stroke()
 
-    # Top centered pill badge
-    pw, ph = 290.0, 46.0
+    # Top centered pill badge (auto-measured width!)
+    k_size = fit_font_size(kicker, "gmarket_bold", max_width=card_w - 140.0, start_size=26, min_size=16)
+    pw = min(card_w - 80.0, max(200.0, measure_text_width(kicker, "gmarket_bold", k_size) + 64.0))
+    ph = 46.0
     _rounded_rect(ctx, -pw * 0.5, y0 - ph * 0.5, pw, ph, ph * 0.5)
     ctx.set_source_rgb(*hex2rgb(CRIMSON))
     ctx.fill_preserve()
@@ -307,12 +313,13 @@ def cta_question_card(
         y0 + 1,
         anchor="center",
         family="gmarket_bold",
-        size=26,
+        size=k_size,
         fill=WHITE_RGBA,
         shadow_alpha=0,
     )
 
-    # Main debate question (Gmarket Sans Bold)
+    # Main debate question (auto-fitted cleanly inside card width with generous margin!)
+    q_size = fit_font_size(question, "gmarket_bold", max_width=card_w - 68.0, start_size=42, min_size=22)
     paint_text(
         ctx,
         question,
@@ -320,23 +327,29 @@ def cta_question_card(
         -24,
         anchor="center",
         family="gmarket_bold",
-        size=44,
+        size=q_size,
         fill=INK_RGBA,
         shadow_alpha=0,
         line_spacing=10,
     )
 
-    # Two animated choice chips (A vs B)
-    pulse_a = 1.0 + 0.04 * max(0.0, math.sin(t * 5.0))
-    pulse_b = 1.0 + 0.04 * max(0.0, -math.sin(t * 5.0))
+    # Two animated choice chips (A vs B) — widen slightly to 292px & auto-fit font so text NEVER touches edges!
+    pulse_a = 1.0 + 0.035 * max(0.0, math.sin(t * 5.0))
+    pulse_b = 1.0 + 0.035 * max(0.0, -math.sin(t * 5.0))
+    cw, ch = 292.0, 64.0
+    # Use a balanced uniform size across both pills so A and B feel visually harmonious!
+    opt_max_w = cw - 40.0
+    opt_size = min(
+        fit_font_size(option_a, "gmarket_bold", max_width=opt_max_w, start_size=30, min_size=17),
+        fit_font_size(option_b, "gmarket_bold", max_width=opt_max_w, start_size=30, min_size=17),
+    )
     for cx_opt, lbl, bg_hex, sc in (
-        (-165.0, option_a, EMERALD, pulse_a),
-        (165.0, option_b, CRIMSON, pulse_b),
+        (-182.0, option_a, EMERALD, pulse_a),
+        (182.0, option_b, CRIMSON, pulse_b),
     ):
         ctx.save()
         ctx.translate(cx_opt, 64.0)
         ctx.scale(sc, sc)
-        cw, ch = 260.0, 62.0
         _rounded_rect(ctx, -cw * 0.5, -ch * 0.5 + 4, cw, ch, 12)
         ctx.set_source_rgba(0.04, 0.06, 0.10, 0.25)
         ctx.fill()
@@ -353,7 +366,7 @@ def cta_question_card(
             1,
             anchor="center",
             family="gmarket_bold",
-            size=32,
+            size=opt_size,
             fill=WHITE_RGBA,
             shadow_alpha=0,
         )

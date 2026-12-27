@@ -451,6 +451,37 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         surf.flush()
         self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
 
+    def test_auto_fit_cards_and_full_edge_reference_lines(self):
+        # 1) fit_font_size must strictly keep long Korean copy inside max_width
+        txt = "겨우 3.8km 떨어졌는데 날짜가 하루 다름"
+        fitted = typography.fit_font_size(txt, "gmarket_medium", max_width=460.0, start_size=31, min_size=16)
+        self.assertLessEqual(typography.measure_text_width(txt, "gmarket_medium", fitted), 460.0)
+
+        opt = "당장 타임머신 도전"
+        opt_sz = typography.fit_font_size(opt, "gmarket_bold", max_width=252.0, start_size=32, min_size=16)
+        self.assertLessEqual(typography.measure_text_width(opt, "gmarket_bold", opt_sz), 252.0)
+
+        # 2) Full-edge meridian_line & parallel_line must draw all the way to bottom/right canvas edges!
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 540, 960)
+        ctx = cairo.Context(surf)
+        ctx.scale(0.5, 0.5)
+        fr = Frame(ctx, surf, View.at(-168.99, 65.77, 11.5).tilted(17.5, 0.0), 1080, 1920, t=1.0, res=0.5)
+        fr.meridian_line(-168.99, dash=[18, 12], progress=1.0)
+        fr.parallel_line(65.77, dash=[16, 10], progress=1.0)
+        fr.apply_perspective_25d()
+        infographics.cream_card(
+            ctx, 540, 720, "시차 무려 21시간!", "겨우 3.8km 떨어졌는데 날짜가 하루 다름",
+            kicker="지구에서 가장 극단적인 시차", width=650, height=150, show_checkbox=True,
+        )
+        brand.cta_question_card(
+            ctx, "겨울에 빙판길 건너보고 싶나요?", option_a="당장 타임머신 도전", option_b="무서워서 패스",
+            kicker="댓글로 선택!", W=1080, y=1060.0,
+        )
+        surf.flush()
+        arr = np.frombuffer(surf.get_data(), dtype=np.uint8).reshape((960, 540, 4))
+        # Bottom edge row (y=950..959) around center meridian must have non-zero drawn pixels!
+        self.assertGreater(int(arr[950:960, 220:320, :3].sum()), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,7 +9,7 @@ import cairo
 
 from . import ease as E
 from .canvas import hex2rgb
-from .typography import paint_text
+from .typography import fit_font_size, measure_text_width, paint_text
 
 CREAM_BG = "#F7F3E9"
 CREAM_BORDER = "#D4CBB8"
@@ -63,7 +63,7 @@ def cream_card(
     alpha: float = 1.0,
     headline_size: int = 62,
 ) -> None:
-    """Bold centered archival cream paper data card with Gmarket Sans Bold numbers & animated [X] box."""
+    """Bold centered archival cream paper data card with guaranteed auto-fit text padding & non-overlapping [X] box."""
     if alpha <= 0.01 or scale <= 0.01:
         return
     ctx.save()
@@ -92,9 +92,11 @@ def cream_card(
     ctx.rectangle(x0 + 22, y0 + 2, width - 44, 7)
     ctx.fill()
 
-    # Optional centered top kicker ribbon
+    # Optional centered top kicker ribbon (auto-measured width + auto-fit font!)
     if kicker:
-        kw = max(170.0, len(kicker) * 24.0 + 48.0)
+        k_size = fit_font_size(kicker, "gmarket_bold", max_width=width - 108.0, start_size=22, min_size=15)
+        k_tw = measure_text_width(kicker, "gmarket_bold", k_size)
+        kw = min(width - 48.0, max(170.0, k_tw + 52.0))
         kh = 38.0
         _rounded_rect(ctx, -kw * 0.5, y0 - kh * 0.5, kw, kh, kh * 0.5)
         ctx.set_source_rgb(*hex2rgb(accent))
@@ -104,38 +106,47 @@ def cream_card(
         ctx.stroke()
         paint_text(
             ctx, kicker, 0, y0 + 1, anchor="center",
-            family="gmarket_bold", size=22, fill=(255, 255, 255, 255), shadow_alpha=0,
+            family="gmarket_bold", size=k_size, fill=(255, 255, 255, 255), shadow_alpha=0,
         )
 
-    text_cx = 36.0 if show_checkbox else 0.0
-
-    # Animated [X] Checkbox on the left
+    # Compute exact inner text content box so text NEVER collides with the [X] checkbox or card borders!
+    pad_r = 28.0
     if show_checkbox:
-        bx, by, bs = x0 + 44, -30, 60
+        bx, bs = x0 + 34.0, 56.0
+        by = -bs * 0.5 + 4.0
         _rounded_rect(ctx, bx, by, bs, bs, 8)
         ctx.set_source_rgb(1.0, 1.0, 1.0)
         ctx.fill_preserve()
         ctx.set_source_rgb(*hex2rgb(INK))
-        ctx.set_line_width(4.0)
+        ctx.set_line_width(3.8)
         ctx.stroke()
 
         if check_progress > 0:
             ctx.set_source_rgb(*hex2rgb(accent))
-            ctx.set_line_width(7.5)
+            ctx.set_line_width(7.0)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
             p1 = min(1.0, check_progress * 2.0)
             p2 = max(0.0, min(1.0, (check_progress - 0.5) * 2.0))
             if p1 > 0:
-                ctx.move_to(bx + 12, by + 12)
-                ctx.line_to(bx + 12 + 36 * p1, by + 12 + 36 * p1)
+                ctx.move_to(bx + 11, by + 11)
+                ctx.line_to(bx + 11 + 34 * p1, by + 11 + 34 * p1)
                 ctx.stroke()
             if p2 > 0:
-                ctx.move_to(bx + 48, by + 12)
-                ctx.line_to(bx + 48 - 36 * p2, by + 12 + 36 * p2)
+                ctx.move_to(bx + 45, by + 11)
+                ctx.line_to(bx + 45 - 34 * p2, by + 11 + 34 * p2)
                 ctx.stroke()
 
-    # Big bold centered Gmarket Sans Bold headline + subline
-    hy = -18 if subline else 2
+        content_left = bx + bs + 24.0
+    else:
+        content_left = x0 + 28.0
+
+    content_right = x0 + width - pad_r
+    avail_w = max(120.0, content_right - content_left)
+    text_cx = 0.5 * (content_left + content_right)
+
+    # Auto-fitted Gmarket Sans Bold headline + subline strictly inside [content_left, content_right]
+    h_size = fit_font_size(headline, "gmarket_bold", max_width=avail_w, start_size=headline_size, min_size=22)
+    hy = -16 if subline else 4
     paint_text(
         ctx,
         headline,
@@ -143,19 +154,20 @@ def cream_card(
         hy,
         anchor="center",
         family="gmarket_bold",
-        size=headline_size,
+        size=h_size,
         fill=CHARCOAL,
         shadow_alpha=0,
     )
     if subline:
+        s_size = fit_font_size(subline, "gmarket_medium", max_width=avail_w, start_size=28, min_size=17)
         paint_text(
             ctx,
             subline,
             text_cx,
-            40,
+            38,
             anchor="center",
             family="gmarket_medium",
-            size=31,
+            size=s_size,
             fill=MUTED_INK,
             shadow_alpha=0,
         )
