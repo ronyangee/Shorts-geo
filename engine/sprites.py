@@ -163,11 +163,8 @@ def person(
     prop: str | None = None,
     sign_text: str = "YES!",
 ) -> None:
-    """Studio v3 Kurzgesagt/Vox-style 2.3-head-tall editorial character with cel-shading, layered hair,
+    """Studio v3 articulated 2.3-head-tall editorial character with cel-shading, layered hair,
     2-segment articulated arms, chunky sneakers, 15 distinct roles, 18 actions, 10 moods & 14 props.
-
-    Tip: For maximum hero impact in foreground reactions, you can also use `engine.asset_pack.mascot(...)`
-    (16 pre-illustrated Vox/Kurzgesagt die-cut sticker poses of the Atlas Shorts channel mascot!).
     """
     if scale <= 0.01 or alpha <= 0.01 or pop_p <= 0.01:
         return
@@ -767,29 +764,6 @@ def person(
     ctx.pop_group_to_source()
     ctx.paint_with_alpha(alpha)
     ctx.restore()
-
-
-# Re-export the 16-pose Vox/Kurzgesagt editorial mascot sticker helper right on sprites!
-def mascot(
-    ctx: cairo.Context,
-    pose: str,
-    x: float,
-    y: float,
-    height_px: float = 240.0,
-    facing: int = 1,
-    t: float = 0.0,
-    pop_p: float = 1.0,
-    alpha: float = 1.0,
-    sticker: bool = True,
-    border_px: int = 10,
-    anim: str = "auto",
-    anchor: str = "bottom",
-) -> None:
-    from . import asset_pack
-    asset_pack.mascot(
-        ctx, pose, x, y, height_px=height_px, facing=facing, t=t,
-        pop_p=pop_p, alpha=alpha, sticker=sticker, border_px=border_px, anim=anim, anchor=anchor,
-    )
 
 
 # -------------------------------------------------------------- 1b. Marching Geo Crowd

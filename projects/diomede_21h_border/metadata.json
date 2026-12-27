@@ -1,0 +1,19 @@
+{
+  "title": "미국과 러시아, 고작 3.8km 거리인데 시차가 21시간인 이유",
+  "description": "미국과 러시아는 지구 반대편이 아니라 고작 3.8km 떨어져 있습니다. 알래스카와 러시아 사이 베링해협 한가운데 '디오메드 제도' 사이로 날짜변경선이 지나가면서, 걸어갈 거리인데도 왼쪽 러시아 섬은 내일(UTC+12), 오른쪽 미국 섬은 어제(UTC-9)로 무려 21시간 시차가 발생합니다.\n\n고작 3.8km 차이로 하루가 갈리는 섬, 겨울에 몰래 한 번 건너보고 싶나요?",
+  "hashtags": [
+    "#미국러시아",
+    "#디오메드제도",
+    "#날짜변경선",
+    "#지리상식",
+    "#지도쇼츠"
+  ],
+  "containsSyntheticMedia": false,
+  "topic_category": "single_topic_geography_twist",
+  "target_duration_sec": 33,
+  "fact_check": {
+    "distance_km": "3.8 km between Big Diomede (Russia, Ratmanov Island) and Little Diomede (USA, Krusenstern Island)",
+    "time_difference": "21 hours standard time (UTC+12 vs UTC-9; 20 hours during Alaska Daylight Time)",
+    "winter_ice_bridge": "Bering Strait sea ice frequently forms a walkable ice bridge in winter, though crossing the international border is strictly prohibited."
+  }
+}

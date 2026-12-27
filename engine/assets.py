@@ -312,51 +312,23 @@ class WorldLayer:
                 z_sc = max(pin.min_scale, min(pin.max_scale, pin.ref_width_deg / cur_width_deg))
 
             bob_y = math.sin(t * 3.8 + idx * 1.1) * pin.bob_amp if pin.bob_amp > 0 else 0.0
-            src_str = (pin.src or "").strip()
-            rendered_h = pin.base_px * z_sc * pop_s
+            path = resolve_asset_path(self.project_dir, (pin.src or "").strip())
+            if not path:
+                continue
+            surf = load_asset_surface(path, max_size=480, sticker=pin.sticker, border_px=pin.border_px)
+            target_max = pin.base_px * z_sc * pop_s
+            sw, sh = surf.get_width(), surf.get_height()
+            draw_sc = target_max / max(1.0, float(max(sw, sh)))
 
-            if src_str.startswith(("mascot:", "illus:", "emoji:")):
-                kind, item_name = src_str.split(":", 1)
-                if kind == "mascot":
-                    from . import asset_pack
-                    asset_pack.mascot(
-                        c, item_name, sx, sy + bob_y, height_px=rendered_h,
-                        t=t, pop_p=p_in, alpha=eff_a, sticker=pin.sticker,
-                        border_px=pin.border_px, anchor="center",
-                    )
-                elif kind == "illus":
-                    from . import illustrations
-                    illustrations.draw(
-                        c, item_name, sx, sy + bob_y, size=rendered_h,
-                        t=t, pop_p=p_in, alpha=eff_a, sticker=pin.sticker,
-                        rotation_deg=pin.rotation_deg,
-                    )
-                else:
-                    from . import emojis
-                    emojis.draw(
-                        c, item_name, sx, sy + bob_y, size=rendered_h,
-                        t=t, pop_p=p_in, alpha=eff_a, sticker=pin.sticker,
-                        rotation_deg=pin.rotation_deg,
-                    )
-                label_y = sy + bob_y + rendered_h * 0.5 + pin.label_dy
-            else:
-                path = resolve_asset_path(self.project_dir, src_str)
-                if not path:
-                    continue
-                surf = load_asset_surface(path, max_size=480, sticker=pin.sticker, border_px=pin.border_px)
-                target_max = rendered_h
-                sw, sh = surf.get_width(), surf.get_height()
-                draw_sc = target_max / max(1.0, float(max(sw, sh)))
-
-                c.save()
-                c.translate(sx, sy + bob_y)
-                if abs(pin.rotation_deg) > 0.01:
-                    c.rotate(math.radians(pin.rotation_deg))
-                c.scale(draw_sc, draw_sc)
-                c.set_source_surface(surf, -sw * 0.5, -sh * 0.5)
-                c.paint_with_alpha(eff_a)
-                c.restore()
-                label_y = sy + bob_y + (sh * draw_sc) * 0.5 + pin.label_dy
+            c.save()
+            c.translate(sx, sy + bob_y)
+            if abs(pin.rotation_deg) > 0.01:
+                c.rotate(math.radians(pin.rotation_deg))
+            c.scale(draw_sc, draw_sc)
+            c.set_source_surface(surf, -sw * 0.5, -sh * 0.5)
+            c.paint_with_alpha(eff_a)
+            c.restore()
+            label_y = sy + bob_y + (sh * draw_sc) * 0.5 + pin.label_dy
 
             if pin.label:
                 paint_text(
