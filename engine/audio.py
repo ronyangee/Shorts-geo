@@ -404,6 +404,103 @@ def sleigh_bells(dur: float = 0.72, gain: float = 0.56):
     return _norm(st) * gain
 
 
+def earth_rip(dur: float = 1.45, gain: float = 0.82):
+    """Realistic cinematic tectonic earth-crumble / landmass tear-off Foley SFX.
+    Combines: (1) sharp bedrock fracture snaps, (2) deep 30-75Hz earthquake rumble,
+    (3) cascading stereo gravel/rockfall debris, and (4) massive rising air-displacement swell.
+    """
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(911)
+
+    # 1) Deep tectonic earthquake sub-rumble (stereo low-passed noise + sweeping seismic fundamental)
+    wn_l = rng.standard_normal(n)
+    wn_r = rng.standard_normal(n)
+    rumble_fc = 42.0 + 48.0 * np.sin(np.pi * np.clip(t / max(0.05, dur), 0.0, 1.0))
+    rumble_l = _svf_bandpass(wn_l, rumble_fc, q=0.75) * 1.35
+    rumble_r = _svf_bandpass(wn_r, rumble_fc * 1.06, q=0.75) * 1.35
+    sub_f = 34.0 + 30.0 * np.exp(-t * 2.4) + 8.0 * np.sin(2 * np.pi * 6.5 * t)
+    sub_tone = np.tanh(np.sin(2 * np.pi * np.cumsum(sub_f) / SR) * 2.1) * 0.55
+    r_env = np.clip(t / 0.14, 0.0, 1.0) * np.exp(-np.maximum(0.0, t - 0.55) * 2.3)
+
+    L = (rumble_l + sub_tone) * r_env
+    R = (rumble_r + sub_tone) * r_env
+
+    # 2) Sharp seismic bedrock fracture cracks (t = 0.02..0.52s)
+    for k in range(11):
+        ct = 0.02 + (k / 11.0) * 0.48 + rng.uniform(-0.015, 0.015)
+        pos = max(0, int(ct * SR))
+        cn = min(n - pos, int(rng.uniform(0.035, 0.095) * SR))
+        if cn <= 16:
+            continue
+        tc = np.arange(cn) / SR
+        fc_crack = rng.uniform(720.0, 3200.0)
+        crack = _svf_bandpass(rng.standard_normal(cn), np.full(cn, fc_crack), q=0.85) * np.exp(-tc * rng.uniform(45.0, 95.0))
+        # Add dry low-mid stone snap body
+        snap = _svf_bandpass(rng.standard_normal(cn), np.full(cn, rng.uniform(180.0, 420.0)), q=1.1) * np.exp(-tc * 34.0) * 0.85
+        pan = rng.uniform(0.22, 0.78)
+        amp = rng.uniform(0.45, 0.95) * (0.7 + 0.5 * (k / 11.0))
+        L[pos : pos + cn] += (crack + snap) * (1.0 - pan) * amp
+        R[pos : pos + cn] += (crack + snap) * pan * amp
+
+    # 3) Cascading gravel & tumbling rockfall debris (t = 0.18..1.35s)
+    n_rocks = max(28, int(dur * 32))
+    for _ in range(n_rocks):
+        rt = rng.uniform(0.16, max(0.22, dur - 0.14))
+        pos = int(rt * SR)
+        rn = min(n - pos, int(rng.uniform(0.025, 0.085) * SR))
+        if rn <= 12:
+            continue
+        tr = np.arange(rn) / SR
+        fc_r = rng.uniform(420.0, 2400.0)
+        rock = _svf_bandpass(rng.standard_normal(rn), np.full(rn, fc_r), q=1.4) * np.exp(-tr * rng.uniform(35.0, 80.0))
+        pan = rng.uniform(0.12, 0.88)
+        amp = rng.uniform(0.18, 0.55) * np.exp(-max(0.0, rt - 0.45) * 1.4)
+        L[pos : pos + rn] += rock * (1.0 - pan) * amp
+        R[pos : pos + rn] += rock * pan * amp
+
+    # 4) Heavy rising air-displacement swell as the landmass lifts free
+    lift_fc = 140.0 + 480.0 * (np.clip(t / max(0.1, dur), 0.0, 1.0) ** 1.4)
+    lift_env = np.clip((t - 0.12) / 0.45, 0.0, 1.0) * np.exp(-np.maximum(0.0, t - 0.70) * 3.0)
+    L += _svf_bandpass(rng.standard_normal(n), lift_fc, q=0.9) * lift_env * 0.42
+    R += _svf_bandpass(rng.standard_normal(n), lift_fc * 1.05, q=0.9) * lift_env * 0.42
+
+    return _norm(np.stack([L, R], axis=1)) * gain
+
+
+def earth_slam(dur: float = 0.85, gain: float = 0.82):
+    """Heavy continental rock-slab slam + sub-bass seismic shockwave + brief gravel settle."""
+    n = max(1, int(dur * SR))
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(922)
+
+    # Massive seismic sub-drop (115Hz -> 24Hz)
+    f = 24.0 + 92.0 * np.exp(-t * 19.0)
+    sub = np.tanh(np.sin(2 * np.pi * np.cumsum(f) / SR) * 2.5) * np.exp(-t * 3.8)
+    # Stone-on-stone initial impact crunch
+    crunch_l = _svf_bandpass(rng.standard_normal(n), np.full(n, 380.0), q=0.75) * np.exp(-t * 28.0) * 0.78
+    crunch_r = _svf_bandpass(rng.standard_normal(n), np.full(n, 430.0), q=0.75) * np.exp(-t * 28.0) * 0.78
+    dust = _svf_bandpass(rng.standard_normal(n), np.full(n, 1650.0), q=0.9) * np.exp(-t * 14.0) * 0.28
+    L = sub + crunch_l + dust
+    R = sub + crunch_r + dust * 0.94
+
+    # 12 tiny settling gravel clicks (t = 0.06..0.55s)
+    for _ in range(12):
+        rt = rng.uniform(0.05, min(0.55, dur - 0.08))
+        pos = int(rt * SR)
+        rn = min(n - pos, int(0.04 * SR))
+        if rn <= 10:
+            continue
+        tr = np.arange(rn) / SR
+        gr = _svf_bandpass(rng.standard_normal(rn), np.full(rn, rng.uniform(600.0, 2200.0)), q=1.5) * np.exp(-tr * 65.0)
+        pan = rng.uniform(0.2, 0.8)
+        amp = rng.uniform(0.12, 0.34) * np.exp(-rt * 3.0)
+        L[pos : pos + rn] += gr * (1.0 - pan) * amp
+        R[pos : pos + rn] += gr * pan * amp
+
+    return _norm(np.stack([L, R], axis=1)) * gain
+
+
 SFX_GEN = dict(
     whoosh=whoosh,
     swish=swish,
@@ -419,6 +516,8 @@ SFX_GEN = dict(
     vhs_ff=vhs_ff,
     shimmer=shimmer,
     sleigh_bells=sleigh_bells,
+    earth_rip=earth_rip,
+    earth_slam=earth_slam,
     # Viral Meme & Geopolitical SFX
     vine_boom=vine_boom,
     applause=applause,

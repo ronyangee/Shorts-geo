@@ -482,7 +482,28 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         # Bottom edge row (y=950..959) around center meridian must have non-zero drawn pixels!
         self.assertGreater(int(arr[950:960, 220:320, :3].sum()), 0)
 
+    def test_tectonic_foley_sfx_earth_rip_and_slam(self):
+        self.assertIn("earth_rip", audio.SFX_GEN)
+        self.assertIn("earth_slam", audio.SFX_GEN)
+        rip = audio.earth_rip(dur=1.45, gain=0.88)
+        slam = audio.earth_slam(dur=0.85, gain=0.88)
+        self.assertEqual(rip.ndim, 2)
+        self.assertEqual(rip.shape[1], 2)
+        self.assertEqual(slam.ndim, 2)
+        self.assertEqual(slam.shape[1], 2)
+        self.assertGreater(float(np.abs(rip).max()), 0.35)
+        self.assertGreater(float(np.abs(slam).max()), 0.35)
+        self.assertLessEqual(float(np.abs(rip).max()), 1.0)
+        self.assertLessEqual(float(np.abs(slam).max()), 1.0)
+        track = audio.build_sfx_track(
+            [(0.1, "earth_rip", {"dur": 1.2}), (1.5, "earth_slam", {"dur": 0.7})],
+            duration=2.5,
+        )
+        self.assertEqual(track.shape[1], 2)
+        self.assertGreater(float(np.abs(track).max()), 0.3)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 

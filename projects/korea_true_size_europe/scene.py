@@ -92,26 +92,28 @@ MEMES = [
     ),
 ]
 
-# Crisp tactile SFX synced to every 2.8D lift, drag, drop-slam, and titan reveal
+# Realistic tectonic Foley SFX synced to every bedrock rip, 2.8D drag, continental drop-slam & titan reveal
 SFX = [
-    (0.05, "boom", {"gain": 0.56}),
-    (T_PLUCK, "pop", {"f0": 460.0, "gain": 0.56}),
-    (2.15, "whoosh", {"dur": 0.90, "gain": 0.52}),
-    (T_BELUX + 0.55, "thump", {"gain": 0.62}),     # Slam #1: Belgium + Luxembourg
-    (T_SWISS - 0.30, "whoosh", {"dur": 0.55, "gain": 0.42}),
-    (T_SWISS + 0.40, "thump", {"gain": 0.62}),     # Slam #2: Switzerland
-    (T_NL_BE - 0.15, "whoosh", {"dur": 0.55, "gain": 0.44}),
-    (T_NL_BE + 0.60, "thump", {"gain": 0.60}),     # Slam #3: Netherlands + Belgium
+    (0.05, "boom", {"gain": 0.50}),
+    (0.38, "earth_rip", {"dur": 1.65, "gain": 0.94}),     # Realistic cracking bedrock + earthquake rumble + rockfall!
+    (2.15, "whoosh", {"dur": 0.92, "gain": 0.54}),
+    (T_BELUX + 0.52, "earth_slam", {"dur": 0.82, "gain": 0.86}),   # Heavy stone-slab slam #1: Belgium + Lux
+    (T_SWISS - 0.30, "whoosh", {"dur": 0.55, "gain": 0.44}),
+    (T_SWISS + 0.35, "earth_slam", {"dur": 0.82, "gain": 0.86}),   # Heavy stone-slab slam #2: Switzerland
+    (T_NL_BE - 0.15, "whoosh", {"dur": 0.55, "gain": 0.46}),
+    (T_NL_BE + 0.55, "earth_slam", {"dur": 0.82, "gain": 0.86}),   # Heavy stone-slab slam #3: NL + Belgium
     (T_HALF_EU - 0.25, "riser", {"dur": 0.60, "gain": 0.38}),
     (T_HALF_EU, "ding", {"gain": 0.54}),
     (T_POP, "whoosh", {"dur": 0.65, "gain": 0.44}),
-    (19.30, "tick", {"gain": 0.42}),
-    (19.85, "tick", {"gain": 0.42}),
-    (20.40, "tick", {"gain": 0.44}),
-    (23.50, "whoosh", {"dur": 0.95, "gain": 0.52}),
-    (T_SNAP_BACK, "thump", {"gain": 0.66}),        # Magnetic snap back into Korean Peninsula!
-    (T_CHINA, "boom", {"gain": 0.64}),             # China 95x erupt!
-    (T_RUSSIA, "boom", {"gain": 0.68}),            # Russia 170x erupt!
+    (18.10, "tick", {"gain": 0.42}),
+    (18.44, "tick", {"gain": 0.42}),
+    (18.78, "tick", {"gain": 0.44}),
+    (19.12, "tick", {"gain": 0.44}),
+    (19.46, "tick", {"gain": 0.46}),
+    (23.50, "whoosh", {"dur": 0.95, "gain": 0.54}),
+    (T_SNAP_BACK - 0.05, "earth_slam", {"dur": 0.95, "gain": 0.94}),  # Tectonic magnetic snap-back into Korea!
+    (T_CHINA, "boom", {"gain": 0.66}),
+    (T_RUSSIA, "boom", {"gain": 0.70}),
     (T_PUNCHLINE, "ding", {"gain": 0.50}),
 ]
 
@@ -124,7 +126,7 @@ EU_PARK_LL = (7.20, 49.60)
 CHINA_LL = (103.5, 35.8)
 RUSSIA_LL = (94.0, 62.5)
 
-# 26 European sovereign nations smaller than South Korea (~100,432 km²)
+# 24 European sovereign nations smaller than South Korea (~100,432 km²)
 SMALLER_EU_NAMES = [
     "Belgium", "Luxembourg", "Netherlands", "Switzerland",
     "Portugal", "Hungary", "Austria", "Czechia", "Serbia", "Ireland",
@@ -143,26 +145,26 @@ POP_TOP5 = [
 ]
 
 # Dynamic 2.8D Tilted Camera Views (continuous motion, ZERO black margins, ZERO 10s static hold!)
-V_KR_START = View.at(127.8, 36.4, 12.0, pitch=23.0, bearing=-2.5)
+V_KR_START = View.at(127.8, 37.35, 12.0, pitch=22.0, bearing=-3.0)
 V_EU_WIDE_IN = View.fit_points(
     [(2.5, 45.8), (11.2, 53.6), BELUX_LL, SWISS_LL],
     W=W, H=H, pad_left=0.14, pad_right=0.18, pad_top=0.22, pad_bottom=0.34, min_width_deg=17.5,
-).tilted(24.0, 2.0)
+).tilted(24.5, 2.0)
 
 V_BELUX = View.fit_points(
     [(2.4, 49.2), (7.6, 52.2), BELUX_LL],
     W=W, H=H, pad_left=0.15, pad_right=0.18, pad_top=0.22, pad_bottom=0.35, min_width_deg=10.8,
-).tilted(25.5, -2.0)
+).tilted(26.0, -2.0)
 
 V_SWISS = View.fit_points(
     [(5.6, 45.4), (10.8, 48.2), SWISS_LL],
     W=W, H=H, pad_left=0.15, pad_right=0.18, pad_top=0.22, pad_bottom=0.35, min_width_deg=10.8,
-).tilted(25.5, 2.5)
+).tilted(26.0, 2.5)
 
 V_NL_BE = View.fit_points(
     [(2.4, 49.4), (7.8, 53.6), NL_BE_LL],
     W=W, H=H, pad_left=0.14, pad_right=0.18, pad_top=0.22, pad_bottom=0.35, min_width_deg=11.8,
-).tilted(24.5, -1.5)
+).tilted(25.0, -1.5)
 
 V_EU_ALL = View.fit_points(
     [(-8.5, 37.5), (34.0, 60.0), (12.0, 49.0)],
@@ -174,7 +176,7 @@ V_EU_POP = View.fit_points(
     W=W, H=H, pad_left=0.10, pad_right=0.15, pad_top=0.22, pad_bottom=0.33, min_width_deg=56.0,
 ).tilted(17.5, 0.5)
 
-V_KR_RETURN = View.at(127.8, 36.4, 15.0, pitch=23.5, bearing=2.0)
+V_KR_RETURN = View.at(127.8, 36.4, 14.5, pitch=24.5, bearing=2.0)
 
 V_GIANTS = View.fit_points(
     [(74.0, 22.0), (144.0, 68.5), KR_HOME_LL, CHINA_LL],
@@ -183,7 +185,7 @@ V_GIANTS = View.fit_points(
 
 CAM = (
     CameraPath(V_KR_START, breathe_amp=0.0022)
-    .drift(0.0, 2.20, zoom=1.05)
+    .drift(0.0, 2.20, zoom=1.08, dpitch=6.5, dbearing=2.5)
     .fly(2.20, 3.15, V_EU_WIDE_IN, rho=1.22)
     .drift(3.15, 4.85, zoom=1.03)
     .fly(4.85, 5.65, V_BELUX, rho=1.14)
@@ -200,11 +202,16 @@ CAM = (
     .drift(24.55, 28.05, zoom=1.03)
     .fly(28.05, 31.60, V_GIANTS, rho=1.22)
     .drift(31.60, DURATION, zoom=1.015)
-    .punch(T_PLUCK, 0.24, 0.96)
-    .punch(T_BELUX + 0.55, 0.25, 0.95)
-    .punch(T_SWISS + 0.40, 0.25, 0.95)
-    .punch(T_NL_BE + 0.60, 0.25, 0.95)
-    .punch(T_SNAP_BACK, 0.28, 0.94)
+    .punch(T_PLUCK, 0.30, 0.94)
+    .shake(0.42, dur=1.25, px=18.0, freq=40.0)          # Earthquake camera rumble while Korea rips free!
+    .punch(T_BELUX + 0.52, 0.28, 0.94)
+    .shake(T_BELUX + 0.52, dur=0.34, px=13.0, freq=36.0)
+    .punch(T_SWISS + 0.35, 0.28, 0.94)
+    .shake(T_SWISS + 0.35, dur=0.34, px=13.0, freq=36.0)
+    .punch(T_NL_BE + 0.55, 0.28, 0.94)
+    .shake(T_NL_BE + 0.55, dur=0.34, px=13.0, freq=36.0)
+    .punch(T_SNAP_BACK - 0.05, 0.32, 0.93)
+    .shake(T_SNAP_BACK - 0.05, dur=0.44, px=16.0, freq=36.0)
     .punch(T_CHINA, 0.28, 0.96)
     .punch(T_RUSSIA, 0.30, 0.95)
 )
@@ -292,6 +299,384 @@ def _project_rings_25d(rings: list[np.ndarray], H_mat: np.ndarray | None) -> lis
     return out
 
 
+def _transform_rings_local(
+    rings: list[np.ndarray], cx: float, cy: float, dx: float = 0.0, dy: float = 0.0, sc: float = 1.0
+) -> list[np.ndarray]:
+    res = []
+    for r in rings:
+        nr = np.empty_like(r)
+        nr[:, 0] = (r[:, 0] - cx) * sc + cx + dx
+        nr[:, 1] = (r[:, 1] - cy) * sc + cy + dy
+        res.append(nr)
+    return res
+
+
+def _draw_bedrock_pit(
+    fr: Frame,
+    kr_shape: geo.Shape,
+    t: float,
+    alpha: float,
+    H_mat: np.ndarray | None,
+    fresh_rip: bool = True,
+) -> tuple[list[np.ndarray], float, float]:
+    """Draws a realistic 3D recessed rocky tectonic chasm left behind when South Korea tears out of the map!
+    - Stepped geological strata descending into dark bedrock (topsoil -> weathered granite -> basalt -> dark abyss).
+    - Jagged fault-line cracks radiating into surrounding terrain with brief warm molten-amber fissure glow during rip.
+    """
+    ctx = fr.ctx
+    raw_sr = fr.screen_rings(fr.wrap_rings(kr_shape.merc_rings))
+    if not raw_sr:
+        return ([], 540.0, 960.0)
+    ground_rings = _project_rings_25d(raw_sr, H_mat)
+    main_ring = max(ground_rings, key=lambda a: len(a))
+    mx0, my0, mx1, my1 = rings_bbox([main_ring])
+    m_cx, m_cy = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
+    if alpha <= 0.01:
+        return (ground_rings, m_cx, m_cy)
+
+    # Outer ground-lip fracture shadow (carves the hole visibly into the satellite terrain)
+    ctx.save()
+    _trace_rings(ctx, ground_rings)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.set_source_rgba(0.03, 0.04, 0.06, 0.62 * alpha)
+    ctx.set_line_width(14.0)
+    ctx.stroke()
+    ctx.restore()
+
+    # Stepped 3D geological strata walls inside the recessed cavity (clipped cleanly to footprint)
+    ctx.save()
+    _trace_rings(ctx, ground_rings)
+    ctx.clip()
+
+    # Fill base cavity with rich broken topsoil rim
+    ctx.set_source_rgba(0.32, 0.25, 0.19, 0.96 * alpha)
+    ctx.paint()
+
+    # Descending rock ledges shifted downward-right to fake recessed 3D depth
+    strata = [
+        (0.965, 2.5, 4.5, (0.24, 0.19, 0.15, 0.96)),   # Upper sandstone/granite shelf
+        (0.925, 5.0, 9.5, (0.16, 0.13, 0.11, 0.97)),   # Mid dark granite ledge
+        (0.875, 7.5, 14.5, (0.09, 0.08, 0.08, 0.98)),  # Deep fractured basalt wall
+        (0.815, 10.0, 20.0, (0.04, 0.05, 0.07, 0.99)), # Abyssal bedrock pit floor
+    ]
+    for sc, dx, dy, (r, g, b, a_s) in strata:
+        layer_rings = _transform_rings_local(ground_rings, m_cx, m_cy, dx=dx, dy=dy, sc=sc)
+        _trace_rings(ctx, layer_rings)
+        ctx.set_source_rgba(r, g, b, a_s * alpha)
+        ctx.fill()
+
+    # Subtle deep-earth warm fissure glow inside the chasm while cracking free (0.30 - 1.65s)
+    if fresh_rip and 0.28 <= t <= 1.75:
+        glow_a = E.envelope(t, 0.28, 1.75, 0.16, 0.65) * alpha
+        rg = cairo.RadialGradient(m_cx, m_cy + 12.0, 6.0, m_cx, m_cy + 12.0, max(mx1 - mx0, my1 - my0) * 0.72)
+        rg.add_color_stop_rgba(0.0, 1.0, 0.56, 0.16, 0.42 * glow_a)
+        rg.add_color_stop_rgba(0.55, 0.78, 0.28, 0.08, 0.22 * glow_a)
+        rg.add_color_stop_rgba(1.0, 0.04, 0.05, 0.07, 0.0)
+        ctx.set_source(rg)
+        ctx.paint()
+
+    # Inner recessed cliff rim shadow along the top-left lip
+    _trace_rings(ctx, ground_rings)
+    ctx.set_source_rgba(0.02, 0.02, 0.03, 0.75 * alpha)
+    ctx.set_line_width(6.5)
+    ctx.stroke()
+    ctx.restore()
+
+    # Crisp jagged coastline rim highlight (cracked earth lip; warm gold lock-in glow on return)
+    ctx.save()
+    _trace_rings(ctx, ground_rings)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    if fresh_rip:
+        crack_heat = E.envelope(t, 0.28, 1.45, 0.12, 0.50)
+        if crack_heat > 0.01:
+            ctx.set_source_rgba(1.0, 0.62, 0.18, 0.52 * crack_heat * alpha)
+            ctx.set_line_width(11.0)
+            ctx.stroke_preserve()
+            ctx.set_source_rgba(1.0, 0.88, 0.52, 0.92 * crack_heat * alpha)
+            ctx.set_line_width(3.4)
+            ctx.stroke_preserve()
+        ctx.set_source_rgba(0.62, 0.52, 0.40, 0.78 * alpha)
+        ctx.set_line_width(2.4)
+        ctx.stroke()
+    else:
+        # Returning snap-back: subtle golden alignment seam around the socket
+        ctx.set_source_rgba(1.0, 0.82, 0.30, 0.44 * alpha)
+        ctx.set_line_width(10.0)
+        ctx.stroke_preserve()
+        ctx.set_source_rgba(1.0, 0.92, 0.58, 0.92 * alpha)
+        ctx.set_line_width(2.8)
+        ctx.stroke()
+    ctx.restore()
+
+    # Radiating jagged tectonic fault-line cracks around the Korean Peninsula during the initial rip!
+    if fresh_rip and 0.25 <= t <= 1.95 and len(main_ring) >= 16:
+        crack_grow = E.out_cubic(E.clamp((t - 0.25) / 0.45))
+        crack_fade = E.envelope(t, 0.25, 1.95, 0.08, 0.55) * alpha
+        n_cracks = 20
+        step = max(1, len(main_ring) // n_cracks)
+        ctx.save()
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.set_line_join(cairo.LINE_JOIN_MITER)
+        for i in range(n_cracks):
+            pt = main_ring[(i * step) % len(main_ring)]
+            px, py = float(pt[0]), float(pt[1])
+            dx, dy = px - m_cx, py - m_cy
+            dist = math.hypot(dx, dy) + 1e-6
+            ux, uy = dx / dist, dy / dist
+            # Deterministic dramatic fault crack length & jagged kinks
+            seed_a = math.sin(i * 12.9898 + 4.1414) * 43758.5453
+            frac_a = seed_a - math.floor(seed_a)
+            length = (34.0 + frac_a * 56.0) * crack_grow
+            pts = [(px, py)]
+            cur_x, cur_y = px, py
+            tx, ty = -uy, ux
+            for seg in range(1, 5):
+                s_val = math.sin((i * 7 + seg) * 78.233) * 43758.5453
+                kink = ((s_val - math.floor(s_val)) - 0.5) * 20.0
+                cur_x = px + ux * (length * seg / 4.0) + tx * kink
+                cur_y = py + uy * (length * seg / 4.0) + ty * kink
+                pts.append((cur_x, cur_y))
+
+            # Wide dark fractured earth fissure
+            ctx.new_path()
+            ctx.move_to(*pts[0])
+            for qx, qy in pts[1:]:
+                ctx.line_to(qx, qy)
+            ctx.set_source_rgba(0.03, 0.02, 0.02, 0.92 * crack_fade)
+            ctx.set_line_width(6.0)
+            ctx.stroke_preserve()
+
+            # Glowing molten-amber tectonic stress fracture core
+            spark_a = E.envelope(t, 0.26, 1.35, 0.08, 0.45) * crack_fade
+            if spark_a > 0.02:
+                ctx.set_source_rgba(1.0, 0.58, 0.14, 0.55 * spark_a)
+                ctx.set_line_width(8.5)
+                ctx.stroke_preserve()
+                ctx.set_source_rgba(1.0, 0.84, 0.36, 0.96 * spark_a)
+                ctx.set_line_width(2.6)
+                ctx.stroke()
+            else:
+                ctx.new_path()
+        ctx.restore()
+
+    return (ground_rings, m_cx, m_cy)
+
+
+def _draw_tectonic_debris(
+    ctx: cairo.Context,
+    ground_rings: list[np.ndarray],
+    m_cx: float,
+    m_cy: float,
+    t: float,
+    t0: float = 0.40,
+) -> None:
+    """Dramatic billowing volumetric mineral dust plumes & erupting angular boulders as Korea rips free!"""
+    dt = t - t0
+    if dt < 0.0 or dt > 2.20 or not ground_rings:
+        return
+    main_ring = max(ground_rings, key=lambda a: len(a))
+    if len(main_ring) < 12:
+        return
+
+    # 1) Dense billowing volumetric mineral dust clouds erupting from the torn coastline & beneath the rock cliff!
+    n_puffs = 28
+    step_p = max(1, len(main_ring) // n_puffs)
+    ctx.save()
+    for i in range(n_puffs):
+        s1 = math.sin(i * 19.31 + 1.7) * 43758.5453
+        f1 = s1 - math.floor(s1)
+        s2 = math.sin(i * 41.73 + 5.3) * 43758.5453
+        f2 = s2 - math.floor(s2)
+
+        delay = f1 * 0.26
+        lt = dt - delay
+        if lt <= 0.0 or lt >= 1.75:
+            continue
+        u = lt / 1.75
+        pt = main_ring[(i * step_p) % len(main_ring)]
+        px, py = float(pt[0]), float(pt[1])
+        ux, uy = px - m_cx, py - m_cy
+        mag = math.hypot(ux, uy) + 1e-6
+        ux, uy = ux / mag, uy / mag
+
+        spread = E.out_cubic(u) * (54.0 + f2 * 96.0)
+        cx_p = px + ux * spread
+        cy_p = py + uy * spread - E.out_cubic(u) * (24.0 + f1 * 40.0)
+        rad = (28.0 + f2 * 34.0) * (0.55 + 1.75 * E.out_cubic(u))
+        pa = math.sin(min(1.0, u / 0.18) * math.pi * 0.5) * ((1.0 - u) ** 1.35) * 0.66
+
+        rg = cairo.RadialGradient(cx_p, cy_p, rad * 0.10, cx_p, cy_p, rad)
+        rg.add_color_stop_rgba(0.0, 0.90, 0.85, 0.77, pa)
+        rg.add_color_stop_rgba(0.50, 0.70, 0.64, 0.56, pa * 0.62)
+        rg.add_color_stop_rgba(1.0, 0.45, 0.40, 0.34, 0.0)
+        ctx.set_source(rg)
+        ctx.arc(cx_p, cy_p, rad, 0.0, math.tau)
+        ctx.fill()
+    ctx.restore()
+
+    # 2) Erupting angular rock boulders & tumbling soil clods with ballistic parabolic arcs + spin
+    n_rocks = 52
+    step_r = max(1, len(main_ring) // n_rocks)
+    rock_palette = [
+        (0.50, 0.41, 0.32),  # Topsoil boulder
+        (0.40, 0.35, 0.30),  # Weathered granite
+        (0.28, 0.25, 0.22),  # Dark basalt chunk
+        (0.62, 0.55, 0.46),  # Sunlit limestone shard
+    ]
+    ctx.save()
+    for i in range(n_rocks):
+        s1 = math.sin(i * 12.9898 + 3.1) * 43758.5453
+        f1 = s1 - math.floor(s1)
+        s2 = math.sin(i * 78.233 + 9.4) * 43758.5453
+        f2 = s2 - math.floor(s2)
+        s3 = math.sin(i * 37.719 + 2.2) * 43758.5453
+        f3 = s3 - math.floor(s3)
+
+        # 65% initial explosive fault blast + 35% tumbling rockfall cascading from rising cliff belly
+        is_crumb = (i % 10) >= 6
+        delay = (0.30 + f1 * 0.80) if is_crumb else (f1 * 0.22)
+        lt = dt - delay
+        life = 1.35 if is_crumb else 1.65
+        if lt <= 0.0 or lt >= life:
+            continue
+        u = lt / life
+        alpha_r = min(1.0, lt / 0.05) * max(0.0, 1.0 - max(0.0, (u - 0.68) / 0.32))
+
+        pt = main_ring[(i * step_r) % len(main_ring)]
+        px, py = float(pt[0]), float(pt[1])
+        ux, uy = px - m_cx, py - m_cy
+        mag = math.hypot(ux, uy) + 1e-6
+        ux, uy = ux / mag, uy / mag
+
+        if is_crumb:
+            # Detaches from lifted rock cliff underside and tumbles down into the dark bedrock chasm
+            start_y = py - 52.0 * E.clamp(delay / 0.85)
+            vx = ux * (22.0 + f2 * 48.0)
+            vy = -30.0 + f3 * 45.0
+            g = 520.0
+            rx = px + vx * lt
+            ry = start_y + vy * lt + 0.5 * g * (lt ** 2)
+            size = 5.0 + f2 * 7.5
+        else:
+            # Blasts outward & upward from the fault line, tumbling dramatically under gravity
+            speed = 80.0 + f2 * 185.0
+            vx = ux * speed + (f3 - 0.5) * 55.0
+            vy = uy * speed * 0.55 - (155.0 + f3 * 205.0)
+            g = 540.0
+            rx = px + vx * lt
+            ry = py + vy * lt + 0.5 * g * (lt ** 2)
+            size = 6.5 + f2 * 11.5
+
+        rot = f3 * math.tau + (4.5 + f1 * 8.5) * lt * (1.0 if i % 2 == 0 else -1.0)
+        rc = rock_palette[i % len(rock_palette)]
+
+        # Irregular 5-vertex angular rock boulder with crisp shadow & sunlit mineral facet
+        ctx.save()
+        ctx.translate(rx, ry)
+        ctx.rotate(rot)
+        ctx.new_path()
+        for k in range(5):
+            ang = k * (math.tau / 5.0) + (f1 * 0.4 if k % 2 else -f2 * 0.3)
+            rr = size * (0.68 + 0.46 * ((k * 37 + i * 13) % 7) / 6.0)
+            vx_p, vy_p = math.cos(ang) * rr, math.sin(ang) * rr
+            if k == 0:
+                ctx.move_to(vx_p, vy_p)
+            else:
+                ctx.line_to(vx_p, vy_p)
+        ctx.close_path()
+        ctx.set_source_rgba(rc[0], rc[1], rc[2], 0.97 * alpha_r)
+        ctx.fill_preserve()
+        ctx.set_source_rgba(0.05, 0.04, 0.04, 0.92 * alpha_r)
+        ctx.set_line_width(1.8)
+        ctx.stroke()
+
+        # Sunlit mineral top facet highlight
+        ctx.set_source_rgba(0.96, 0.91, 0.82, 0.55 * alpha_r)
+        ctx.arc(-size * 0.22, -size * 0.24, max(1.4, size * 0.26), 0.0, math.tau)
+        ctx.fill()
+        ctx.restore()
+    ctx.restore()
+
+
+def _draw_impact_dust(
+    ctx: cairo.Context,
+    cx: float,
+    cy: float,
+    t: float,
+    t_hit: float,
+    radius: float = 235.0,
+) -> None:
+    """Dramatic perimeter-erupting seismic dust shockwave + billowing smoke clouds + flying rocks on continental slam!"""
+    dt = t - t_hit
+    if dt < 0.0 or dt > 1.45:
+        return
+    u = dt / 1.45
+    ease_u = E.out_cubic(u)
+
+    # Start right around Korea's outer coastline (~115px) so dust erupts visibly PAST the slab edges immediately!
+    base_r = radius * 0.48
+    ring_r = base_r + radius * 1.15 * ease_u
+    ring_a = (1.0 - u) ** 1.45
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.scale(1.0, 0.78)
+    # Outer wide dusty shockwave halo
+    ctx.set_source_rgba(0.92, 0.87, 0.78, 0.72 * ring_a)
+    ctx.set_line_width(max(2.0, 18.0 * (1.0 - ease_u)))
+    ctx.arc(0.0, 0.0, ring_r, 0.0, math.tau)
+    ctx.stroke()
+    # Secondary inner warm seismic gold-dust ring
+    if u < 0.88:
+        u2 = u / 0.88
+        ctx.set_source_rgba(1.0, 0.88, 0.56, 0.55 * ((1.0 - u2) ** 1.35))
+        ctx.set_line_width(max(1.5, 8.0 * (1.0 - u2)))
+        ctx.arc(0.0, 0.0, base_r * 0.88 + radius * 0.85 * E.out_cubic(u2), 0.0, math.tau)
+        ctx.stroke()
+    ctx.restore()
+
+    # 20 dense billowing impact dust puffs blasting outward from underneath Korea's perimeter
+    ctx.save()
+    for i in range(20):
+        ang = i * (math.tau / 20.0) + math.sin(i * 9.7) * 0.14
+        s1 = math.sin(i * 23.17 + t_hit) * 43758.5453
+        f1 = s1 - math.floor(s1)
+        dist = base_r * (0.85 + 0.25 * f1) + radius * (0.65 + 0.45 * f1) * ease_u
+        px = cx + math.cos(ang) * dist
+        py = cy + math.sin(ang) * dist * 0.78 - ease_u * (14.0 + f1 * 24.0)
+        rad = (26.0 + f1 * 28.0) * (0.65 + 1.45 * ease_u)
+        pa = min(1.0, dt / 0.07) * ((1.0 - u) ** 1.40) * 0.62
+
+        rg = cairo.RadialGradient(px, py, rad * 0.1, px, py, rad)
+        rg.add_color_stop_rgba(0.0, 0.91, 0.86, 0.78, pa)
+        rg.add_color_stop_rgba(0.52, 0.72, 0.66, 0.58, pa * 0.58)
+        rg.add_color_stop_rgba(1.0, 0.46, 0.41, 0.35, 0.0)
+        ctx.set_source(rg)
+        ctx.arc(px, py, rad, 0.0, math.tau)
+        ctx.fill()
+    ctx.restore()
+
+    # 18 angular impact rock chips skittering outward past the slab perimeter
+    if dt < 0.95:
+        pu = dt / 0.95
+        ctx.save()
+        for i in range(18):
+            ang = i * (math.tau / 18.0) + 0.20
+            s2 = math.sin(i * 51.4 + t_hit * 3.1) * 43758.5453
+            f2 = s2 - math.floor(s2)
+            spd = 135.0 + f2 * 185.0
+            rx = cx + math.cos(ang) * (base_r * 0.92 + spd * dt)
+            ry = cy + math.sin(ang) * (base_r * 0.92 + spd * dt) * 0.76 - (115.0 + f2 * 65.0) * dt + 260.0 * (dt ** 2)
+            pa = (1.0 - pu) ** 1.25
+            sz = 4.2 + f2 * 5.0
+            ctx.set_source_rgba(0.38, 0.32, 0.26, 0.95 * pa)
+            ctx.arc(rx, ry, sz, 0.0, math.tau)
+            ctx.fill()
+            ctx.set_source_rgba(0.92, 0.87, 0.78, 0.55 * pa)
+            ctx.arc(rx - sz * 0.25, ry - sz * 0.25, sz * 0.35, 0.0, math.tau)
+            ctx.fill()
+        ctx.restore()
+
+
 def _draw_korea_28d(
     fr: Frame,
     kr_shape: geo.Shape,
@@ -302,11 +687,12 @@ def _draw_korea_28d(
     alpha: float = 1.0,
     t: float = 0.0,
     show_label: bool = True,
+    jitter_amp: float = 0.0,
 ) -> tuple[float, float]:
-    """Renders South Korea as a tactile 2.8D extruded floating 3D puzzle slab at true spherical Earth size!
+    """Renders South Korea as a realistic, tactile 2.8D extruded continental rock-crust slab at true spherical size!
     - `lift = 0.0`: flush on the map (pixel-aligned with 2.5D warped terrain)
-    - `lift = 1.0`: lifted high in 2.8D air with soft offset ground shadow, 16px extruded 3D bevel wall,
-      vibrant Taegeukgi flag top face, and crisp glossy rim highlight!
+    - `lift = 1.0`: lifted dramatically high in 2.8D air with deep feathered ground shadow, up to 28px realistic
+      stratified geological earth/rock crust side-wall, sunlit Taegeukgi top face, and crisp rim bevel!
     """
     if alpha <= 0.01:
         return (540.0, 960.0)
@@ -319,8 +705,6 @@ def _draw_korea_28d(
 
     # Project all vertices through the 2.5D homography so the slab sits razor-sharp above the tilted map
     ground_rings = _project_rings_25d(raw_sr, H_mat)
-    x0, y0, x1, y1 = rings_bbox(ground_rings)
-    cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
 
     # Keep only rings reasonably close to mainland Korea so distant islets don't stretch the flag
     main_ring = max(ground_rings, key=lambda a: len(a))
@@ -328,56 +712,99 @@ def _draw_korea_28d(
     m_cx, m_cy = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
     m_span = max(mx1 - mx0, my1 - my0, 30.0)
 
-    # Lift kinematics: floating height + perspective zoom-closer + subtle gentle hover bob
-    bob = math.sin(t * 4.5) * 4.5 * lift
-    elev_y = -lift * 64.0 + bob
-    elev_scale = 1.0 + lift * 0.085
+    # Micro seismic tremor jitter right as the landmass breaks free from bedrock
+    jx = math.sin(t * 78.0) * jitter_amp if jitter_amp > 0.0 else 0.0
+    jy = math.cos(t * 91.0) * jitter_amp * 0.7 if jitter_amp > 0.0 else 0.0
 
-    def _transform_rings(rings, dx: float, dy: float, sc: float) -> list[np.ndarray]:
-        res = []
-        for r in rings:
-            nr = np.empty_like(r)
-            nr[:, 0] = (r[:, 0] - m_cx) * sc + m_cx + dx
-            nr[:, 1] = (r[:, 1] - m_cy) * sc + m_cy + dy
-            res.append(nr)
-        return res
+    # Dramatic lift kinematics: high 2.8D elevation + slight oblique leftward pull revealing dark bedrock chasm beneath!
+    bob = math.sin(t * 4.5) * 4.8 * lift
+    elev_y = -lift * 102.0 + bob + jy
+    elev_x = -lift * 16.0 + jx
+    elev_scale = 1.0 + lift * 0.13
 
-    # 1) Soft multi-layer cast shadow ON the tilted map ground plane!
-    sh_dx = 10.0 + lift * 28.0
-    sh_dy = 12.0 + lift * 46.0
+    # 1) Deep multi-layer feathered cast shadow ON the tilted map ground plane!
+    sh_dx = 16.0 + lift * 44.0
+    sh_dy = 18.0 + lift * 68.0
     ctx.save()
-    for step, (ox, oy, a_sh) in enumerate((
-        (sh_dx * 1.15, sh_dy * 1.15, 0.14),
-        (sh_dx * 1.00, sh_dy * 1.00, 0.24),
-        (sh_dx * 0.85, sh_dy * 0.85, 0.22),
-    )):
-        sh_rings = _transform_rings(ground_rings, ox, oy, 1.0 + lift * 0.02)
+    for ox, oy, sc_sh, a_sh in (
+        (sh_dx * 1.24, sh_dy * 1.24, 1.0 + lift * 0.06, 0.10),
+        (sh_dx * 1.12, sh_dy * 1.12, 1.0 + lift * 0.04, 0.16),
+        (sh_dx * 1.00, sh_dy * 1.00, 1.0 + lift * 0.02, 0.25),
+        (sh_dx * 0.88, sh_dy * 0.88, 1.0 + lift * 0.01, 0.21),
+        (sh_dx * 0.72, sh_dy * 0.72, 1.0, 0.13),
+    ):
+        sh_rings = _transform_rings_local(ground_rings, m_cx, m_cy, dx=ox, dy=oy, sc=sc_sh)
         _trace_rings(ctx, sh_rings)
-        ctx.set_source_rgba(0.02, 0.04, 0.09, a_sh * alpha)
+        ctx.set_source_rgba(0.01, 0.02, 0.05, a_sh * alpha)
         ctx.fill()
     ctx.restore()
 
-    # 2) Solid 3D Extruded Side-Wall Bevel (gives unmistakable physical 2.8D slab thickness!)
-    wall_depth = int(round(5 + lift * 13))
+    # 2) Realistic Stratified Geological Rock/Earth Crust Side-Wall (up to 28px physical continental thickness!)
+    wall_depth = int(round(7 + lift * 21))
     ctx.save()
     for d in range(wall_depth, 0, -1):
-        u = d / max(1, wall_depth)
-        # Deep slate blue at bottom edge -> bright royal sapphire near top rim
-        cr = 0.07 + (1.0 - u) * 0.12
-        cg = 0.14 + (1.0 - u) * 0.24
-        cb = 0.28 + (1.0 - u) * 0.42
-        w_rings = _transform_rings(ground_rings, 0.0, elev_y + d * 1.15, elev_scale)
+        u = d / max(1, wall_depth)  # 0.0 near top soil rim -> 1.0 at deep bedrock bottom
+        band = math.sin(d * 1.45) * 0.036  # sedimentary geological strata banding
+        if u < 0.20:
+            # Dark fertile topsoil / earth crust right below the map surface
+            k = u / 0.20
+            cr = 0.39 - 0.07 * k + band
+            cg = 0.31 - 0.06 * k + band
+            cb = 0.23 - 0.05 * k + band
+        elif u < 0.58:
+            # Layered warm granite & sandstone rock strata
+            k = (u - 0.20) / 0.38
+            cr = 0.33 - 0.11 * k + band
+            cg = 0.29 - 0.10 * k + band
+            cb = 0.24 - 0.08 * k + band
+        else:
+            # Deep dark fractured basalt continental bedrock
+            k = (u - 0.58) / 0.42
+            cr = 0.20 - 0.09 * k + band * 0.6
+            cg = 0.18 - 0.08 * k + band * 0.6
+            cb = 0.17 - 0.07 * k + band * 0.6
+
+        # Slight oblique taper downward-right for solid 2.8D volume
+        w_rings = _transform_rings_local(
+            ground_rings, m_cx, m_cy,
+            dx=elev_x + d * 0.20,
+            dy=elev_y + d * 1.30,
+            sc=elev_scale * (1.0 - 0.0008 * d),
+        )
         _trace_rings(ctx, w_rings)
-        ctx.set_source_rgba(cr, cg, cb, 0.96 * alpha)
+        ctx.set_source_rgba(max(0.0, min(1.0, cr)), max(0.0, min(1.0, cg)), max(0.0, min(1.0, cb)), 0.98 * alpha)
         ctx.fill()
+
+    # Subtle vertical rock-cleavage facet grooves on the southern exposed cliff face!
+    if lift > 0.08 and len(main_ring) >= 16:
+        top_main = _transform_rings_local([main_ring], m_cx, m_cy, dx=elev_x, dy=elev_y, sc=elev_scale)[0]
+        bot_main = _transform_rings_local(
+            [main_ring], m_cx, m_cy,
+            dx=elev_x + wall_depth * 0.20,
+            dy=elev_y + wall_depth * 1.30,
+            sc=elev_scale * (1.0 - 0.0008 * wall_depth),
+        )[0]
+        stride = max(2, len(top_main) // 28)
+        ctx.set_line_width(1.8)
+        for idx in range(0, len(top_main), stride):
+            tx, ty = float(top_main[idx, 0]), float(top_main[idx, 1])
+            bx, by = float(bot_main[idx, 0]), float(bot_main[idx, 1])
+            if ty >= m_cy + elev_y - m_span * 0.05:
+                is_lit = (idx // stride) % 2 == 0
+                if is_lit:
+                    ctx.set_source_rgba(0.72, 0.64, 0.54, 0.28 * lift * alpha)
+                else:
+                    ctx.set_source_rgba(0.04, 0.03, 0.03, 0.46 * lift * alpha)
+                ctx.move_to(tx, ty + 2.0)
+                ctx.line_to(bx, by)
+                ctx.stroke()
     ctx.restore()
 
-    # 3) Top Face: Crisp Masked Taegeukgi (`kr`) Flag + Glossy Rim Highlight!
-    top_rings = _transform_rings(ground_rings, 0.0, elev_y, elev_scale)
+    # 3) Top Face: Crisp Masked Taegeukgi (`kr`) Flag + EXTEND_PAD (so Jeju-do is crisp white!) + Directional Sunlight!
+    top_rings = _transform_rings_local(ground_rings, m_cx, m_cy, dx=elev_x, dy=elev_y, sc=elev_scale)
     flag_surf = load_flag("kr")
     fw, fh = flag_surf.get_width(), flag_surf.get_height()
-    # Fit flag cleanly onto mainland Korea bounding box
-    tx0 = (mx0 - m_cx) * elev_scale + m_cx
+    tx0 = (mx0 - m_cx) * elev_scale + m_cx + elev_x
     ty0 = (my0 - m_cy) * elev_scale + m_cy + elev_y
     tbw = max(8.0, (mx1 - mx0) * elev_scale)
     tbh = max(8.0, (my1 - my0) * elev_scale)
@@ -391,104 +818,113 @@ def _draw_korea_28d(
     ctx.scale(sc_f, sc_f)
     pat = cairo.SurfacePattern(flag_surf)
     pat.set_filter(cairo.FILTER_BILINEAR)
+    pat.set_extend(cairo.EXTEND_PAD)
     ctx.set_source(pat)
-    ctx.paint_with_alpha(0.96 * alpha)
+    ctx.paint_with_alpha(0.97 * alpha)
     ctx.restore()
 
-    # Subtle diagonal specular sheen across lifted top face
-    if lift > 0.1:
-        ctx.save()
-        _trace_rings(ctx, top_rings)
-        ctx.clip()
-        lg = cairo.LinearGradient(tx0, ty0, tx0 + tbw, ty0 + tbh)
-        lg.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.22 * lift * alpha)
-        lg.add_color_stop_rgba(0.45, 1.0, 1.0, 1.0, 0.0)
-        lg.add_color_stop_rgba(1.0, 0.04, 0.08, 0.16, 0.16 * lift * alpha)
-        ctx.set_source(lg)
-        ctx.paint()
-        ctx.restore()
+    # Realistic directional sunlit shading + subtle inner-edge bevel on top face
+    ctx.save()
+    _trace_rings(ctx, top_rings)
+    ctx.clip()
+    lg = cairo.LinearGradient(tx0, ty0, tx0 + tbw, ty0 + tbh)
+    lg.add_color_stop_rgba(0.0, 1.0, 0.97, 0.88, (0.12 + 0.16 * lift) * alpha)
+    lg.add_color_stop_rgba(0.48, 1.0, 1.0, 1.0, 0.0)
+    lg.add_color_stop_rgba(1.0, 0.05, 0.06, 0.10, (0.14 + 0.14 * lift) * alpha)
+    ctx.set_source(lg)
+    ctx.paint()
+    ctx.restore()
 
-    # Outer luminous gold-white rim outline
+    # Crisp physical edge bevel + subtle warm sunlight rim highlight
     ctx.save()
     _trace_rings(ctx, top_rings)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
-    ctx.set_source_rgba(1.0, 0.84, 0.30, 0.42 * alpha)
-    ctx.set_line_width(9.0)
+    ctx.set_source_rgba(1.0, 0.86, 0.36, 0.36 * alpha)
+    ctx.set_line_width(8.0)
     ctx.stroke_preserve()
-    ctx.set_source_rgba(1.0, 1.0, 1.0, 0.98 * alpha)
-    ctx.set_line_width(3.2)
+    ctx.set_source_rgba(0.98, 0.96, 0.90, 0.96 * alpha)
+    ctx.set_line_width(2.8)
     ctx.stroke()
     ctx.restore()
 
-    top_cx, top_cy = m_cx, m_cy + elev_y
+    top_cx, top_cy = m_cx + elev_x, m_cy + elev_y
     if show_label and m_span >= 45.0:
         typography.paint_text(
-            ctx, "대한민국", top_cx, top_cy - m_span * 0.58 - 18.0, anchor="center", alpha=alpha,
+            ctx, "대한민국", top_cx, top_cy - m_span * 0.58 - 20.0, anchor="center", alpha=alpha,
             family="gmarket_bold", size=32, fill=brand.GOLD_RGBA,
             stroke_width=6, stroke_fill=(12, 16, 24, 248), shadow_offset=(0, 3), shadow_blur=6,
         )
     return (top_cx, top_cy)
 
 
-def _korea_piece_state(t: float) -> tuple[bool, float, float, float]:
-    """Returns `(visible, lon, lat, lift)` animating South Korea being plucked, flown, dragged, dropped & snapped back!"""
-    # 1) Plucked off Korean Peninsula (0.00 - 2.65s)
+def _korea_piece_state(t: float) -> tuple[bool, float, float, float, float]:
+    """Returns `(visible, lon, lat, lift, jitter_amp)` — frame-synced to exact earth_rip & earth_slam SFX!"""
+    # 1) Plucked violently off Korean Peninsula (0.00 - 2.65s; earth_rip @ 0.38s!)
     if t < 2.65:
-        lift = E.out_cubic(E.clamp((t - 0.35) / 0.85))
-        return (True, KR_HOME_LL[0], KR_HOME_LL[1], lift)
+        if t < 0.42:
+            # Pre-rip seismic rumble tremor while fault lines crack open
+            jit = 4.5 * E.clamp((t - 0.25) / 0.17)
+            return (True, KR_HOME_LL[0], KR_HOME_LL[1], 0.0, jit)
+        u_rip = E.clamp((t - 0.42) / 1.05)
+        # Dramatic heavy breakaway lift with diminishing tectonic tremor
+        lift = E.out_cubic(u_rip)
+        jit = 5.5 * max(0.0, 1.0 - (t - 0.42) / 0.65)
+        return (True, KR_HOME_LL[0], KR_HOME_LL[1], lift, jit)
 
-    # 2) Arrives hovering high over Western Europe -> drops onto Belgium + Luxembourg! (2.65 - 7.35s)
+    # 2) Hovering over Western Europe -> SLAMS onto Belgium + Luxembourg at exact t=5.52s (`T_BELUX + 0.52`)!
+    t_slam1 = T_BELUX + 0.52
     if t < 7.35:
-        if t < 5.05:
-            # Hovering dramatically above Benelux/Central Europe
-            u = E.in_out_cubic(E.clamp((t - 2.65) / 2.20))
+        if t < t_slam1 - 0.50:
+            u = E.in_out_cubic(E.clamp((t - 2.65) / (t_slam1 - 0.50 - 2.65)))
             lo = 7.8 + (BELUX_LL[0] - 7.8) * u
             la = 51.8 + (BELUX_LL[1] - 51.8) * u
-            return (True, lo, la, 0.92 - 0.12 * u)
+            return (True, lo, la, 0.94 - 0.10 * u, 0.0)
         else:
-            # Slams down right onto Belgium + Luxembourg!
-            drop = E.out_cubic(E.clamp((t - 5.05) / 0.55))
-            return (True, BELUX_LL[0], BELUX_LL[1], 0.80 * (1.0 - drop) + 0.12)
+            # Accelerated gravity drop hitting exact slam at t_slam1!
+            drop = E.in_out_cubic(E.clamp((t - (t_slam1 - 0.50)) / 0.50))
+            return (True, BELUX_LL[0], BELUX_LL[1], 0.84 * (1.0 - drop) + 0.12, 0.0)
 
-    # 3) Lifts & slides SE onto Switzerland -> slams down! (7.35 - 10.65s)
-    if t < 10.65:
-        u = E.in_out_cubic(E.clamp((t - 7.35) / 1.15))
+    # 3) Lifts & slides SE onto Switzerland -> SLAMS at exact t=8.45s (`T_SWISS + 0.35`)!
+    t_slam2 = T_SWISS + 0.35
+    if t < 10.50:
+        u = E.in_out_cubic(E.clamp((t - 7.35) / (t_slam2 - 7.35)))
         lo = BELUX_LL[0] + (SWISS_LL[0] - BELUX_LL[0]) * u
         la = BELUX_LL[1] + (SWISS_LL[1] - BELUX_LL[1]) * u
-        # Parabolic hop: lifts up mid-drag, slams down onto Switzerland!
         hop = math.sin(u * math.pi)
-        lift = 0.12 + hop * 0.78
-        return (True, lo, la, lift)
+        lift = 0.12 + hop * 0.82
+        return (True, lo, la, lift, 0.0)
 
-    # 4) Lifts & glides NW onto Netherlands + Belgium combined -> slams down! (10.65 - 14.00s)
+    # 4) Lifts & glides NW onto Netherlands + Belgium combined -> SLAMS at exact t=11.45s (`T_NL_BE + 0.55`)!
+    t_slam3 = T_NL_BE + 0.55
     if t < 14.00:
-        u = E.in_out_cubic(E.clamp((t - 10.65) / 1.05))
+        u = E.in_out_cubic(E.clamp((t - 10.50) / (t_slam3 - 10.50)))
         lo = SWISS_LL[0] + (NL_BE_LL[0] - SWISS_LL[0]) * u
         la = SWISS_LL[1] + (NL_BE_LL[1] - SWISS_LL[1]) * u
         hop = math.sin(u * math.pi)
-        lift = 0.12 + hop * 0.82
-        return (True, lo, la, lift)
+        lift = 0.12 + hop * 0.84
+        return (True, lo, la, lift, 0.0)
 
-    # 5) Parks cleanly over Central Europe while 27 smaller countries light up (14.00 - 17.85s)
+    # 5) Parks cleanly over Central Europe while 24 smaller European countries cascade (14.00 - 17.85s)
     if t < 17.85:
         u = E.in_out_cubic(E.clamp((t - 14.00) / 0.80))
         lo = NL_BE_LL[0] + (EU_PARK_LL[0] - NL_BE_LL[0]) * u
         la = NL_BE_LL[1] + (EU_PARK_LL[1] - NL_BE_LL[1]) * u
-        return (True, lo, la, 0.25 + 0.15 * u)
+        return (True, lo, la, 0.25 + 0.15 * u, 0.0)
 
-    # Hidden during 5-country Population reveal & Joey meme (17.85 - 24.00s) so Europe's Top 5 shine unobstructed!
+    # Hidden during 5-country Population reveal & Joey meme (17.85 - 24.00s)
     if t < 24.00:
-        return (False, EU_PARK_LL[0], EU_PARK_LL[1], 0.0)
+        return (False, EU_PARK_LL[0], EU_PARK_LL[1], 0.0, 0.0)
 
-    # 6) Swoops back over Korean Peninsula & SNAPS MAGNETICALLY into its socket! (24.00 - 28.60s)
+    # 6) Swoops back over Korean Peninsula & SLAMS into its bedrock socket at exact t=26.73s (`T_SNAP_BACK - 0.05`)!
+    t_slam4 = T_SNAP_BACK - 0.05
     if t < 28.60:
-        if t < T_SNAP_BACK - 0.55:
-            return (True, KR_HOME_LL[0], KR_HOME_LL[1], 0.95)
-        snap = E.out_cubic(E.clamp((t - (T_SNAP_BACK - 0.55)) / 0.60))
-        return (True, KR_HOME_LL[0], KR_HOME_LL[1], 0.95 * (1.0 - snap))
+        if t < t_slam4 - 0.55:
+            return (True, KR_HOME_LL[0], KR_HOME_LL[1], 0.96, 0.0)
+        snap = E.in_out_cubic(E.clamp((t - (t_slam4 - 0.55)) / 0.55))
+        return (True, KR_HOME_LL[0], KR_HOME_LL[1], 0.96 * (1.0 - snap), 0.0)
 
-    # Flush on map during Titan Zoom-Out (drawn as crisp map flag so China/Russia scale pops!)
-    return (False, KR_HOME_LL[0], KR_HOME_LL[1], 0.0)
+    # Flush on map during Titan Zoom-Out
+    return (False, KR_HOME_LL[0], KR_HOME_LL[1], 0.0, 0.0)
 
 
 def _paint_country_vivid(fr: Frame, shape, flag_code: str, t: float, t_start: float, a: float, glow_color: str = "#FFD44C", flag_alpha: float = 0.84, dim_alpha: float = 0.0) -> list:
@@ -505,20 +941,8 @@ def draw(fr: Frame, s: dict) -> None:
 
     fr.grade_era(vintage=0.0, darken=0.14, desat=0.04)
 
-    # ── 1. FLAT MERCATOR PASS: GROUND POLYGONS, CUTOUT SOCKET & RIPPLES ──
-    # A) Dark recessed socket left behind when Korea is plucked (0.40 - 2.65s) & waiting when returning (24.00 - 27.60s)!
-    a_sock = max(
-        E.envelope(t, 0.35, 2.70, 0.25, 0.20),
-        E.envelope(t, 24.00, 27.60, 0.25, 0.35),
-    )
-    if a_sock > 0.01:
-        sr_sock = fr.screen_rings(fr.wrap_rings(s["kr"].merc_rings))
-        _trace_rings(ctx, sr_sock)
-        ctx.set_source_rgba(0.03, 0.05, 0.09, 0.78 * a_sock)
-        ctx.fill()
-        fr.glow_stroke(sr_sock, width=3.6, color="#FFD44C", glow_color="#38BDF8", alpha=0.95 * a_sock, glow=14.0)
-
-    # B) Europe target countries glowing UNDERNEATH Korea's drop zones (2.65 - 14.10s)
+    # ── 1. FLAT MERCATOR PASS: GROUND POLYGONS & TARGET COUNTRIES ──
+    # A) Europe target countries glowing UNDERNEATH Korea's drop zones (2.65 - 14.10s)
     a_eu_sub = E.envelope(t, 2.65, 14.15, 0.30, 0.30)
     if a_eu_sub > 0.01:
         # Belgium + Luxembourg glow
@@ -534,15 +958,7 @@ def draw(fr: Frame, s: dict) -> None:
         if a_nl > 0.01:
             _paint_country_vivid(fr, s["nl"], "nl", t, 10.55, a_nl, glow_color="#60A5FA", flag_alpha=0.84)
 
-        # Impact shockwave ripples on each of the 3 tactile slams!
-        if 5.50 <= t <= 7.20:
-            fr.ripple_waves(*BELUX_LL, t, color="#FFD44C", max_r=165.0, alpha=0.95 * E.envelope(t, 5.50, 7.20, 0.08, 0.30))
-        if 8.40 <= t <= 10.50:
-            fr.ripple_waves(*SWISS_LL, t, color="#EF4444", max_r=165.0, alpha=0.95 * E.envelope(t, 8.40, 10.50, 0.08, 0.30))
-        if 11.60 <= t <= 13.85:
-            fr.ripple_waves(*NL_BE_LL, t, color="#38BDF8", max_r=180.0, alpha=0.95 * E.envelope(t, 11.60, 13.85, 0.08, 0.30))
-
-    # C) Act 5: 24+ European countries smaller than Korea cascade-light up! (14.00 - 17.85s)
+    # B) Act 5: 24 European countries smaller than Korea cascade-light up! (14.00 - 17.85s)
     a_half = E.envelope(t, 14.00, 17.85, 0.30, 0.30)
     if a_half > 0.01:
         for idx, shp in enumerate(s["smaller_eu"]):
@@ -555,7 +971,7 @@ def draw(fr: Frame, s: dict) -> None:
             ctx.fill()
             fr.glow_stroke(sr_s, width=2.2, color="#FFE4A0", glow_color="#F97316", alpha=0.85 * p_i * a_half, glow=6.0)
 
-    # D) Act 6: ONLY 5 European countries more populous than Korea ignite in vivid flags! (17.85 - 23.75s)
+    # C) Act 6: ONLY 5 European countries more populous than Korea ignite in vivid flags! (17.85 - 23.75s)
     a_pop = E.envelope(t, 17.85, 23.75, 0.30, 0.30)
     if a_pop > 0.01:
         for idx, (k_shp, f_code, _, _) in enumerate(POP_TOP5):
@@ -563,10 +979,7 @@ def draw(fr: Frame, s: dict) -> None:
             if t >= ts_i:
                 _paint_country_vivid(fr, s[k_shp], f_code, t, ts_i, a_pop, glow_color="#FFD44C", flag_alpha=0.86, dim_alpha=0.38 if idx == 0 else 0.0)
 
-    # E) Act 7 & 8: Magnetic snap ripple + China (95x) + Russia (170x) Titan Eruption! (27.00 - 38.60s)
-    if 26.80 <= t <= 28.40:
-        fr.ripple_waves(*KR_HOME_LL, t, color="#FFD44C", max_r=170.0, alpha=0.95 * E.envelope(t, 26.80, 28.40, 0.08, 0.30))
-
+    # D) Act 7 & 8: China (95x) + Russia (170x) Titan Eruption! (27.60 - 38.60s)
     a_giants = E.envelope(t, 27.60, DURATION + 1.0, 0.30, 0.05)
     if a_giants > 0.01:
         # South Korea glowing bright gold-white on its real spot
@@ -579,19 +992,47 @@ def draw(fr: Frame, s: dict) -> None:
     # ── 2. FULL-BLEED 2.5D PERSPECTIVE WARP (0px BLACK MARGINS!) ──
     H_mat = fr.apply_perspective_25d()
 
-    # ── 3. TRUE 2.8D FLOATING EXTRUDED SOUTH KOREA SLAB (POST-WARP RAZOR-SHARP 3D!) ──
-    kr_vis, kr_lon, kr_lat, kr_lift = _korea_piece_state(t)
+    # ── 3. POST-WARP REALISTIC 2.8D TECTONIC CHASM, IMPACT DUST, EXTRUDED SLAB & ERUPTING DEBRIS ──
+    # A) 3D Stratified Bedrock Pit & Fault-Line Cracks directly underneath Korea's origin socket!
+    a_pit_rip = E.envelope(t, 0.25, 2.70, 0.14, 0.22)
+    a_pit_ret = E.envelope(t, 24.00, 27.55, 0.25, 0.35)
+    pit_rings, pit_cx, pit_cy = [], 540.0, 960.0
+    if a_pit_rip > 0.01:
+        pit_rings, pit_cx, pit_cy = _draw_bedrock_pit(fr, s["kr"], t, a_pit_rip, H_mat, fresh_rip=True)
+    elif a_pit_ret > 0.01:
+        pit_rings, pit_cx, pit_cy = _draw_bedrock_pit(fr, s["kr"], t, a_pit_ret, H_mat, fresh_rip=False)
+
+    # B) Radial seismic dust shockwaves & pebbles on all 4 continental slams (drawn beneath the slab!)
+    for t_hit, ll_hit, rad_hit in (
+        (T_BELUX + 0.52, BELUX_LL, 235.0),
+        (T_SWISS + 0.35, SWISS_LL, 235.0),
+        (T_NL_BE + 0.55, NL_BE_LL, 245.0),
+        (T_SNAP_BACK - 0.05, KR_HOME_LL, 265.0),
+    ):
+        if t_hit <= t <= t_hit + 1.45:
+            hx, hy = project_25d(*fr.ll_to_screen(*ll_hit), H_mat)
+            _draw_impact_dust(ctx, hx, hy, t, t_hit, radius=rad_hit)
+
+    # C) True 2.8D Floating Stratified-Rock Extruded South Korea Slab!
+    kr_vis, kr_lon, kr_lat, kr_lift, kr_jit = _korea_piece_state(t)
     if kr_vis:
         show_lbl = 3.20 <= t < 17.60
-        _draw_korea_28d(fr, s["kr"], kr_lon, kr_lat, H_mat, lift=kr_lift, alpha=1.0, t=t, show_label=show_lbl)
+        _draw_korea_28d(
+            fr, s["kr"], kr_lon, kr_lat, H_mat,
+            lift=kr_lift, alpha=1.0, t=t, show_label=show_lbl, jitter_amp=kr_jit,
+        )
+
+    # D) Erupting angular rock chunks & billowing volumetric dust plumes during Korea's initial rip-off!
+    if 0.40 <= t <= 2.60 and pit_rings:
+        _draw_tectonic_debris(ctx, pit_rings, pit_cx, pit_cy, t, t0=0.40)
 
     # ── 4. CLEAN MINIMAL EDITORIAL HEADERS & AUTO-FITTED CARDS (y >= 290px, MAX 1-2 PER SCREEN!) ──
-    # Hook Banner (0.00 - 2.45s)
+    # Hook Banner (0.00 - 2.45s) — y=365 keeps generous breathing room above lifting Korea slab AND below mobile top bar!
     a_hb = E.envelope(t, 0.0, 2.45, 0.14, 0.25)
     if a_hb > 0.01:
         brand.hook_banner(
             ctx, HOOK_LINES[0], HOOK_LINES[1], kicker=HOOK_KICKER,
-            W=W, y=420.0, scale=E.out_back(E.clamp(t / 0.28)), alpha=a_hb, t=t,
+            W=W, y=365.0, scale=E.out_back(E.clamp(t / 0.28)), alpha=a_hb, t=t,
         )
 
     # Beat 2-4: Concise header ONLY (1 element on screen so viewer watches the 2.8D slab move!)
