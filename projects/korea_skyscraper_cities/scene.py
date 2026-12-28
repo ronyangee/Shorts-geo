@@ -1,4 +1,4 @@
-"""Ep.10: 한국 초고층 1위 도시가 서울이 아니라고? 대한민국 도시별 마천루 분포 순위 (2.8D Glass Skyscraper Map).
+"""Ep.10 v2: 한국 초고층 1위 도시가 서울이 아니라고? 대한민국 도시별 마천루 분포 순위 (Real Photorealistic Cutout 2.8D Edition).
 
 Data Source (Verified Dec 2026 CVU/CTBUH The Skyscraper Center):
 - >=150m International Skyscrapers: Seoul 87 (#23 world), Busan 77 (#27 world), Incheon 50 (#40 world — beats Osaka 47 & London 43!),
@@ -7,11 +7,15 @@ Data Source (Verified Dec 2026 CVU/CTBUH The Skyscraper Center):
   >=200m: Busan 25 (#1 in Korea!) vs Seoul 22 (#2) vs Incheon 8 (#3).
   >=300m: Busan 4 (LCT 412m/339m/333m + Zenith 301m) vs Seoul 2 (Lotte World Tower 555m + Parc1 333m) — 2x gap!
 
-Style (docs/STYLE_GUIDE.md — Clean 2.8D Architectural Map Documentary Standard):
-- Custom post-warp 2.8D twin-faceted glass curtain-wall skyscraper clusters erupting right out of Korean city coordinates,
-  including signature landmarks (Lotte World Tower tapered spire, Busan LCT trio, Songdo POSCO Tower).
-- Strict Mobile YouTube Shorts Safe Zone: top headers y>=290px, boxless 70px Gmarket Sans Bold subtitles y=1365px,
-  0px black margins, max 1-2 clean text blocks per screen, >=2.5s card dwell, 1 verified text-free GIPHY meme (4.5%).
+Visual Signature (v2 Real Building Cutout Upgrade):
+- Replaces geometric bars with REAL photorealistic transparent cutouts (누끼) of each Korean city's iconic skyscrapers:
+  - Seoul: Lotte World Tower (555m) + Yeouido Parc1 & IFC Skyline
+  - Busan: Haeundae LCT Trio (412m/339m/333m) + Marine City Doosan We've the Zenith (301m)
+  - Incheon: Songdo Central Park & POSCO Tower-Songdo (305m)
+  - Ulsan: Taehwa River Iaan Exordium Trio (201m)
+  - Gwangmyeong / Goyang: Real Korean 50-story residential/mixed-use skyscraper clusters
+- Each real cutout building rises vertically OUT OF THE GROUND plane (clipped at its geographic coordinate pad) with
+  dynamic cast ground shadow, expanding launch shockwave ring, subtle luminous edge glow, and aviation spire beacon!
 """
 from __future__ import annotations
 
@@ -20,10 +24,11 @@ import os
 
 import cairo
 import numpy as np
+from PIL import Image, ImageFilter
 
 from engine import brand, ease as E, geo, infographics, timing, typography
 from engine.camera import CameraPath, View
-from engine.canvas import Frame, hex2rgb, project_25d
+from engine.canvas import Frame, _pil_to_cairo, hex2rgb, project_25d
 
 W, H, FPS = 1080, 1920, 30
 TILE_PROVIDER = "s2"
@@ -31,6 +36,7 @@ ATTRIBUTION = True
 MAX_LEVEL = 11
 
 PDIR = os.path.dirname(os.path.abspath(__file__))
+BLDG_DIR = os.path.join(PDIR, "assets", "buildings")
 
 VO_OFFSET = 0.0
 WDS = timing.Words(os.path.join(PDIR, "vo", "words.json"), offset=VO_OFFSET)
@@ -101,26 +107,26 @@ MEMES = [
     ),
 ]
 
-# Tactile architectural impact SFX synced to every city skyline eruption & 200m reversal
+# Tactile architectural impact SFX synced to every real building ground-rise & 200m reversal
 SFX = [
     (0.08, "boom", {"gain": 0.56}),
-    (0.45, "earth_slam", {"dur": 0.72, "gain": 0.68}),
+    (0.42, "earth_slam", {"dur": 0.78, "gain": 0.72}),
     (T_150M, "ding", {"gain": 0.44}),
     (T_RANK5, "whoosh", {"dur": 0.52, "gain": 0.44}),
-    (T_RANK5 + 0.55, "pop", {"gain": 0.54}),
-    (T_RANK5 + 1.15, "pop", {"gain": 0.54}),
+    (T_RANK5 + 0.45, "pop", {"gain": 0.56}),
+    (T_RANK5 + 1.05, "pop", {"gain": 0.56}),
     (T_GOYANG, "whoosh", {"dur": 0.55, "gain": 0.46}),
-    (T_GOYANG + 0.90, "earth_slam", {"dur": 0.70, "gain": 0.68}),
+    (T_GOYANG + 0.85, "earth_slam", {"dur": 0.74, "gain": 0.72}),
     (T_INCHEON - 0.10, "whoosh", {"dur": 0.58, "gain": 0.50}),
-    (T_INCHEON + 0.45, "earth_slam", {"dur": 0.78, "gain": 0.78}),
+    (T_INCHEON + 0.40, "earth_slam", {"dur": 0.82, "gain": 0.80}),
     (T_LONDON + 0.60, "ding", {"gain": 0.50}),
     (T_BUSAN2 - 0.15, "whoosh", {"dur": 0.65, "gain": 0.52}),
-    (T_BUSAN2 + 0.35, "earth_slam", {"dur": 0.80, "gain": 0.82}),
+    (T_BUSAN2 + 0.30, "earth_slam", {"dur": 0.85, "gain": 0.84}),
     (T_SEOUL1 - 0.15, "whoosh", {"dur": 0.60, "gain": 0.50}),
-    (T_SEOUL1 + 0.35, "earth_slam", {"dur": 0.82, "gain": 0.84}),
-    (T_TWIST, "dramatic_chord", {"gain": 0.64}),
+    (T_SEOUL1 + 0.30, "earth_slam", {"dur": 0.85, "gain": 0.86}),
+    (T_TWIST, "dramatic_chord", {"gain": 0.66}),
     (T_200M - 0.10, "riser", {"dur": 0.85, "gain": 0.48}),
-    (T_BUSAN_WIN + 0.15, "earth_slam", {"dur": 0.92, "gain": 0.92}),
+    (T_BUSAN_WIN + 0.10, "earth_slam", {"dur": 0.94, "gain": 0.92}),
     (T_300M, "boom", {"gain": 0.68}),
     (T_METRO - 0.10, "whoosh", {"dur": 0.72, "gain": 0.50}),
     (T_METRO + 0.95, "ding", {"gain": 0.52}),
@@ -134,7 +140,6 @@ INCHEON_LL = (126.64, 37.39)
 GOYANG_LL = (126.78, 37.66)
 GWANGMYEONG_LL = (126.86, 37.44)
 ULSAN_LL = (129.31, 35.54)
-HWASEONG_LL = (127.07, 37.20)
 
 # Dynamic 2.8D Tilted Camera Views (continuous motion, ZERO black borders!)
 V_KOR_OPEN = View.fit_points(
@@ -144,22 +149,22 @@ V_KOR_OPEN = View.fit_points(
 
 V_RANK5 = View.fit_points(
     [GWANGMYEONG_LL, ULSAN_LL, (126.2, 34.9), (129.7, 37.9)],
-    W=W, H=H, pad_left=0.12, pad_right=0.15, pad_top=0.22, pad_bottom=0.33, min_width_deg=5.8,
+    W=W, H=H, pad_left=0.12, pad_right=0.15, pad_top=0.26, pad_bottom=0.30, min_width_deg=5.8,
 ).tilted(22.0, 1.5)
 
 V_GOYANG = View.at(126.82, 37.64, 2.35, pitch=26.5, bearing=-2.0)
-V_INCHEON = View.at(126.66, 37.41, 2.10, pitch=27.5, bearing=2.5)
-V_BUSAN = View.at(129.12, 35.17, 2.15, pitch=27.5, bearing=-3.0)
-V_SEOUL = View.at(127.00, 37.53, 2.05, pitch=27.5, bearing=2.0)
+V_INCHEON = View.at(126.66, 37.41, 2.15, pitch=27.5, bearing=2.5)
+V_BUSAN = View.at(129.12, 35.17, 2.20, pitch=27.5, bearing=-3.0)
+V_SEOUL = View.at(127.00, 37.53, 2.15, pitch=27.5, bearing=2.0)
 
 V_KOR_DUEL = View.fit_points(
     [(125.9, 34.6), (129.6, 38.0), SEOUL_LL, BUSAN_LL],
-    W=W, H=H, pad_left=0.11, pad_right=0.15, pad_top=0.22, pad_bottom=0.34, min_width_deg=5.9,
+    W=W, H=H, pad_left=0.11, pad_right=0.15, pad_top=0.27, pad_bottom=0.32, min_width_deg=6.0,
 ).tilted(21.5, 0.0)
 
 V_METRO_FINALE = View.fit_points(
     [(125.6, 34.4), (129.9, 38.3), SEOUL_LL, BUSAN_LL, INCHEON_LL],
-    W=W, H=H, pad_left=0.10, pad_right=0.14, pad_top=0.22, pad_bottom=0.35, min_width_deg=6.4,
+    W=W, H=H, pad_left=0.10, pad_right=0.14, pad_top=0.26, pad_bottom=0.34, min_width_deg=6.5,
 ).tilted(22.5, 1.8)
 
 CAM = (
@@ -179,17 +184,17 @@ CAM = (
     .drift(24.45, 34.25, zoom=1.03, dpitch=1.5)
     .fly(34.25, 35.30, V_METRO_FINALE, rho=1.18)
     .drift(35.30, DURATION, zoom=1.02)
-    .punch(0.45, 0.28, 0.94)
-    .shake(0.45, dur=0.32, px=11.0, freq=36.0)
-    .punch(T_GOYANG + 0.90, 0.26, 0.95)
-    .punch(T_INCHEON + 0.45, 0.28, 0.94)
-    .shake(T_INCHEON + 0.45, dur=0.28, px=10.0, freq=36.0)
-    .punch(T_BUSAN2 + 0.35, 0.28, 0.94)
-    .shake(T_BUSAN2 + 0.35, dur=0.30, px=11.0, freq=36.0)
-    .punch(T_SEOUL1 + 0.35, 0.28, 0.94)
-    .shake(T_SEOUL1 + 0.35, dur=0.30, px=11.0, freq=36.0)
-    .punch(T_BUSAN_WIN + 0.15, 0.34, 0.93)
-    .shake(T_BUSAN_WIN + 0.15, dur=0.40, px=14.0, freq=38.0)
+    .punch(0.42, 0.28, 0.94)
+    .shake(0.42, dur=0.32, px=11.0, freq=36.0)
+    .punch(T_GOYANG + 0.85, 0.26, 0.95)
+    .punch(T_INCHEON + 0.40, 0.28, 0.94)
+    .shake(T_INCHEON + 0.40, dur=0.28, px=10.0, freq=36.0)
+    .punch(T_BUSAN2 + 0.30, 0.28, 0.94)
+    .shake(T_BUSAN2 + 0.30, dur=0.30, px=11.0, freq=36.0)
+    .punch(T_SEOUL1 + 0.30, 0.28, 0.94)
+    .shake(T_SEOUL1 + 0.30, dur=0.30, px=11.0, freq=36.0)
+    .punch(T_BUSAN_WIN + 0.10, 0.34, 0.93)
+    .shake(T_BUSAN_WIN + 0.10, dur=0.40, px=14.0, freq=38.0)
     .punch(T_300M, 0.28, 0.95)
 )
 
@@ -209,7 +214,54 @@ FRAME_CHECKS = [
 ]
 
 
+_BLDG_CACHE: dict[str, tuple[cairo.ImageSurface, cairo.ImageSurface, cairo.ImageSurface]] = {}
+
+
+def _load_building_assets(filename: str, glow_rgb: tuple[int, int, int] = (255, 224, 110)) -> tuple[cairo.ImageSurface, cairo.ImageSurface, cairo.ImageSurface]:
+    """Loads a real skyscraper PNG cutout plus precomputed soft cast-shadow & luminous rim-glow surfaces."""
+    key = f"{filename}|{glow_rgb}"
+    if key in _BLDG_CACHE:
+        return _BLDG_CACHE[key]
+    path = os.path.join(BLDG_DIR, filename)
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    pad = 24
+    cw, ch = w + pad * 2, h + pad * 2
+
+    # 1) Main crisp cutout surface (padded so glow aligns 1:1)
+    main_im = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    main_im.paste(im, (pad, pad), im)
+
+    # 2) Luminous architectural silhouette rim glow behind the real building
+    alpha_ch = main_im.split()[3]
+    glow_alpha = alpha_ch.filter(ImageFilter.GaussianBlur(radius=9))
+    glow_im = Image.new("RGBA", (cw, ch), (*glow_rgb, 0))
+    glow_im.putalpha(glow_alpha)
+
+    # 3) Dark silhouette shadow for realistic 2.8D ground-plane oblique cast shadow
+    sh_alpha = alpha_ch.filter(ImageFilter.GaussianBlur(radius=5))
+    sh_im = Image.new("RGBA", (cw, ch), (4, 8, 16, 0))
+    sh_im.putalpha(sh_alpha)
+
+    pair = (_pil_to_cairo(main_im), _pil_to_cairo(glow_im), _pil_to_cairo(sh_im))
+    _BLDG_CACHE[key] = pair
+    return pair
+
+
 def setup() -> dict:
+    # Pre-warm all real skyscraper cutout surfaces once at setup
+    for fn, grgb in (
+        ("seoul_lotte.png", (120, 210, 255)),
+        ("seoul_yeouido.png", (120, 210, 255)),
+        ("busan_lct.png", (255, 212, 76)),
+        ("busan_zenith.png", (255, 212, 76)),
+        ("incheon_songdo.png", (72, 236, 206)),
+        ("incheon_posco_solo.png", (72, 236, 206)),
+        ("ulsan_exodium.png", (255, 208, 92)),
+        ("gwangmyeong.png", (120, 210, 255)),
+    ):
+        _load_building_assets(fn, grgb)
+
     return {
         "kr": geo.country("South Korea"),
         "seoul": geo.admin1("Seoul", "KOR"),
@@ -264,238 +316,240 @@ def _highlight_region(
     fr.glow_stroke(sr, width=border_w, color="#FFFFFF", glow_color=color_hex, alpha=alpha, glow=12.0, glow_alpha=0.55)
 
 
-def _draw_glass_tower(
+def _draw_launch_pad_and_shockwave(
+    ctx: cairo.Context,
+    sx: float,
+    sy: float,
+    t: float,
+    t_start: float,
+    glow_rgb: tuple[float, float, float],
+    pad_r: float = 95.0,
+    alpha: float = 1.0,
+) -> None:
+    """Draws the 2.8D foreshortened glowing ground pad + rising dust shockwave ring beneath an erupting real building."""
+    dt = t - t_start
+    if dt < 0.0 or alpha <= 0.01:
+        return
+    p = E.out_cubic(E.clamp(dt / 0.45))
+
+    # 1) Soft luminous 2.8D ground disc anchoring the building solidly onto the map
+    ctx.save()
+    ctx.translate(sx, sy)
+    ctx.scale(1.0, 0.46)
+    r_pad = pad_r * (0.45 + 0.55 * p)
+    rg = cairo.RadialGradient(0.0, 0.0, 4.0, 0.0, 0.0, r_pad)
+    rg.add_color_stop_rgba(0.0, *glow_rgb, 0.72 * alpha * p)
+    rg.add_color_stop_rgba(0.55, *glow_rgb, 0.28 * alpha * p)
+    rg.add_color_stop_rgba(1.0, *glow_rgb, 0.0)
+    ctx.set_source(rg)
+    ctx.arc(0.0, 0.0, r_pad, 0.0, math.tau)
+    ctx.fill()
+
+    # Crisp thin glowing base ring around the building footprint
+    ctx.set_source_rgba(1.0, 1.0, 1.0, 0.62 * alpha * p)
+    ctx.set_line_width(2.6)
+    ctx.arc(0.0, 0.0, r_pad * 0.64, 0.0, math.tau)
+    ctx.stroke()
+
+    # 2) Expanding seismic eruption shockwave ring right as the skyscraper shoots out of the ground (0.0 - 1.15s)
+    if dt < 1.15:
+        u = dt / 1.15
+        eu = E.out_cubic(u)
+        sh_a = ((1.0 - u) ** 1.45) * alpha
+        ctx.set_source_rgba(*glow_rgb, 0.75 * sh_a)
+        ctx.set_line_width(max(1.5, 11.0 * (1.0 - eu)))
+        ctx.arc(0.0, 0.0, pad_r * 0.45 + pad_r * 1.45 * eu, 0.0, math.tau)
+        ctx.stroke()
+    ctx.restore()
+
+
+def _draw_real_building_shadow(
     ctx: cairo.Context,
     bx: float,
     by: float,
-    w: float,
-    h_px: float,
+    filename: str,
+    target_h: float,
     *,
-    theme: str = "cyan",
+    glow_rgb: tuple[int, int, int] = (120, 210, 255),
+    progress: float = 1.0,
+    alpha: float = 1.0,
+) -> None:
+    """Draws ONLY the oblique ground-plane cast shadow so shadows always lie beneath neighboring buildings."""
+    p = E.clamp(progress)
+    if p <= 0.01 or alpha <= 0.01 or target_h < 10.0:
+        return
+    rise = E.out_cubic(p)
+    overshoot = 1.0 + 0.035 * math.sin(min(1.0, p) * math.pi) * (1.0 - p)
+    main_s, _, sh_s = _load_building_assets(filename, glow_rgb)
+    sw, sh = float(main_s.get_width()), float(main_s.get_height())
+    sc = (target_h / max(1.0, sh - 48.0)) * overshoot
+    dw, dh = sw * sc, sh * sc
+    pad_sc = 24.0 * sc
+    y_emerge = (1.0 - rise) * (target_h * 1.04)
+
+    ctx.save()
+    ctx.translate(bx, by + 2.0)
+    ctx.transform(cairo.Matrix(1.0, 0.0, 0.72, 0.34, 0.0, 0.0))
+    ctx.translate(-dw * 0.5, -dh + pad_sc + y_emerge)
+    ctx.scale(sc, sc)
+    pat_sh = cairo.SurfacePattern(sh_s)
+    pat_sh.set_filter(cairo.FILTER_BILINEAR)
+    ctx.set_source(pat_sh)
+    ctx.paint_with_alpha(0.44 * alpha * rise)
+    ctx.restore()
+
+
+def _draw_real_building(
+    ctx: cairo.Context,
+    bx: float,
+    by: float,
+    filename: str,
+    target_h: float,
+    *,
+    glow_rgb: tuple[int, int, int] = (120, 210, 255),
     progress: float = 1.0,
     t: float = 0.0,
     alpha: float = 1.0,
-    tapered: bool = False,
-    angled_roof: bool = False,
-    spire: bool = False,
-) -> None:
-    """Renders a sleek 2.8D architectural twin-faceted glass curtain-wall skyscraper rising vertically from (bx, by)."""
-    p = E.out_cubic(E.clamp(progress))
-    if p <= 0.01 or alpha <= 0.01 or h_px < 4.0:
-        return
-    hh = h_px * p
-    half_w = w * 0.5
-    depth_x = w * 0.44
-    depth_y = w * 0.22
-    top_scale = 0.36 if tapered else 1.0
-    tw = half_w * top_scale
-    tdx = depth_x * top_scale
+    glow_strength: float = 0.52,
+    beacon: bool = False,
+) -> tuple[float, float]:
+    """Renders a REAL photorealistic skyscraper cutout rising vertically OUT OF THE GROUND at `(bx, by)`!
+    - Clipped strictly at the ground plane (`y <= by + 10`) so the building literally emerges upward out of the map!
+    - Returns `(drawn_w, drawn_h)` for label placement.
+    """
+    p = E.clamp(progress)
+    if p <= 0.01 or alpha <= 0.01 or target_h < 10.0:
+        return (0.0, 0.0)
 
-    if theme == "gold":
-        lit_top, lit_bot = (1.0, 0.90, 0.45), (0.85, 0.52, 0.08)
-        shd_top, shd_bot = (0.72, 0.44, 0.06), (0.28, 0.16, 0.04)
-        roof_col = (1.0, 0.96, 0.78)
-        win_col = (1.0, 0.98, 0.82)
-        beacon_col = (1.0, 0.88, 0.32)
-    elif theme == "crimson":
-        lit_top, lit_bot = (1.0, 0.54, 0.48), (0.82, 0.18, 0.18)
-        shd_top, shd_bot = (0.62, 0.14, 0.16), (0.24, 0.06, 0.09)
-        roof_col = (1.0, 0.84, 0.80)
-        win_col = (1.0, 0.92, 0.88)
-        beacon_col = (1.0, 0.36, 0.32)
-    elif theme == "emerald":
-        lit_top, lit_bot = (0.45, 0.96, 0.84), (0.06, 0.56, 0.52)
-        shd_top, shd_bot = (0.05, 0.42, 0.40), (0.03, 0.18, 0.22)
-        roof_col = (0.78, 1.0, 0.96)
-        win_col = (0.88, 1.0, 0.98)
-        beacon_col = (0.36, 0.96, 0.84)
-    else:  # "cyan" — architectural glass blue-silver
-        lit_top, lit_bot = (0.58, 0.88, 1.0), (0.14, 0.46, 0.84)
-        shd_top, shd_bot = (0.10, 0.32, 0.62), (0.05, 0.14, 0.30)
-        roof_col = (0.86, 0.96, 1.0)
-        win_col = (0.90, 0.97, 1.0)
-        beacon_col = (0.42, 0.88, 1.0)
+    rise = E.out_cubic(p)
+    overshoot = 1.0 + 0.035 * math.sin(min(1.0, p) * math.pi) * (1.0 - p)
 
-    # 1) Oblique soft cast shadow stretched across the ground plane
+    main_s, glow_s, _ = _load_building_assets(filename, glow_rgb)
+    sw, sh = float(main_s.get_width()), float(main_s.get_height())
+    vis_h_src = max(1.0, sh - 48.0)
+    sc = (target_h / vis_h_src) * overshoot
+    dw, dh = sw * sc, sh * sc
+    pad_sc = 24.0 * sc
+
+    y_emerge = (1.0 - rise) * (target_h * 1.04)
+    draw_x = bx - dw * 0.5
+    draw_y = by - dh + pad_sc + y_emerge
+
+    # Ground-Plane Clipping Box (strictly ABOVE `by + 10` so the rising building emerges cleanly out of the ground!)
     ctx.save()
-    sh_len = hh * 0.42
-    ctx.new_path()
-    ctx.move_to(bx - half_w, by)
-    ctx.line_to(bx + depth_x, by - depth_y * 0.3)
-    ctx.line_to(bx + depth_x + sh_len * 0.72, by + sh_len * 0.36)
-    ctx.line_to(bx - half_w + sh_len * 0.72, by + sh_len * 0.36 + depth_y * 0.3)
-    ctx.close_path()
-    ctx.set_source_rgba(0.01, 0.02, 0.05, 0.34 * alpha * p)
-    ctx.fill()
-    ctx.restore()
+    ctx.rectangle(0.0, 0.0, W, by + 10.0)
+    ctx.clip()
 
-    roof_slope = (w * 0.38) if angled_roof else 0.0
-    top_y_l = by - hh
-    top_y_r = by - hh + roof_slope
-
-    # 2) Left sunlit glass curtain-wall facade
-    ctx.save()
-    ctx.new_path()
-    ctx.move_to(bx - half_w, by - depth_y * 0.4)
-    ctx.line_to(bx, by + depth_y * 0.5)
-    ctx.line_to(bx, top_y_r + depth_y * 0.4)
-    ctx.line_to(bx - tw, top_y_l - depth_y * 0.25)
-    ctx.close_path()
-    lg_l = cairo.LinearGradient(bx - half_w, top_y_l, bx, by)
-    lg_l.add_color_stop_rgba(0.0, *lit_top, 0.96 * alpha)
-    lg_l.add_color_stop_rgba(1.0, *lit_bot, 0.96 * alpha)
-    ctx.set_source(lg_l)
-    ctx.fill_preserve()
-    ctx.set_source_rgba(1.0, 1.0, 1.0, 0.34 * alpha)
-    ctx.set_line_width(1.1)
-    ctx.stroke()
-
-    # Horizontal glass floor bands on lit facade
-    n_floors = max(3, int(hh / 9.5))
-    ctx.set_line_width(1.15)
-    for fi in range(1, n_floors):
-        fu = fi / n_floors
-        fy_l = top_y_l + (by - top_y_l) * fu
-        fy_c = top_y_r + (by - top_y_r) * fu
-        cur_w = tw + (half_w - tw) * fu
-        twinkle = 0.26 + 0.34 * (0.5 + 0.5 * math.sin(fi * 3.7 + bx * 0.1 + t * 2.2))
-        ctx.set_source_rgba(*win_col, twinkle * alpha)
-        ctx.move_to(bx - cur_w + 1.5, fy_l - depth_y * 0.2)
-        ctx.line_to(bx - 1.5, fy_c + depth_y * 0.35)
-        ctx.stroke()
-    ctx.restore()
-
-    # 3) Right shaded architectural steel-glass facade
-    ctx.save()
-    ctx.new_path()
-    ctx.move_to(bx, by + depth_y * 0.5)
-    ctx.line_to(bx + depth_x, by - depth_y * 0.35)
-    ctx.line_to(bx + tdx, top_y_l - depth_y * 0.25)
-    ctx.line_to(bx, top_y_r + depth_y * 0.4)
-    ctx.close_path()
-    lg_r = cairo.LinearGradient(bx, top_y_r, bx + depth_x, by)
-    lg_r.add_color_stop_rgba(0.0, *shd_top, 0.97 * alpha)
-    lg_r.add_color_stop_rgba(1.0, *shd_bot, 0.97 * alpha)
-    ctx.set_source(lg_r)
-    ctx.fill_preserve()
-    ctx.set_source_rgba(0.04, 0.08, 0.14, 0.65 * alpha)
-    ctx.set_line_width(1.0)
-    ctx.stroke()
-
-    # Subtle shaded window strips on right side
-    for fi in range(2, n_floors, 2):
-        fu = fi / n_floors
-        fy_c = top_y_r + (by - top_y_r) * fu
-        fy_r = top_y_l + (by - top_y_l) * fu
-        cur_d = tdx + (depth_x - tdx) * fu
-        ctx.set_source_rgba(*win_col, 0.22 * alpha)
-        ctx.move_to(bx + 1.5, fy_c + depth_y * 0.3)
-        ctx.line_to(bx + cur_d - 1.5, fy_r - depth_y * 0.2)
-        ctx.stroke()
-    ctx.restore()
-
-    # 4) Roof diamond cap (crisp top catch-light)
-    ctx.save()
-    ctx.new_path()
-    ctx.move_to(bx - tw, top_y_l - depth_y * 0.25)
-    ctx.line_to(bx, top_y_l - depth_y * 0.85)
-    ctx.line_to(bx + tdx, top_y_l - depth_y * 0.25)
-    ctx.line_to(bx, top_y_r + depth_y * 0.4)
-    ctx.close_path()
-    ctx.set_source_rgba(*roof_col, 0.96 * alpha)
-    ctx.fill()
-    ctx.restore()
-
-    # 5) Signature Spire / Aviation Beacon (Lotte World Tower / LCT / POSCO Tower)
-    if spire and p > 0.65:
-        sp_a = E.clamp((p - 0.65) / 0.35) * alpha
-        sp_h = max(14.0, hh * 0.14)
-        top_tip_y = top_y_l - depth_y * 0.85 - sp_h
+    if glow_strength > 0.01:
         ctx.save()
-        ctx.set_source_rgba(1.0, 1.0, 1.0, 0.92 * sp_a)
-        ctx.set_line_width(2.2)
-        ctx.move_to(bx, top_y_l - depth_y * 0.85)
-        ctx.line_to(bx, top_tip_y)
-        ctx.stroke()
-        pulse = 0.65 + 0.35 * math.sin(t * 6.5 + bx * 0.05)
-        rg = cairo.RadialGradient(bx, top_tip_y, 1.0, bx, top_tip_y, 16.0 * pulse)
-        rg.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.95 * sp_a)
-        rg.add_color_stop_rgba(0.4, *beacon_col, 0.55 * sp_a)
-        rg.add_color_stop_rgba(1.0, *beacon_col, 0.0)
+        ctx.translate(draw_x, draw_y)
+        ctx.scale(sc, sc)
+        pat_g = cairo.SurfacePattern(glow_s)
+        pat_g.set_filter(cairo.FILTER_BILINEAR)
+        ctx.set_source(pat_g)
+        ctx.paint_with_alpha(glow_strength * alpha)
+        ctx.restore()
+
+    ctx.save()
+    ctx.translate(draw_x, draw_y)
+    ctx.scale(sc, sc)
+    pat_m = cairo.SurfacePattern(main_s)
+    pat_m.set_filter(cairo.FILTER_BILINEAR)
+    ctx.set_source(pat_m)
+    ctx.paint_with_alpha(alpha)
+    ctx.restore()
+    ctx.restore()
+
+    # Align subtle pulsing aviation beacon precisely onto each landmark's actual highest spire!
+    vis_w = dw - 2.0 * pad_sc
+    if beacon and p > 0.72:
+        ba = E.clamp((p - 0.72) / 0.28) * alpha
+        tip_dx = 0.0
+        if "busan_lct" in filename:
+            tip_dx = vis_w * 0.22
+        elif "incheon_songdo" in filename:
+            tip_dx = vis_w * 0.34
+        elif "seoul_lotte" in filename:
+            tip_dx = -vis_w * 0.04
+        tip_y = by - target_h * overshoot + y_emerge + 6.0
+        pulse = 0.68 + 0.32 * math.sin(t * 6.0 + bx * 0.04)
+        gr = (glow_rgb[0] / 255.0, glow_rgb[1] / 255.0, glow_rgb[2] / 255.0)
+        ctx.save()
+        rg = cairo.RadialGradient(bx + tip_dx, tip_y, 1.0, bx + tip_dx, tip_y, 18.0 * pulse)
+        rg.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 0.96 * ba)
+        rg.add_color_stop_rgba(0.42, *gr, 0.58 * ba)
+        rg.add_color_stop_rgba(1.0, *gr, 0.0)
         ctx.set_source(rg)
-        ctx.arc(bx, top_tip_y, 16.0 * pulse, 0.0, math.tau)
+        ctx.arc(bx + tip_dx, tip_y, 18.0 * pulse, 0.0, math.tau)
         ctx.fill()
         ctx.restore()
 
+    return (vis_w, target_h * rise)
 
-def _draw_city_skyline(
+
+def _draw_city_real_skyline(
     fr: Frame,
     H_mat: np.ndarray | None,
     lon: float,
     lat: float,
-    towers: list[tuple[float, float, float, float, bool, bool, bool]],
+    buildings: list[tuple[str, float, float, float, float, bool]],
     *,
-    theme: str = "cyan",
+    glow_rgb: tuple[int, int, int] = (120, 210, 255),
     t: float = 0.0,
     t_start: float = 0.0,
     alpha: float = 1.0,
-    scale: float = 1.0,
+    pad_r: float = 95.0,
+    glow_strength: float = 0.55,
     label: str = "",
     badge: str = "",
     label_side: str = "top",
     badge_color: tuple[int, int, int, int] = brand.GOLD_RGBA,
 ) -> tuple[float, float]:
-    """Draws a multi-tower 2.8D architectural skyscraper cluster anchored at geographic `(lon, lat)` post-warp."""
+    """Draws 1 or more staggered REAL skyscraper cutouts erupting out of geographic `(lon, lat)`.
+    `buildings` entries: `(filename, dx, dy, height_px, delay_sec, beacon)` drawn back-to-front!
+    """
     if alpha <= 0.01:
         return (540.0, 960.0)
     ctx = fr.ctx
     sx, sy = project_25d(*fr.ll_to_screen(lon, lat), H_mat)
+    gr = (glow_rgb[0] / 255.0, glow_rgb[1] / 255.0, glow_rgb[2] / 255.0)
 
-    # Radiant metropolitan ground glow disc underneath the skyscraper cluster
-    p_base = E.out_cubic(E.clamp((t - t_start) / 0.45))
-    if p_base > 0.01:
-        g_col = (1.0, 0.78, 0.20) if theme == "gold" else ((0.22, 0.92, 0.78) if theme == "emerald" else (0.28, 0.76, 1.0))
-        ctx.save()
-        ctx.translate(sx, sy)
-        ctx.scale(1.0, 0.52)
-        rad = 68.0 * scale * p_base
-        rg = cairo.RadialGradient(0.0, 0.0, 4.0, 0.0, 0.0, rad)
-        rg.add_color_stop_rgba(0.0, *g_col, 0.62 * alpha)
-        rg.add_color_stop_rgba(0.55, *g_col, 0.24 * alpha)
-        rg.add_color_stop_rgba(1.0, *g_col, 0.0)
-        ctx.set_source(rg)
-        ctx.arc(0.0, 0.0, rad, 0.0, math.tau)
-        ctx.fill()
-        ctx.restore()
+    # 1) Glowing ground launch pad + expanding seismic shockwave
+    _draw_launch_pad_and_shockwave(ctx, sx, sy, t, t_start, gr, pad_r=pad_r, alpha=alpha)
 
-    # Sort back-to-front by dy so taller/front towers overlap cleanly in 2.8D perspective!
-    ordered = sorted(enumerate(towers), key=lambda kv: kv[1][1])
-    max_h = 0.0
-    for idx, (ox, oy, tw, th, tapered, angled, spire) in ordered:
-        delay = idx * 0.06
-        p_t = E.clamp((t - (t_start + delay)) / 0.52)
-        h_scaled = th * scale
-        if h_scaled > max_h:
-            max_h = h_scaled
-        _draw_glass_tower(
-            ctx, sx + ox * scale, sy + oy * scale, tw * scale, h_scaled,
-            theme=theme, progress=p_t, t=t, alpha=alpha,
-            tapered=tapered, angled_roof=angled, spire=spire,
+    # 2) Pass 1: ALL oblique ground-plane shadows (strictly below every building!)
+    for fn, dx, dy, h_px, delay, _ in buildings:
+        p_b = E.clamp((t - (t_start + delay)) / 0.62)
+        _draw_real_building_shadow(
+            ctx, sx + dx, sy + dy, fn, h_px, glow_rgb=glow_rgb, progress=p_b, alpha=alpha
         )
 
-    # Crisp auto-positioned city label & count callout
-    p_lbl = E.clamp((t - (t_start + 0.15)) / 0.30) * alpha
+    # 3) Pass 2: Staggered real building cutouts emerging out of the ground!
+    max_h = 0.0
+    max_w = 0.0
+    for fn, dx, dy, h_px, delay, beacon in buildings:
+        p_b = E.clamp((t - (t_start + delay)) / 0.62)
+        dw, _ = _draw_real_building(
+            ctx, sx + dx, sy + dy, fn, h_px,
+            glow_rgb=glow_rgb, progress=p_b, t=t, alpha=alpha,
+            glow_strength=glow_strength, beacon=beacon,
+        )
+        max_h = max(max_h, h_px)
+        max_w = max(max_w, dw + abs(dx) * 1.4)
+
+    # 4) Crisp auto-positioned city label & count callout
+    p_lbl = E.clamp((t - (t_start + 0.18)) / 0.30) * alpha
     if p_lbl > 0.01 and label:
         if label_side == "top":
-            lx, ly = sx, sy - max_h - 46.0 * scale - 24.0
+            lx, ly = sx, sy - max_h - 56.0
         elif label_side == "left":
-            lx, ly = sx - 135.0, sy - max_h * 0.55
+            lx, ly = sx - max(135.0, max_w * 0.52 + 48.0), sy - max_h * 0.55
         elif label_side == "right":
-            lx, ly = sx + 135.0, sy - max_h * 0.55
+            lx, ly = sx + max(125.0, max_w * 0.45 + 42.0), sy - max_h * 0.55
         else:
-            lx, ly = sx, sy + 52.0
-        lx = max(135.0, min(875.0, lx))
-        ly = max(415.0, min(1180.0, ly))
+            lx, ly = sx, sy + 46.0
+        lx = max(145.0, min(880.0, lx))
+        ly = max(415.0, min(1195.0, ly))
         typography.paint_text(
             ctx, label, lx, ly, anchor="center", alpha=p_lbl,
             family="gmarket_bold", size=34, fill=(255, 255, 255, 255),
@@ -504,184 +558,169 @@ def _draw_city_skyline(
         if badge:
             typography.paint_text(
                 ctx, badge, lx, ly + 38.0, anchor="center", alpha=p_lbl,
-                family="gmarket_bold", size=30, fill=badge_color,
+                family="gmarket_bold", size=29, fill=badge_color,
                 stroke_width=6, stroke_fill=(10, 14, 22, 248), shadow_offset=(0, 3), shadow_blur=6,
             )
     return (sx, sy)
-
-
-# Architectural Skyscraper Cluster Presets: (dx, dy, width, height_px, tapered, angled_roof, spire)
-SEOUL_CLUSTER_150 = [
-    (-34, -8, 17, 138, False, False, False),
-    (36, -6, 18, 165, False, True, False),    # Yeouido Parc1 (333m)
-    (-18, 6, 16, 118, False, False, False),
-    (20, 8, 16, 130, False, False, False),
-    (0, 2, 24, 248, True, False, True),       # Lotte World Tower (555m)
-]
-
-BUSAN_CLUSTER_150 = [
-    (-34, -6, 16, 148, False, False, False),  # Doosan We've the Zenith (301m)
-    (-14, 4, 18, 174, False, True, False),    # LCT Tower A (339m)
-    (26, 6, 17, 168, False, True, False),     # LCT Tower B (333m)
-    (38, -8, 15, 128, False, False, False),   # Haeundae I'Park
-    (6, 2, 22, 212, False, False, True),      # LCT Landmark Tower (412m)
-]
-
-INCHEON_CLUSTER = [
-    (-28, -4, 15, 112, False, False, False),
-    (26, -2, 16, 124, False, False, False),
-    (-12, 8, 15, 96, False, False, False),
-    (4, 2, 21, 168, False, True, True),       # POSCO Tower Songdo (305m)
-]
-
-GOYANG_CLUSTER = [
-    (-20, -2, 14, 92, False, False, False),
-    (18, 2, 15, 102, False, False, False),
-    (0, 4, 17, 118, False, False, False),
-]
-
-MINI_CLUSTER = [
-    (-12, 0, 13, 74, False, False, False),
-    (10, 4, 14, 88, False, False, False),
-]
-
-# Dramatic 200m+ / 300m+ Reversal Clusters: Busan SURGES with 4 colossal 300m+ gold towers vs Seoul's 2!
-BUSAN_CLUSTER_200_WIN = [
-    (-40, -8, 18, 205, False, False, True),   # Zenith 301m (#4)
-    (-16, 4, 20, 232, False, True, True),     # LCT A 339m (#2)
-    (28, 6, 19, 226, False, True, True),      # LCT B 333m (#3)
-    (44, -6, 16, 155, False, False, False),
-    (6, 2, 24, 272, False, False, True),      # LCT Landmark 412m (#1)
-]
-
-SEOUL_CLUSTER_200_LOSE = [
-    (-22, 4, 18, 188, False, True, True),     # Parc1 333m (#2)
-    (24, 6, 15, 132, False, False, False),
-    (0, 2, 22, 242, True, False, True),       # Lotte World Tower 555m (#1)
-]
 
 
 def draw(fr: Frame, s: dict) -> None:
     t = fr.t
     ctx = fr.ctx
 
-    # Dramatic deep twilight architectural grading (darkens slightly more during the 200m reversal climax!)
+    # Dramatic twilight satellite grading so real illuminated skyscrapers pop vibrantly!
     twist_grade = E.envelope(t, T_TWIST - 0.15, T_METRO - 0.10, 0.35, 0.45)
-    fr.grade_era(vintage=0.0, darken=0.18 + 0.16 * twist_grade, desat=0.08 + 0.12 * twist_grade)
+    fr.grade_era(vintage=0.0, darken=0.20 + 0.16 * twist_grade, desat=0.08 + 0.12 * twist_grade)
 
-    # ── 1. FLAT MERCATOR PASS: SUBTLE PROVINCE SPOTLIGHTS & RADAR RINGS ──
-    # South Korea subtle crisp outline throughout
+    # ── 1. FLAT MERCATOR PASS: SUBTLE PROVINCE SPOTLIGHTS ──
     sr_kr = fr.screen_rings(fr.wrap_rings(s["kr"].merc_rings))
     fr.glow_stroke(sr_kr, width=2.0, color="#93C5FD", glow_color="#1D4ED8", alpha=0.45, glow=6.0)
 
-    # Opening Hook (0.00 - 6.30s): Seoul, Busan, Incheon pulse subtly
     a_open = E.envelope(t, 0.25, 6.40, 0.25, 0.30)
     if a_open > 0.01:
-        _highlight_region(fr, s["seoul"], "#38BDF8", a_open, fill_alpha=0.42)
-        _highlight_region(fr, s["busan"], "#FFD44C", a_open, fill_alpha=0.45)
-        _highlight_region(fr, s["incheon"], "#2DD4BF", a_open, fill_alpha=0.42)
+        _highlight_region(fr, s["seoul"], "#38BDF8", a_open, fill_alpha=0.40)
+        _highlight_region(fr, s["busan"], "#FFD44C", a_open, fill_alpha=0.44)
+        _highlight_region(fr, s["incheon"], "#2DD4BF", a_open, fill_alpha=0.40)
 
-    # Beat 2 (6.30 - 9.30s): Gwangmyeong & Ulsan
     a_r5 = E.envelope(t, 6.30, 9.30, 0.25, 0.25)
     if a_r5 > 0.01:
-        _highlight_region(fr, s["ulsan"], "#38BDF8", a_r5, fill_alpha=0.48)
+        _highlight_region(fr, s["ulsan"], "#FFD44C", a_r5, fill_alpha=0.48)
         fr.ripple_waves(*GWANGMYEONG_LL, t, color="#38BDF8", max_r=95.0, alpha=0.85 * a_r5)
         fr.ripple_waves(*ULSAN_LL, t, color="#FFD44C", max_r=95.0, alpha=0.85 * a_r5)
 
-    # Beat 3 (9.20 - 12.90s): Gyeonggi / Goyang (#4)
     a_gy = E.envelope(t, 9.20, 12.90, 0.25, 0.25)
     if a_gy > 0.01:
         _highlight_region(fr, s["gyeonggi"], "#38BDF8", a_gy, fill_alpha=0.22, border_w=2.4)
         fr.ripple_waves(*GOYANG_LL, t, color="#38BDF8", max_r=120.0, alpha=0.90 * a_gy)
 
-    # Beat 4 (12.85 - 19.30s): Incheon Songdo (#3)
     a_ic = E.envelope(t, 12.85, 19.30, 0.25, 0.25)
     if a_ic > 0.01:
-        _highlight_region(fr, s["incheon"], "#2DD4BF", a_ic, fill_alpha=0.46)
+        _highlight_region(fr, s["incheon"], "#2DD4BF", a_ic, fill_alpha=0.44)
         fr.ripple_waves(*INCHEON_LL, t, color="#2DD4BF", max_r=145.0, alpha=0.90 * a_ic)
 
-    # Beat 5a (19.25 - 21.35s): Busan (#2 at 150m+)
     a_bs2 = E.envelope(t, 19.25, 21.35, 0.20, 0.20)
     if a_bs2 > 0.01:
-        _highlight_region(fr, s["busan"], "#FFD44C", a_bs2, fill_alpha=0.50)
+        _highlight_region(fr, s["busan"], "#FFD44C", a_bs2, fill_alpha=0.48)
         fr.ripple_waves(*BUSAN_LL, t, color="#FFD44C", max_r=150.0, alpha=0.92 * a_bs2)
 
-    # Beat 5b (21.25 - 23.60s): Seoul (#1 at 150m+)
     a_sl1 = E.envelope(t, 21.25, 23.60, 0.20, 0.20)
     if a_sl1 > 0.01:
-        _highlight_region(fr, s["seoul"], "#38BDF8", a_sl1, fill_alpha=0.52)
+        _highlight_region(fr, s["seoul"], "#38BDF8", a_sl1, fill_alpha=0.50)
         fr.ripple_waves(*SEOUL_LL, t, color="#38BDF8", max_r=155.0, alpha=0.92 * a_sl1)
 
-    # Beat 6 (23.60 - 34.45s): 200m+ & 300m+ Reversal — Seoul vs Busan Clash!
     a_duel = E.envelope(t, 23.60, 34.45, 0.25, 0.30)
     if a_duel > 0.01:
-        _highlight_region(fr, s["seoul"], "#38BDF8", a_duel, fill_alpha=0.40)
-        _highlight_region(fr, s["busan"], "#FFD44C", a_duel, fill_alpha=0.62, border_w=4.0)
+        _highlight_region(fr, s["seoul"], "#38BDF8", a_duel, fill_alpha=0.38)
+        _highlight_region(fr, s["busan"], "#FFD44C", a_duel, fill_alpha=0.60, border_w=4.0)
         if t >= T_BUSAN_WIN:
             fr.ripple_waves(*BUSAN_LL, t, color="#FFD44C", max_r=175.0, alpha=0.95 * a_duel)
 
-    # Beat 7 (34.40 - DURATION): Seoul Metro 168 Unified Glow + Busan Finale!
     a_fin = E.envelope(t, 34.40, DURATION + 1.0, 0.35, 0.05)
     if a_fin > 0.01:
-        _highlight_region(fr, s["gyeonggi"], "#38BDF8", a_fin, fill_alpha=0.28, border_w=2.5)
-        _highlight_region(fr, s["seoul"], "#60A5FA", a_fin, fill_alpha=0.52, border_w=3.2)
-        _highlight_region(fr, s["incheon"], "#2DD4BF", a_fin, fill_alpha=0.48, border_w=3.0)
-        _highlight_region(fr, s["busan"], "#FFD44C", a_fin, fill_alpha=0.55, border_w=3.4)
+        _highlight_region(fr, s["gyeonggi"], "#38BDF8", a_fin, fill_alpha=0.26, border_w=2.5)
+        _highlight_region(fr, s["seoul"], "#60A5FA", a_fin, fill_alpha=0.50, border_w=3.2)
+        _highlight_region(fr, s["incheon"], "#2DD4BF", a_fin, fill_alpha=0.46, border_w=3.0)
+        _highlight_region(fr, s["busan"], "#FFD44C", a_fin, fill_alpha=0.54, border_w=3.4)
 
     # ── 2. FULL-BLEED 2.5D PERSPECTIVE WARP (0px BLACK MARGINS!) ──
     H_mat = fr.apply_perspective_25d()
 
-    # ── 3. POST-WARP 2.8D ARCHITECTURAL GLASS SKYSCRAPER CLUSTERS! ──
-    # A) Opening Nationwide Skyline Eruption (0.35 - 6.35s)
+    # ── 3. POST-WARP REAL PHOTOREALISTIC CUTOUT SKYSCRAPERS RISING OUT OF THE MAP! ──
+    # A) Opening Hook: Lotte World Tower (Seoul) + POSCO Tower (Incheon) + Haeundae LCT Trio (Busan) erupt! (0.35 - 6.45s)
     if 0.35 <= t <= 6.45:
         a_o = E.envelope(t, 0.35, 6.45, 0.15, 0.25)
-        _draw_city_skyline(fr, H_mat, *SEOUL_LL, SEOUL_CLUSTER_150, theme="cyan", t=t, t_start=0.45, alpha=a_o, scale=0.78, label="서울", badge="87개" if t >= 4.25 else "", label_side="right", badge_color=(125, 211, 252, 255))
-        _draw_city_skyline(fr, H_mat, *INCHEON_LL, INCHEON_CLUSTER, theme="emerald", t=t, t_start=0.65, alpha=a_o, scale=0.70, label="인천", badge="50개" if t >= 4.25 else "", label_side="left", badge_color=(94, 234, 212, 255))
-        _draw_city_skyline(fr, H_mat, *BUSAN_LL, BUSAN_CLUSTER_150, theme="gold", t=t, t_start=0.55, alpha=a_o, scale=0.80, label="부산", badge="77개" if t >= 4.25 else "", label_side="bottom")
+        _draw_city_real_skyline(
+            fr, H_mat, *INCHEON_LL,
+            [("incheon_posco_solo.png", -12, 2, 165.0, 0.16, True)],
+            glow_rgb=(72, 236, 206), t=t, t_start=0.50, alpha=a_o, pad_r=72.0,
+            label="인천", badge="50개" if t >= 4.25 else "", label_side="left", badge_color=(94, 234, 212, 255),
+        )
+        _draw_city_real_skyline(
+            fr, H_mat, *SEOUL_LL,
+            [("seoul_yeouido.png", 38, 6, 118.0, 0.14, False), ("seoul_lotte.png", 0, 0, 275.0, 0.0, True)],
+            glow_rgb=(120, 210, 255), t=t, t_start=0.42, alpha=a_o, pad_r=92.0,
+            label="서울", badge="87개" if t >= 4.25 else "", label_side="right", badge_color=(125, 211, 252, 255),
+        )
+        _draw_city_real_skyline(
+            fr, H_mat, *BUSAN_LL,
+            [("busan_lct.png", 0, 0, 225.0, 0.08, True)],
+            glow_rgb=(255, 212, 76), t=t, t_start=0.48, alpha=a_o, pad_r=102.0,
+            label="부산", badge="77개" if t >= 4.25 else "", label_side="left",
+        )
 
-    # B) Beat 2: Rank 5 (Gwangmyeong 6 & Ulsan 5) (6.35 - 9.25s)
+    # B) Beat 2: Rank 5 — Gwangmyeong (6) & Ulsan Taehwa River Exodium (5)! (6.35 - 9.25s)
     if 6.35 <= t <= 9.25:
         a_5 = E.envelope(t, 6.35, 9.25, 0.20, 0.25)
-        _draw_city_skyline(fr, H_mat, *GWANGMYEONG_LL, MINI_CLUSTER, theme="cyan", t=t, t_start=6.85, alpha=a_5, scale=1.05, label="광명", badge="6개", label_side="top")
-        _draw_city_skyline(fr, H_mat, *ULSAN_LL, MINI_CLUSTER, theme="gold", t=t, t_start=7.45, alpha=a_5, scale=1.05, label="울산", badge="5개", label_side="top")
+        _draw_city_real_skyline(
+            fr, H_mat, *GWANGMYEONG_LL,
+            [("gwangmyeong.png", 0, 0, 170.0, 0.0, False)],
+            glow_rgb=(120, 210, 255), t=t, t_start=6.80, alpha=a_5, pad_r=96.0,
+            label="광명", badge="6개", label_side="top", badge_color=(125, 211, 252, 255),
+        )
+        _draw_city_real_skyline(
+            fr, H_mat, *ULSAN_LL,
+            [("ulsan_exodium.png", 0, 0, 198.0, 0.0, False)],
+            glow_rgb=(255, 208, 92), t=t, t_start=7.35, alpha=a_5, pad_r=92.0,
+            label="울산", badge="5개 · 엑소디움", label_side="left",
+        )
 
     # C) Beat 3: Rank 4 — Gyeonggi Goyang (14 skyscrapers!) (9.20 - 12.85s)
     if 9.20 <= t <= 12.85:
         a_4 = E.envelope(t, 9.20, 12.85, 0.20, 0.25)
-        _draw_city_skyline(fr, H_mat, *GOYANG_LL, GOYANG_CLUSTER, theme="cyan", t=t, t_start=9.65, alpha=a_4, scale=1.45, label="고양시", badge="14개 (전국 4위)", label_side="top")
+        _draw_city_real_skyline(
+            fr, H_mat, *GOYANG_LL,
+            [
+                ("gwangmyeong.png", -45, 8, 185.0, 0.0, False),
+                ("ulsan_exodium.png", 68, 2, 225.0, 0.14, False),
+            ],
+            glow_rgb=(120, 210, 255), t=t, t_start=9.55, alpha=a_4, pad_r=135.0,
+            label="고양시", badge="14개 (전국 4위)", label_side="top", badge_color=(125, 211, 252, 255),
+        )
 
-    # D) Beat 4: Rank 3 — Incheon Songdo (50 skyscrapers > London & Osaka!) (12.85 - 19.25s)
+    # D) Beat 4: Rank 3 — Incheon Songdo (50 skyscrapers > Osaka & London!) (12.85 - 19.25s)
     if 12.85 <= t <= 19.25:
         a_3 = E.envelope(t, 12.85, 19.25, 0.22, 0.25)
-        _draw_city_skyline(
-            fr, H_mat, *INCHEON_LL, INCHEON_CLUSTER, theme="emerald", t=t, t_start=13.20, alpha=a_3, scale=1.45,
+        _draw_city_real_skyline(
+            fr, H_mat, *INCHEON_LL,
+            [("incheon_songdo.png", 0, 8, 255.0, 0.0, True)],
+            glow_rgb=(72, 236, 206), t=t, t_start=13.15, alpha=a_3, pad_r=175.0,
             label="인천 송도", badge="50개 · 포스코타워 305m", label_side="top", badge_color=(94, 234, 212, 255),
         )
 
-    # E) Beat 5a: Rank 2 — Busan Haeundae (77 skyscrapers!) (19.25 - 21.30s)
+    # E) Beat 5a: Rank 2 — Busan Haeundae (77 skyscrapers: Marine City Zenith + LCT Trio 412m!) (19.25 - 21.30s)
     if 19.25 <= t <= 21.30:
         a_2 = E.envelope(t, 19.25, 21.30, 0.18, 0.18)
-        _draw_city_skyline(
-            fr, H_mat, *BUSAN_LL, BUSAN_CLUSTER_150, theme="gold", t=t, t_start=19.55, alpha=a_2, scale=1.40,
+        _draw_city_real_skyline(
+            fr, H_mat, *BUSAN_LL,
+            [
+                ("busan_zenith.png", -110, 12, 245.0, 0.0, False),
+                ("busan_lct.png", 80, 4, 340.0, 0.14, True),
+            ],
+            glow_rgb=(255, 212, 76), t=t, t_start=19.50, alpha=a_2, pad_r=175.0,
             label="부산 해운대", badge="77개 · 엘시티 412m", label_side="top",
         )
 
-    # F) Beat 5b: Rank 1 (150m+) — Seoul (87 skyscrapers!) (21.25 - 23.55s)
+    # F) Beat 5b: Rank 1 (150m+) — Seoul (87 skyscrapers: Yeouido Parc1/IFC + Lotte World Tower 555m!) (21.25 - 23.55s)
     if 21.25 <= t <= 23.55:
         a_1 = E.envelope(t, 21.25, 23.55, 0.18, 0.18)
-        _draw_city_skyline(
-            fr, H_mat, *SEOUL_LL, SEOUL_CLUSTER_150, theme="cyan", t=t, t_start=21.55, alpha=a_1, scale=1.35,
+        _draw_city_real_skyline(
+            fr, H_mat, *SEOUL_LL,
+            [
+                ("seoul_yeouido.png", -85, 14, 225.0, 0.0, False),
+                ("seoul_lotte.png", 55, 2, 415.0, 0.12, True),
+            ],
+            glow_rgb=(120, 210, 255), t=t, t_start=21.50, alpha=a_1, pad_r=165.0,
             label="서울특별시", badge="87개 · 롯데타워 555m", label_side="top", badge_color=(125, 211, 252, 255),
         )
 
-    # G) Beat 6: 🔥 200m+ / 300m+ PLOT TWIST CLASH (Seoul vs Busan!) (23.60 - 34.35s)
+    # G) Beat 6: 🔥 200m+ / 300m+ PLOT TWIST CLASH — Real Seoul Lotte vs Real Busan LCT + Zenith Surge! (23.60 - 34.35s)
     if 23.60 <= t <= 34.35:
         a_d = E.envelope(t, 23.60, 34.35, 0.20, 0.25)
         is_flipped = t >= T_BUSAN_WIN - 0.10
         is_300 = t >= T_300M - 0.10
         meme_dip = 1.0 - E.envelope(t, 31.65, 33.70, 0.14, 0.14)
 
-        # Sweeping Golden 200m Legal-Skyscraper Laser Line! (25.60 - 27.60s)
+        # Sweeping Golden 200m Legal-Skyscraper Laser Line! (25.55 - 27.75s)
         if 25.55 <= t <= 27.75:
             lu = E.out_cubic(E.clamp((t - 25.55) / 1.15))
             la_line = E.envelope(t, 25.55, 27.75, 0.15, 0.35)
@@ -704,43 +743,67 @@ def draw(fr: Frame, s: dict) -> None:
             )
             ctx.restore()
 
-        # Seoul & Busan clusters — Busan erupts in molten GOLD and overtakes Seoul!
         sl_badge = "300m+ 2개" if is_300 else ("200m+ 22개 (2위)" if is_flipped else "150m+ 87개")
         bs_badge = "300m+ 4개 (2배!)" if is_300 else ("200m+ 25개 (1위!)" if is_flipped else "150m+ 77개")
-        _draw_city_skyline(
+
+        # Seoul real skyline (Lotte + Yeouido) dims slightly once Busan overtakes at 200m+!
+        _draw_city_real_skyline(
             fr, H_mat, *SEOUL_LL,
-            SEOUL_CLUSTER_200_LOSE if is_flipped else SEOUL_CLUSTER_150,
-            theme="cyan", t=t, t_start=23.90, alpha=a_d * (0.85 if is_flipped else 1.0),
-            scale=0.82 if is_flipped else 0.90,
+            [
+                ("seoul_yeouido.png", -42, 8, 125.0, 0.0, False),
+                ("seoul_lotte.png", 18, 0, 260.0 if is_flipped else 290.0, 0.08, True),
+            ],
+            glow_rgb=(120, 210, 255), t=t, t_start=23.85,
+            alpha=a_d * (0.82 if is_flipped else 1.0), pad_r=105.0, glow_strength=0.45,
             label="서울" if meme_dip > 0.5 else "", badge=sl_badge if meme_dip > 0.5 else "",
-            label_side="top", badge_color=(147, 197, 253, 255),
+            label_side="right", badge_color=(147, 197, 253, 255),
         )
-        _draw_city_skyline(
+
+        # Busan real skyline (Marine City Zenith + LCT Trio) SURGES HUGE in blazing golden aura when flipped!
+        bs_h_lct = 335.0 if is_flipped else 230.0
+        bs_h_zen = 215.0 if is_flipped else 145.0
+        _draw_city_real_skyline(
             fr, H_mat, *BUSAN_LL,
-            BUSAN_CLUSTER_200_WIN if is_flipped else BUSAN_CLUSTER_150,
-            theme="gold", t=t, t_start=T_BUSAN_WIN - 0.15 if is_flipped else 24.00,
-            alpha=a_d, scale=1.08 if is_flipped else 0.90,
+            [
+                ("busan_zenith.png", -78, 10, bs_h_zen, 0.0, False),
+                ("busan_lct.png", 26, 0, bs_h_lct, 0.10, True),
+            ],
+            glow_rgb=(255, 212, 76), t=t,
+            t_start=T_BUSAN_WIN - 0.12 if is_flipped else 23.95,
+            alpha=a_d, pad_r=155.0 if is_flipped else 110.0, glow_strength=0.82 if is_flipped else 0.52,
             label=("부산 1위" if is_flipped else "부산") if meme_dip > 0.5 else "",
             badge=bs_badge if meme_dip > 0.5 else "",
             label_side="left", badge_color=brand.GOLD_RGBA,
         )
 
-    # H) Beat 7: Finale Panorama — Seoul Metro 168 + Busan 77 (34.40 - DURATION)
+    # H) Beat 7: Grand Panorama Finale — Real Seoul/Incheon Metro 168 + Real Busan LCT/Zenith! (34.40 - DURATION)
     if t >= 34.40:
         a_f = E.envelope(t, 34.40, DURATION + 1.0, 0.30, 0.05)
-        _draw_city_skyline(
-            fr, H_mat, *SEOUL_LL, SEOUL_CLUSTER_150, theme="cyan", t=t, t_start=34.60, alpha=a_f, scale=0.86,
-            label="수도권 합산", badge="168개 (세계 12위)", label_side="top", badge_color=(125, 211, 252, 255),
+        _draw_city_real_skyline(
+            fr, H_mat, *INCHEON_LL,
+            [("incheon_posco_solo.png", -18, 4, 155.0, 0.15, True)],
+            glow_rgb=(72, 236, 206), t=t, t_start=34.65, alpha=a_f, pad_r=70.0,
         )
-        _draw_city_skyline(fr, H_mat, *INCHEON_LL, INCHEON_CLUSTER, theme="emerald", t=t, t_start=34.75, alpha=a_f, scale=0.68)
-        _draw_city_skyline(fr, H_mat, *GOYANG_LL, GOYANG_CLUSTER, theme="cyan", t=t, t_start=34.85, alpha=a_f, scale=0.58)
-        _draw_city_skyline(
-            fr, H_mat, *BUSAN_LL, BUSAN_CLUSTER_200_WIN, theme="gold", t=t, t_start=34.70, alpha=a_f, scale=0.84,
+        _draw_city_real_skyline(
+            fr, H_mat, *SEOUL_LL,
+            [
+                ("seoul_yeouido.png", 44, 10, 128.0, 0.10, False),
+                ("seoul_lotte.png", 4, 0, 295.0, 0.0, True),
+            ],
+            glow_rgb=(120, 210, 255), t=t, t_start=34.55, alpha=a_f, pad_r=105.0,
+            label="수도권 합산", badge="168개 (세계 12위)", label_side="right", badge_color=(125, 211, 252, 255),
+        )
+        _draw_city_real_skyline(
+            fr, H_mat, *BUSAN_LL,
+            [
+                ("busan_zenith.png", -58, 10, 168.0, 0.12, False),
+                ("busan_lct.png", 16, 0, 248.0, 0.05, True),
+            ],
+            glow_rgb=(255, 212, 76), t=t, t_start=34.65, alpha=a_f, pad_r=120.0, glow_strength=0.68,
             label="부산 해운대", badge="200m+ 전국 1위", label_side="left", badge_color=brand.GOLD_RGBA,
         )
 
     # ── 4. CLEAN MINIMAL EDITORIAL HEADERS & AUTO-FITTED CARDS (y >= 290px, MAX 1-2 PER SCREEN!) ──
-    # Hook Banner (0.00 - 3.85s) — y=340 keeps clear gap below mobile Shorts top bar AND above Seoul spire!
     a_hb = E.envelope(t, 0.0, 3.85, 0.14, 0.25)
     if a_hb > 0.01:
         brand.hook_banner(
@@ -748,7 +811,6 @@ def draw(fr: Frame, s: dict) -> None:
             W=W, y=340.0, scale=E.out_back(E.clamp(t / 0.28)), alpha=a_hb, t=t,
         )
 
-    # Section Headers (strictly y=292px, >=275px mobile safe zone!)
     if 4.00 <= t <= 6.25:
         _header(ctx, "국제 기준 150m 이상 순위", "2026년 12월 CVU · CTBUH 공식 통계", E.envelope(t, 4.00, 6.25, 0.20, 0.22))
     elif 6.40 <= t <= 9.15:
@@ -773,7 +835,6 @@ def draw(fr: Frame, s: dict) -> None:
         else:
             _header(ctx, "300m 이상은 부산이 2배!", "엘시티 3개동 + 제니스 4개 vs 서울 2개", E.envelope(t, T_300M - 0.05, 34.30, 0.18, 0.22))
 
-        # Auto-fitted 200m+ reversal card (dwell 3.50s; cleanly cleared BEFORE Kramer meme so ZERO collision!)
         if 27.30 <= t <= 30.80:
             infographics.cream_card(
                 ctx, 540.0, 1115.0, "부산 25개 vs 서울 22개", "200m 이상 법적 초고층은 부산이 전국 1위!",
