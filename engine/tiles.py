@@ -21,11 +21,12 @@ TS = 256
 
 PROVIDERS = {
     "s2": dict(
-        url="https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg",
+        url="https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg",
+        cache_key="s2_2024",
         max_level=13,
         commercial=True,
         license="CC BY 4.0 (EOX IT Services GmbH)",
-        credit=["Sentinel-2 cloudless by EOX (CC BY 4.0)"],
+        credit=["Sentinel-2 cloudless 2024 by EOX (CC BY 4.0)"],
     ),
     "nasa": dict(
         url="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg",
@@ -64,7 +65,7 @@ class TileSource:
         self.max_level = min(max_level, self.info["max_level"])
         if provider not in USED_PROVIDERS:
             USED_PROVIDERS.append(provider)
-        self.dir = os.path.join(ROOT, "data", "tiles", provider)
+        self.dir = os.path.join(ROOT, "data", "tiles", self.info.get("cache_key", provider))
         self.mem: dict[tuple[int, int, int], cairo.ImageSurface] = {}
         self.order: list[tuple[int, int, int]] = []
         self.cache_size = cache_size
