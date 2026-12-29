@@ -30,11 +30,23 @@ FONT_SERIF_BOLD = ("/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc", 1)
 FONT_SERIF_REG = ("/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc", 1)
 
 
+_DRAWN_SUBTITLE_CTXS: set[int] = set()
+
+
+def clear_subtitle_drawn(ctx: cairo.Context) -> None:
+    _DRAWN_SUBTITLE_CTXS.discard(id(ctx))
+
+
+def was_subtitle_drawn(ctx: cairo.Context) -> bool:
+    return id(ctx) in _DRAWN_SUBTITLE_CTXS
+
+
 @lru_cache(maxsize=96)
 def get_font(family: str = "gmarket_bold", size: int = 48) -> ImageFont.FreeTypeFont:
     mapping = {
         "gmarket_bold": (FONT_GMARKET_BOLD, FONT_NOTO_SANS_BOLD),
         "gmarket_medium": (FONT_GMARKET_MED, FONT_NOTO_SANS_REG),
+        "gmarket_med": (FONT_GMARKET_MED, FONT_NOTO_SANS_REG),
         "gmarket_light": (FONT_GMARKET_LIGHT, FONT_NOTO_SANS_REG),
         # Default sans_bold / sans now upgrade cleanly to Gmarket Sans Bold/Medium!
         "sans_bold": (FONT_GMARKET_BOLD, FONT_NOTO_SANS_BOLD),
@@ -44,7 +56,9 @@ def get_font(family: str = "gmarket_bold", size: int = 48) -> ImageFont.FreeType
         "serif_bold": (FONT_SERIF_BOLD, FONT_GMARKET_BOLD),
         "serif": (FONT_SERIF_REG, FONT_GMARKET_MED),
     }
-    candidates = mapping.get(family, (FONT_GMARKET_BOLD, FONT_NOTO_SANS_BOLD))
+    if family not in mapping:
+        raise ValueError(f"Unknown font family {family!r}; choose from {sorted(mapping)}")
+    candidates = mapping[family]
     for path, idx in candidates:
         if os.path.exists(path):
             return ImageFont.truetype(path, size=size, index=idx)
@@ -299,7 +313,7 @@ def year_header(
     year_text: str,
     alpha: float = 1.0,
     W: int = 1080,
-    y: float = 248.0,
+    y: float = 295.0,
     scale: float = 1.0,
     family: str = "gmarket_bold",
     accent_bar: bool = True,
@@ -476,6 +490,7 @@ def voiceover_subtitle(
     """
     if alpha <= 0.01 or not text.strip():
         return
+    _DRAWN_SUBTITLE_CTXS.add(id(ctx))
 
     hl_tuple: tuple = ()
     if isinstance(highlights, dict):

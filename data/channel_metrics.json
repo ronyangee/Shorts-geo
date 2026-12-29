@@ -1,0 +1,304 @@
+{
+  "channel": "@jigoojelly-shorts",
+  "channel_url": "https://youtube.com/@jigoojelly-shorts",
+  "snapshot_date": "2026-12-29",
+  "updated_at": "2026-12-29T18:09:17Z",
+  "channel_totals": {
+    "subscribers": 17,
+    "total_videos": 41,
+    "total_views": 37578,
+    "sub_conversion_pct": 0.045
+  },
+  "videos": [
+    {
+      "video_id": "jg_20261228_skyscrapers",
+      "title": "한국 초고층 1위 도시가 서울이 아니라고?",
+      "views": 377,
+      "hours_since_upload": 18.0,
+      "hook_type": "architecture_skyline",
+      "format_tag": "ranking_top5",
+      "vph": 20.94
+    },
+    {
+      "video_id": "jg_20261227_korea_europe",
+      "title": "한국 지도를 똑 떼서 유럽에 올려놓으면 생기는 소름 돋는 일",
+      "views": 2100,
+      "hours_since_upload": 42.0,
+      "hook_type": "comparison_scale",
+      "format_tag": "single_story",
+      "vph": 50.0
+    },
+    {
+      "video_id": "jg_20261227_diomede",
+      "title": "미국과 러시아, 고작 3.8km 거리인데 시차가 21시간인 이유",
+      "views": 1400,
+      "hours_since_upload": 48.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 29.17
+    },
+    {
+      "video_id": "jg_20261226_summer_xmas",
+      "title": "한여름에 크리스마스를 보내는 나라들",
+      "views": 1000,
+      "hours_since_upload": 72.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 13.89
+    },
+    {
+      "video_id": "jg_20261226_arts_univ",
+      "title": "한예종과 서울예대",
+      "views": 2000,
+      "hours_since_upload": 76.0,
+      "hook_type": "brand_university_authority",
+      "format_tag": "ranking_top5",
+      "vph": 26.32
+    },
+    {
+      "video_id": "jg_20261226_tech_univ",
+      "title": "유럽과 세계 각국의 카이스트는 어딜까",
+      "views": 1400,
+      "hours_since_upload": 78.0,
+      "hook_type": "brand_university_authority",
+      "format_tag": "ranking_top5",
+      "vph": 17.95
+    },
+    {
+      "video_id": "jg_20261225_top_univ",
+      "title": "각국의 명문대학",
+      "views": 1800,
+      "hours_since_upload": 96.0,
+      "hook_type": "brand_university_authority",
+      "format_tag": "ranking_top5",
+      "vph": 18.75
+    },
+    {
+      "video_id": "jg_20261224_nuclear",
+      "title": "핵무장 해야할까?",
+      "views": 1600,
+      "hours_since_upload": 120.0,
+      "hook_type": "comparison_scale",
+      "format_tag": "ranking_top5",
+      "vph": 13.33
+    },
+    {
+      "video_id": "jg_20261224_cartogram",
+      "title": "수도권 집중 실화냐 ㄷㄷ",
+      "views": 1600,
+      "hours_since_upload": 124.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 12.9
+    },
+    {
+      "video_id": "jg_20261223_money_map",
+      "title": "미국 딱 1개 주가 일본을 밟았다? 세계 돈 서열 지도 충격",
+      "views": 2600,
+      "hours_since_upload": 144.0,
+      "hook_type": "comparison_scale",
+      "format_tag": "single_story",
+      "vph": 18.06
+    },
+    {
+      "video_id": "jg_20261222_untitled",
+      "title": "2026년 12월 22일",
+      "views": 499,
+      "hours_since_upload": 168.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 2.97
+    },
+    {
+      "video_id": "jg_20261221_german_brands",
+      "title": "독일의 브랜드",
+      "views": 2100,
+      "hours_since_upload": 192.0,
+      "hook_type": "brand_university_authority",
+      "format_tag": "ranking_top5",
+      "vph": 10.94
+    },
+    {
+      "video_id": "jg_20261220_untitled",
+      "title": "2026년 12월 20일",
+      "views": 1600,
+      "hours_since_upload": 216.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 7.41
+    },
+    {
+      "video_id": "jg_20261219_us_corps",
+      "title": "전 세계 경제를 쥐락펴락하는 미국 7개 주·16개 괴물 기업 지도 총정리",
+      "views": 1400,
+      "hours_since_upload": 240.0,
+      "hook_type": "brand_university_authority",
+      "format_tag": "ranking_top5",
+      "vph": 5.83
+    },
+    {
+      "video_id": "jg_20261219_jp_corps",
+      "title": "일본 7개 지역·14개 괴물 기업 지도 총정리",
+      "views": 42,
+      "hours_since_upload": 244.0,
+      "hook_type": "overcrowded_top10_list",
+      "format_tag": "overcrowded_list",
+      "vph": 0.17
+    },
+    {
+      "video_id": "jg_20261218_livable_top10",
+      "title": "한국에서 가장 살기 좋은 도시 TOP 10? 서울은 딱 1곳 충격 순위",
+      "views": 105,
+      "hours_since_upload": 264.0,
+      "hook_type": "overcrowded_top10_list",
+      "format_tag": "overcrowded_list",
+      "vph": 0.4
+    },
+    {
+      "video_id": "jg_20261217_whisky_war",
+      "title": "술병으로 50년 전쟁한 위스키 전쟁",
+      "views": 1300,
+      "hours_since_upload": 288.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 4.51
+    },
+    {
+      "video_id": "jg_20261216_poland_forest",
+      "title": "폴란드 굽은 숲의 미스터리",
+      "views": 1000,
+      "hours_since_upload": 312.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 3.21
+    },
+    {
+      "video_id": "jg_20261214_untitled",
+      "title": "2026년 12월 14일",
+      "views": 1000,
+      "hours_since_upload": 360.0,
+      "hook_type": "single_irony_border",
+      "format_tag": "single_story",
+      "vph": 2.78
+    },
+    {
+      "video_id": "jg_20261213_whittier",
+      "title": "알래스카 휘티어 한 건물 마을",
+      "views": 61,
+      "hours_since_upload": 384.0,
+      "hook_type": "disconnected_foreign_oddity",
+      "format_tag": "foreign_oddity",
+      "vph": 0.16
+    },
+    {
+      "video_id": "jg_20261212_setenil",
+      "title": "스페인 세테닐 바위 마을",
+      "views": 53,
+      "hours_since_upload": 408.0,
+      "hook_type": "disconnected_foreign_oddity",
+      "format_tag": "foreign_oddity",
+      "vph": 0.13
+    },
+    {
+      "video_id": "jg_20261212_titicaca",
+      "title": "페루 티티카카 갈대섬",
+      "views": 21,
+      "hours_since_upload": 414.0,
+      "hook_type": "disconnected_foreign_oddity",
+      "format_tag": "foreign_oddity",
+      "vph": 0.05
+    },
+    {
+      "video_id": "jg_20261211_silfra",
+      "title": "아이슬란드 실프라 균열",
+      "views": 19,
+      "hours_since_upload": 432.0,
+      "hook_type": "disconnected_foreign_oddity",
+      "format_tag": "foreign_oddity",
+      "vph": 0.04
+    },
+    {
+      "video_id": "jg_20261211_namib",
+      "title": "나미브 사막과 바다가 만나는 곳",
+      "views": 13,
+      "hours_since_upload": 438.0,
+      "hook_type": "disconnected_foreign_oddity",
+      "format_tag": "foreign_oddity",
+      "vph": 0.03
+    },
+    {
+      "video_id": "jg_20261210_kawah_ijen",
+      "title": "카와이젠 파란 불꽃 화산",
+      "views": 12,
+      "hours_since_upload": 456.0,
+      "hook_type": "disconnected_foreign_oddity",
+      "format_tag": "foreign_oddity",
+      "vph": 0.03
+    }
+  ],
+  "summary": {
+    "tracked_videos": 25,
+    "median_views": 1000.0,
+    "mean_views": 1004.1,
+    "hit_1k_count": 15,
+    "hit_2k_count": 4
+  },
+  "hook_weights": {
+    "comparison_scale": 1.8,
+    "brand_university_authority": 1.73,
+    "single_irony_border": 1.17,
+    "architecture_skyline": 0.38,
+    "disconnected_foreign_oddity": 0.2,
+    "overcrowded_top10_list": 0.2
+  },
+  "hook_stats": {
+    "architecture_skyline": {
+      "label": "도시 초고층·건축 원리·랜드마크 순위",
+      "count": 1,
+      "avg_views": 377.0,
+      "avg_vph": 20.94,
+      "hit_1k_rate": 0.0,
+      "weight": 0.38
+    },
+    "brand_university_authority": {
+      "label": "친숙한 브랜드·명문대 고유명사 대비",
+      "count": 5,
+      "avg_views": 1740.0,
+      "avg_vph": 15.96,
+      "hit_1k_rate": 1.0,
+      "weight": 1.73
+    },
+    "comparison_scale": {
+      "label": "한·미·일 지도 비교 / 스케일·GDP 서열 대조",
+      "count": 3,
+      "avg_views": 2100.0,
+      "avg_vph": 27.13,
+      "hit_1k_rate": 1.0,
+      "weight": 1.8
+    },
+    "disconnected_foreign_oddity": {
+      "label": "한국 접점 없는 해외 기이 장소 나열 (비권장)",
+      "count": 6,
+      "avg_views": 29.8,
+      "avg_vph": 0.07,
+      "hit_1k_rate": 0.0,
+      "weight": 0.2
+    },
+    "overcrowded_top10_list": {
+      "label": "10개 이상 과밀 나열 (TOP 10 / 14개 총정리 — 비권장)",
+      "count": 2,
+      "avg_views": 73.5,
+      "avg_vph": 0.29,
+      "hit_1k_rate": 0.0,
+      "weight": 0.2
+    },
+    "single_irony_border": {
+      "label": "단일 국경 아이러니·극단 수치 충돌·카토그램",
+      "count": 8,
+      "avg_views": 1174.9,
+      "avg_vph": 9.61,
+      "hit_1k_rate": 0.875,
+      "weight": 1.17
+    }
+  }
+}

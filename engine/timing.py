@@ -21,8 +21,14 @@ def find_vo(project_dir: str) -> str:
 
 
 def norm_ko(token: str) -> str:
-    """Normalizes Korean/English tokens by lowercasing and stripping punctuation."""
+    """Normalizes Korean/English tokens by lowercasing, unifying common units, and stripping punctuation."""
     t = token.strip().lower()
+    t = re.sub(r"(\d+)\s*킬로미터", r"\1km", t)
+    t = re.sub(r"(\d+)\s*센티미터", r"\1cm", t)
+    t = re.sub(r"(\d+)\s*밀리미터", r"\1mm", t)
+    t = re.sub(r"(\d+)\s*미터", r"\1m", t)
+    t = re.sub(r"(\d+)\s*퍼센트", r"\1pct", t)
+    t = t.replace("%", "pct")
     return re.sub(r"[^\w가-힣]", "", t)
 
 
@@ -136,6 +142,46 @@ def active_subtitle_ex(subs: list[tuple[float, float, str]], t: float) -> tuple[
             age = max(0.0, t - (st - 0.03))
             return txt, min(fade_in, fade_out), age
     return "", 0.0, 0.0
+
+
+def snap_to_beat(
+    t: float,
+    bpm: float = 108.0,
+    subdivision: int = 2,
+    max_shift: float = 0.12,
+    phase: float = 0.0,
+) -> float:
+    """Snaps timestamp `t` to the nearest musical grid line (default 108 BPM 8th-note = 0.2778s)
+    ONLY if within `±max_shift` seconds, preserving natural Korean speech lip/word sync while locking
+    visual rises, punches, and SFX crisply onto the channel signature BGM groove!
+    """
+    if bpm <= 0 or subdivision <= 0:
+        return float(t)
+    grid = (60.0 / float(bpm)) / float(subdivision)
+    nearest = phase + round((float(t) - phase) / grid) * grid
+    if abs(nearest - float(t)) <= max_shift:
+        return round(max(0.0, nearest), 3)
+    return round(max(0.0, float(t)), 3)
+
+
+class BeatGrid:
+    """Musical beat quantizer & pulse envelope generator locked to the channel signature BGM (108 BPM)."""
+
+    def __init__(self, bpm: float = 108.0, phase: float = 0.0):
+        self.bpm = float(bpm)
+        self.phase = float(phase)
+        self.beat_sec = 60.0 / self.bpm
+
+    def snap(self, t: float, subdivision: int = 2, max_shift: float = 0.12) -> float:
+        return snap_to_beat(t, bpm=self.bpm, subdivision=subdivision, max_shift=max_shift, phase=self.phase)
+
+    def pulse(self, t: float, decay: float = 5.5) -> float:
+        """Returns a [0..1] subtle rhythmic beat pulse at time `t` for UI/map micro-breathing."""
+        import math as _m
+
+        pos = max(0.0, float(t) - self.phase) / self.beat_sec
+        frac = pos - _m.floor(pos)
+        return float(_m.exp(-frac * decay))
 
 
 def probe_duration(audio_path: str) -> float:

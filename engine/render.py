@@ -14,21 +14,42 @@ from PIL import Image, ImageDraw
 
 from . import tiles as T
 from .assets import collect_asset_credits
+from .audio import resolve_music_meta
 from .canvas import Frame
 from .memes import MemeRenderer, collect_meme_credits, validate_memes
 from .tiles import TileSource
-from .typography import paint_text
+from .timing import active_subtitle_ex
+from .typography import clear_subtitle_drawn, paint_text, voiceover_subtitle, was_subtitle_drawn
 
 MIN_DURATION_SEC = 30.0
 MAX_DURATION_SEC = 60.0   # Strictly <=60s avoids YouTube's >60s Content ID global block cliff!
 MAX_SIZE_MB = 60.0
 
+_WORKER_CTX: dict[str, object] = {}
 
-def load_scene(scene_path: str):
+
+def load_scene(scene_path: str, variant: str | None = None):
     scene_path = os.path.abspath(scene_path)
     pdir = os.path.dirname(scene_path)
     if pdir not in sys.path:
         sys.path.insert(0, pdir)
+
+    # Support declarative storyboard.yaml directly (or as fallback when scene.py is absent)
+    is_yaml = scene_path.lower().endswith((".yaml", ".yml"))
+    if not is_yaml and not os.path.exists(scene_path):
+        alt_yaml = os.path.join(pdir, "storyboard.yaml")
+        if os.path.exists(alt_yaml):
+            scene_path = alt_yaml
+            is_yaml = True
+
+    if is_yaml:
+        from .storyboard import load_storyboard_module
+
+        T.ACTIVE_PROVIDER = None
+        mod = load_storyboard_module(scene_path, variant=variant)
+        T.ACTIVE_PROVIDER = getattr(mod, "TILE_PROVIDER", T.DEFAULT_PROVIDER)
+        return mod
+
     spec = importlib.util.spec_from_file_location("atlas_scene_mod", scene_path)
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
@@ -78,8 +99,8 @@ def draw_attribution(ctx: cairo.Context, scene) -> None:
         )
 
 
-def credits_report(scene_path: str) -> str:
-    scene = load_scene(scene_path)
+def credits_report(scene_path: str, variant: str | None = None) -> str:
+    scene = load_scene(scene_path, variant=variant)
     pdir = os.path.dirname(os.path.abspath(scene_path))
     _tile_source(scene)
     if hasattr(scene, "setup"):
@@ -90,7 +111,16 @@ def credits_report(scene_path: str) -> str:
         lines.append(f"- Imagery: {' '.join(info['credit'])} [{info['license']}]")
     lines.append("- Geographic Boundaries & Labels: Natural Earth (Public Domain) + LazyMapLayers DB (MIT)")
     lines.append("- Fonts: Gmarket Sans (Gmarket Inc., free commercial use) & Noto CJK KR (SIL OFL)")
-    lines.append("- BGM: YouTube Audio Library (Royalty-free for monetized use, 0% Content ID risk)")
+
+    music_spec = getattr(scene, "MUSIC", None) or getattr(scene, "BGM", None)
+    music_meta = resolve_music_meta(music_spec)
+    if music_meta:
+        lines.append(
+            f"- BGM: {music_meta.get('title', music_meta.get('id'))} — {music_meta.get('artist', 'Unknown')} "
+            f"(Royalty-free, 0% Content ID risk)"
+        )
+    else:
+        lines.append("- BGM: YouTube Audio Library (Royalty-free for monetized use, 0% Content ID risk)")
 
     meme_credits = collect_meme_credits(pdir)
     if meme_credits:
@@ -143,12 +173,34 @@ def render_frame(
     if getattr(scene, "basemap_visible", lambda _t: True)(t):
         tile_src.draw(ctx, view, W, H)
     fr = Frame(ctx, surf, view, W, H, t, res=res)
+
+    clear_subtitle_drawn(ctx)
     scene.draw(fr, state)
+
     # Composite declarative scene.MEMES unless scene opts into manual drawing via MANUAL_MEMES=True
     memes = getattr(scene, "MEMES", None)
     if memes and not getattr(scene, "MANUAL_MEMES", False):
-        mr = meme_renderer or MemeRenderer(getattr(scene, "HERE", "."), fps=int(scene.FPS))
+        fallback_dir = getattr(scene, "HERE", None) or os.path.dirname(os.path.abspath(getattr(scene, "__file__", ".")))
+        mr = meme_renderer or MemeRenderer(fallback_dir, fps=int(scene.FPS))
         mr.draw(fr, memes)
+
+    # Engine-level automatic kinetic subtitle compositing (prevents silent-subtitle regressions!)
+    # Skips automatically if the scene already called voiceover_subtitle(fr.ctx, ...) or set MANUAL_SUBTITLES=True.
+    if not getattr(scene, "MANUAL_SUBTITLES", False) and not was_subtitle_drawn(ctx):
+        subs = getattr(scene, "SUBTITLES", None) or getattr(scene, "SUBS", None)
+        if subs:
+            sub_txt, sub_a, sub_age = active_subtitle_ex(subs, t)
+            if sub_txt and sub_a > 0.01:
+                voiceover_subtitle(
+                    ctx,
+                    sub_txt,
+                    alpha=sub_a,
+                    age=sub_age,
+                    W=W,
+                    highlights=getattr(scene, "HIGHLIGHTS", None),
+                    style=getattr(scene, "SUBTITLE_STYLE", "kinetic"),
+                )
+
     draw_attribution(ctx, scene)
     surf.flush()
     return surf
@@ -173,12 +225,36 @@ def _compute_maxrate_k(duration_sec: float, max_size_mb: float = 55.0) -> tuple[
     return f"{mr}k", f"{mr * 2}k"
 
 
-def _render_chunk_worker(args):
-    scene_path, f0, f1, out_part, res, crf, maxrate, bufsize = args
-    scene = load_scene(scene_path)
+def _init_chunk_worker(scene_path: str, variant: str | None = None) -> None:
+    """Initializes scene, GeoJSON borders, tile source, and meme renderer once per worker process."""
+    scene = load_scene(scene_path, variant=variant)
     state = scene.setup() if hasattr(scene, "setup") else {}
     tile_src = _tile_source(scene)
     meme_renderer = MemeRenderer(os.path.dirname(os.path.abspath(scene_path)), fps=int(scene.FPS))
+    _WORKER_CTX.clear()
+    _WORKER_CTX["scene_path"] = os.path.abspath(scene_path)
+    _WORKER_CTX["variant"] = variant
+    _WORKER_CTX["scene"] = scene
+    _WORKER_CTX["state"] = state
+    _WORKER_CTX["tile_src"] = tile_src
+    _WORKER_CTX["meme_renderer"] = meme_renderer
+
+
+def _render_chunk_worker(args):
+    if len(args) == 9:
+        scene_path, f0, f1, out_part, res, crf, maxrate, bufsize, variant = args
+    else:
+        scene_path, f0, f1, out_part, res, crf, maxrate, bufsize = args
+        variant = None
+
+    abs_scene = os.path.abspath(scene_path)
+    if _WORKER_CTX.get("scene_path") != abs_scene or _WORKER_CTX.get("variant") != variant:
+        _init_chunk_worker(abs_scene, variant=variant)
+
+    scene = _WORKER_CTX["scene"]
+    state = _WORKER_CTX["state"]
+    tile_src = _WORKER_CTX["tile_src"]
+    meme_renderer = _WORKER_CTX["meme_renderer"]
     pw, ph = int(round(scene.W * res)), int(round(scene.H * res))
 
     tmp_out = out_part + ".tmp.mp4"
@@ -219,8 +295,9 @@ def render_video(
     crf: int = 18,
     chunk_s: float = 2.0,
     clean_parts: bool = False,
+    variant: str | None = None,
 ) -> str:
-    scene = load_scene(scene_path)
+    scene = load_scene(scene_path, variant=variant)
     dur = float(scene.DURATION)
     if dur > MAX_DURATION_SEC:
         raise ValueError(
@@ -252,10 +329,11 @@ def render_video(
     jobs, parts = [], []
     for a in range(0, total_frames, chunk_frames):
         b = min(total_frames, a + chunk_frames)
-        part_file = os.path.join(parts_dir, f"part_{a:06d}_{b:06d}_{res:.2f}.mp4")
+        vtag = f"_{variant}" if variant else ""
+        part_file = os.path.join(parts_dir, f"part_{a:06d}_{b:06d}_{res:.2f}{vtag}.mp4")
         parts.append(part_file)
         if not (os.path.exists(part_file) and os.path.getsize(part_file) > 500):
-            jobs.append((scene_path, a, b, part_file, res, crf, maxrate, bufsize))
+            jobs.append((scene_path, a, b, part_file, res, crf, maxrate, bufsize, variant))
 
     t0 = time.time()
     print(
@@ -265,7 +343,12 @@ def render_video(
     )
     if jobs:
         method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"
-        with mp.get_context(method).Pool(workers, maxtasksperchild=4) as pool:
+        with mp.get_context(method).Pool(
+            workers,
+            initializer=_init_chunk_worker,
+            initargs=(scene_path, variant),
+            maxtasksperchild=32,
+        ) as pool:
             for idx, _ in enumerate(pool.imap_unordered(_render_chunk_worker, jobs), start=1):
                 print(f"[render] chunk {idx}/{len(jobs)} done ({time.time() - t0:.1f}s)", flush=True)
 
@@ -282,8 +365,14 @@ def render_video(
     return out_path
 
 
-def render_stills(scene_path: str, times: list[float], out_dir: str, res: float = 0.5) -> list[str]:
-    scene = load_scene(scene_path)
+def render_stills(
+    scene_path: str,
+    times: list[float],
+    out_dir: str,
+    res: float = 0.5,
+    variant: str | None = None,
+) -> list[str]:
+    scene = load_scene(scene_path, variant=variant)
     state = scene.setup() if hasattr(scene, "setup") else {}
     tile_src = _tile_source(scene)
     meme_renderer = MemeRenderer(os.path.dirname(os.path.abspath(scene_path)), fps=int(scene.FPS))
@@ -299,9 +388,16 @@ def render_stills(scene_path: str, times: list[float], out_dir: str, res: float 
     return paths
 
 
-def render_contact_sheet(scene_path: str, out_png: str, every: float = 2.0, cols: int = 5, res: float = 0.32) -> str:
+def render_contact_sheet(
+    scene_path: str,
+    out_png: str,
+    every: float = 2.0,
+    cols: int = 5,
+    res: float = 0.32,
+    variant: str | None = None,
+) -> str:
     """Renders a full-story QA contact sheet in seconds so every beat is visually inspected before final render."""
-    scene = load_scene(scene_path)
+    scene = load_scene(scene_path, variant=variant)
     state = scene.setup() if hasattr(scene, "setup") else {}
     tile_src = _tile_source(scene)
     meme_renderer = MemeRenderer(os.path.dirname(os.path.abspath(scene_path)), fps=int(scene.FPS))

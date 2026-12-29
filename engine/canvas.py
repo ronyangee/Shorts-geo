@@ -260,13 +260,39 @@ class Frame:
     # -------------------------------------------------------------- era grading & vignette
     def grade_era(self, vintage: float = 0.0, darken: float = 0.14, desat: float = 0.08) -> None:
         """Grades the satellite basemap in-place:
-        - vintage=0.0: rich documentary satellite relief (deep navy ocean + vivid earthy land)
+        - vintage=0.0: rich documentary satellite relief (fast integer/LUT path — zero float32 allocation!)
         - vintage=1.0: antique parchment / historical atlas tone (muted beige land + slate-blue ocean)
         """
         self.surface.flush()
         buf = np.frombuffer(self.surface.get_data(), dtype=np.uint8)
         pw, ph = self.surface.get_width(), self.surface.get_height()
         img = buf.reshape((ph, pw, 4))
+
+        if vintage <= 0.005:
+            if desat <= 1e-4 and darken > 0:
+                import cv2
+
+                lut = np.clip(np.arange(256, dtype=np.float32) * (1.0 - darken), 0, 255).astype(np.uint8)
+                img[:, :, :3] = cv2.LUT(img[:, :, :3], lut)
+                self.surface.mark_dirty()
+                return
+            if desat > 0 or darken > 0:
+                # Fast integer fixed-point grading (avoids four 1920x1080 float32 buffers per frame)
+                scale = max(0.0, 1.0 - darken)
+                keep = int(round((1.0 - desat) * scale * 256))
+                ds = desat * scale * 256.0
+                wb = int(round(0.114 * ds))
+                wg = int(round(0.587 * ds))
+                wr = int(round(0.299 * ds))
+                b16 = img[:, :, 0].astype(np.uint16)
+                g16 = img[:, :, 1].astype(np.uint16)
+                r16 = img[:, :, 2].astype(np.uint16)
+                lum_part = wb * b16 + wg * g16 + wr * r16
+                img[:, :, 0] = np.minimum(255, (b16 * keep + lum_part) >> 8).astype(np.uint8)
+                img[:, :, 1] = np.minimum(255, (g16 * keep + lum_part) >> 8).astype(np.uint8)
+                img[:, :, 2] = np.minimum(255, (r16 * keep + lum_part) >> 8).astype(np.uint8)
+                self.surface.mark_dirty()
+            return
 
         b = img[:, :, 0].astype(np.float32)
         g = img[:, :, 1].astype(np.float32)
@@ -285,30 +311,25 @@ class Frame:
             b *= scale
 
         # Vintage parchment historical map transition (Section 2 of Style Guide)
-        if vintage > 0.005:
-            v = min(1.0, max(0.0, vintage))
-            # Separate water (blue-dominant dark) vs land (warmer/brighter) softly
-            water_score = np.clip((b - r * 0.92 + 12.0) / 48.0, 0.0, 1.0) * np.clip((115.0 - lum) / 70.0, 0.0, 1.0)
-            norm_l = np.clip(lum / 215.0, 0.0, 1.0)
+        v = min(1.0, max(0.0, vintage))
+        water_score = np.clip((b - r * 0.92 + 12.0) / 48.0, 0.0, 1.0) * np.clip((115.0 - lum) / 70.0, 0.0, 1.0)
+        norm_l = np.clip(lum / 215.0, 0.0, 1.0)
 
-            # Antique parchment beige land (#DCD1B4 ~ #B8A582)
-            land_r = 148.0 + norm_l * 84.0
-            land_g = 136.0 + norm_l * 78.0
-            land_b = 112.0 + norm_l * 64.0
+        land_r = 148.0 + norm_l * 84.0
+        land_g = 136.0 + norm_l * 78.0
+        land_b = 112.0 + norm_l * 64.0
 
-            # Muted historical slate-blue sea (#4D687A ~ #6E8A9B)
-            sea_r = 74.0 + norm_l * 46.0
-            sea_g = 98.0 + norm_l * 52.0
-            sea_b = 116.0 + norm_l * 56.0
+        sea_r = 74.0 + norm_l * 46.0
+        sea_g = 98.0 + norm_l * 52.0
+        sea_b = 116.0 + norm_l * 56.0
 
-            vr = land_r * (1.0 - water_score) + sea_r * water_score
-            vg = land_g * (1.0 - water_score) + sea_g * water_score
-            vb = land_b * (1.0 - water_score) + sea_b * water_score
+        vr = land_r * (1.0 - water_score) + sea_r * water_score
+        vg = land_g * (1.0 - water_score) + sea_g * water_score
+        vb = land_b * (1.0 - water_score) + sea_b * water_score
 
-            # Preserve subtle terrain texture detail from original luminance
-            r = r * (1.0 - v) + (vr * 0.88 + lum * 0.14) * v
-            g = g * (1.0 - v) + (vg * 0.88 + lum * 0.14) * v
-            b = b * (1.0 - v) + (vb * 0.88 + lum * 0.14) * v
+        r = r * (1.0 - v) + (vr * 0.88 + lum * 0.14) * v
+        g = g * (1.0 - v) + (vg * 0.88 + lum * 0.14) * v
+        b = b * (1.0 - v) + (vb * 0.88 + lum * 0.14) * v
 
         img[:, :, 2] = np.clip(r, 0, 255).astype(np.uint8)
         img[:, :, 1] = np.clip(g, 0, 255).astype(np.uint8)
@@ -896,24 +917,20 @@ class Frame:
         buf = np.frombuffer(self.surface.get_data(), dtype=np.uint8).reshape((ph, pw, 4))
         src_img = buf.copy()
 
-        # 1) Optional bearing rotation with automatic zoom-cover so 0px corners ever clip
+        # 1) Optional bearing rotation matrix with automatic zoom-cover so 0px corners ever clip
+        H_rot_px = np.eye(3, dtype=np.float64)
         H_rot_logical = np.eye(3, dtype=np.float64)
         if abs(bearing) > 0.1:
             b_rad = math.radians(abs(bearing))
-            # Minimum uniform scale ensuring rotated rectangle completely covers pw x ph
             cover_scale = max(
                 abs(math.cos(b_rad)) + abs(math.sin(b_rad)) * (ph / max(1.0, pw)),
                 abs(math.cos(b_rad)) + abs(math.sin(b_rad)) * (pw / max(1.0, ph)),
             ) + 0.02
-            rot_px = cv2.getRotationMatrix2D((pw * 0.5, ph * 0.5), bearing, cover_scale)
-            src_img = cv2.warpAffine(
-                src_img, rot_px, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
-            )
-            rot_log = cv2.getRotationMatrix2D((self.W * 0.5, self.H * 0.5), bearing, cover_scale)
-            H_rot_logical[:2, :] = rot_log
+            H_rot_px[:2, :] = cv2.getRotationMatrix2D((pw * 0.5, ph * 0.5), bearing, cover_scale)
+            H_rot_logical[:2, :] = cv2.getRotationMatrix2D((self.W * 0.5, self.H * 0.5), bearing, cover_scale)
 
         # 2) Full-bleed 2.5D pitch: sample a trapezoid INSIDE src (wide top, narrower bottom)
-        #    and project it edge-to-edge onto the full [0,0]..[pw,ph] canvas -> ZERO black borders!
+        #    and compose rotation + perspective into a SINGLE 3x3 warpPerspective pass (2x faster, zero double-blur!)
         p_clamped = max(-35.0, min(35.0, pitch))
         inset = math.sin(abs(math.radians(p_clamped))) * 0.145
         if p_clamped >= 0:
@@ -944,9 +961,10 @@ class Frame:
             ], dtype=np.float32)
 
         dst_pts = np.array([[0.0, 0.0], [pw, 0.0], [pw, ph], [0.0, ph]], dtype=np.float32)
-        M = cv2.getPerspectiveTransform(src_pts, dst_pts)
+        M_persp_px = cv2.getPerspectiveTransform(src_pts, dst_pts)
+        M_combined_px = M_persp_px @ H_rot_px
         warped = cv2.warpPerspective(
-            src_img, M, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+            src_img, M_combined_px, (pw, ph), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
         )
 
         # Subtle atmospheric depth gradient only on very top horizon (preserves full satellite detail)
@@ -1041,6 +1059,50 @@ class Frame:
         return sy
 
 
+def compute_perspective_25d_matrix(
+    W: int,
+    H: int,
+    pitch_deg: float = 0.0,
+    bearing_deg: float = 0.0,
+) -> np.ndarray | None:
+    """Computes the exact 3x3 logical homography matrix used by `Frame.apply_perspective_25d`."""
+    pitch = float(pitch_deg)
+    bearing = float(bearing_deg)
+    if abs(pitch) < 0.25 and abs(bearing) < 0.25:
+        return None
+
+    import cv2
+
+    H_rot_logical = np.eye(3, dtype=np.float64)
+    if abs(bearing) > 0.1:
+        b_rad = math.radians(abs(bearing))
+        cover_scale = max(
+            abs(math.cos(b_rad)) + abs(math.sin(b_rad)) * (H / max(1.0, W)),
+            abs(math.cos(b_rad)) + abs(math.sin(b_rad)) * (W / max(1.0, H)),
+        ) + 0.02
+        H_rot_logical[:2, :] = cv2.getRotationMatrix2D((W * 0.5, H * 0.5), bearing, cover_scale)
+
+    p_clamped = max(-35.0, min(35.0, pitch))
+    inset = math.sin(abs(math.radians(p_clamped))) * 0.145
+    if p_clamped >= 0:
+        s_in = np.array([
+            [0.0, 0.0],
+            [W, 0.0],
+            [W * (1.0 - inset), H],
+            [W * inset, H],
+        ], dtype=np.float32)
+    else:
+        s_in = np.array([
+            [W * inset, 0.0],
+            [W * (1.0 - inset), 0.0],
+            [W, H],
+            [0.0, H],
+        ], dtype=np.float32)
+    d_in = np.array([[0.0, 0.0], [W, 0.0], [W, H], [0.0, H]], dtype=np.float32)
+    H_persp = cv2.getPerspectiveTransform(s_in, d_in)
+    return H_persp @ H_rot_logical
+
+
 def project_25d(x: float, y: float, H_mat: np.ndarray | None) -> tuple[float, float]:
     """Projects a logical screen point `(x, y)` through a 3x3 homography returned by `apply_perspective_25d`."""
     if H_mat is None:
@@ -1048,4 +1110,5 @@ def project_25d(x: float, y: float, H_mat: np.ndarray | None) -> tuple[float, fl
     vec = H_mat @ np.array([x, y, 1.0], dtype=np.float64)
     w = vec[2] if abs(vec[2]) > 1e-9 else 1.0
     return float(vec[0] / w), float(vec[1] / w)
+
 

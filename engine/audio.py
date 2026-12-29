@@ -26,18 +26,57 @@ def _norm(x: np.ndarray) -> np.ndarray:
     return x / m if m > 1e-9 else x
 
 
+def _biquad_bp_coeffs(fc_hz: float, q: float) -> tuple[np.ndarray, np.ndarray]:
+    """Constant-peak-gain 2nd-order digital bandpass biquad coefficients at SR."""
+    fc_c = float(np.clip(fc_hz, 20.0, SR * 0.42))
+    q_c = max(0.25, float(q))
+    w0 = 2.0 * np.pi * fc_c / SR
+    alpha = np.sin(w0) / (2.0 * q_c)
+    cos_w0 = np.cos(w0)
+    a0 = 1.0 + alpha
+    b = np.array([alpha / a0, 0.0, -alpha / a0], dtype=np.float64)
+    a = np.array([1.0, (-2.0 * cos_w0) / a0, (1.0 - alpha) / a0], dtype=np.float64)
+    return b, a
+
+
 def _svf_bandpass(x: np.ndarray, fc: np.ndarray, q: float = 0.9) -> np.ndarray:
-    low = 0.0
-    band = 0.0
-    out = np.empty_like(x)
-    f = 2.0 * np.sin(np.pi * np.clip(fc, 20.0, SR / 6.0) / SR)
-    damp = 1.0 / q
-    for i in range(len(x)):
-        high = x[i] - low - damp * band
-        band += f[i] * high
-        low += f[i] * band
-        out[i] = band
-    return out
+    """Fast vectorized bandpass filter (scipy.signal.lfilter constant or 128-sample stateful sweep)."""
+    x = np.asarray(x, dtype=np.float64)
+    n = len(x)
+    if n == 0:
+        return x.copy()
+    fc_arr = np.asarray(fc, dtype=np.float64)
+    try:
+        from scipy.signal import lfilter
+
+        if fc_arr.ndim == 0 or float(np.ptp(fc_arr)) < 1e-3:
+            fc_val = float(fc_arr) if fc_arr.ndim == 0 else float(fc_arr[0])
+            b, a = _biquad_bp_coeffs(fc_val, q)
+            return lfilter(b, a, x)
+
+        # Smooth stateful block-wise biquad sweep (128 samples ≈ 2.6ms @ 48kHz, ~35x faster than Python loop)
+        out = np.empty_like(x)
+        zi = np.zeros(2, dtype=np.float64)
+        blk = 128
+        for i in range(0, n, blk):
+            j = min(n, i + blk)
+            mid_fc = float(fc_arr[(i + j - 1) // 2])
+            b, a = _biquad_bp_coeffs(mid_fc, q)
+            out[i:j], zi = lfilter(b, a, x[i:j], zi=zi)
+        return out
+    except ImportError:
+        low = 0.0
+        band = 0.0
+        out = np.empty_like(x)
+        f = 2.0 * np.sin(np.pi * np.clip(fc_arr, 20.0, SR / 6.0) / SR)
+        damp = 1.0 / max(0.25, float(q))
+        for i in range(n):
+            high = x[i] - low - damp * band
+            band += f[i] * high
+            low += f[i] * band
+            out[i] = band
+        return out
+
 
 
 def whoosh(dur: float = 1.1, gain: float = 0.45, f0: float = 240.0, f1: float = 2200.0, peak: float = 0.50):
@@ -591,8 +630,23 @@ def write_wav(path: str, samples: np.ndarray) -> None:
         w.writeframes((arr * 32767).astype("<i2").tobytes())
 
 
+def resolve_music_meta(music_spec) -> dict | None:
+    """Returns matching track metadata dict from assets/music/CATALOG.json if available."""
+    if not music_spec:
+        return None
+    key = str(music_spec[0]) if isinstance(music_spec, (tuple, list)) else str(music_spec)
+    cat_path = os.path.join(ROOT, "assets", "music", "CATALOG.json")
+    if os.path.exists(cat_path):
+        with open(cat_path, encoding="utf-8") as f:
+            cat = json.load(f)
+        for tr in cat.get("tracks", []):
+            if tr["id"] == key or key in tr.get("mood", []) or os.path.basename(key) == tr.get("file"):
+                return tr
+    return None
+
+
 def resolve_music_track(music_spec) -> tuple[str | None, float]:
-    """Resolves a mood ID ('contemplative' | 'documentary' | 'mystery' | 'tension') or file path."""
+    """Resolves a mood ID ('signature' | 'contemplative' | 'documentary' | 'mystery' | 'tension' | 'christmas') or file path."""
     if not music_spec:
         return None, -18.0
     if isinstance(music_spec, (tuple, list)):
@@ -603,43 +657,109 @@ def resolve_music_track(music_spec) -> tuple[str | None, float]:
     if os.path.exists(key):
         return key, gain_db
 
-    cat_path = os.path.join(ROOT, "assets", "music", "CATALOG.json")
-    if os.path.exists(cat_path):
-        with open(cat_path, encoding="utf-8") as f:
-            cat = json.load(f)
-        for tr in cat.get("tracks", []):
-            if tr["id"] == key or key in tr.get("mood", []):
-                fp = os.path.join(ROOT, "assets", "music", tr["file"])
-                if os.path.exists(fp):
-                    return fp, gain_db if isinstance(music_spec, (tuple, list)) else float(tr.get("default_gain_db", -18.0))
+    tr = resolve_music_meta(music_spec)
+    if tr:
+        fp = os.path.join(ROOT, "assets", "music", tr["file"])
+        if os.path.exists(fp):
+            return fp, gain_db if isinstance(music_spec, (tuple, list)) else float(tr.get("default_gain_db", -18.0))
     return None, gain_db
 
 
-def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float = -6.0, with_vo: bool = True) -> str:
-    """Muxes video + voiceover + tactile SFX + meme SFX + meme clip audio + royalty-free BGM mastered to -14 LUFS."""
+def build_mix_filtergraph(
+    dur: float,
+    sfx_db: float,
+    vo_entries: list[tuple[int, int]],
+    meme_entries: list[tuple[int, int, float, float]],
+    bgm_idx: int | None,
+    bgm_db: float,
+    duck_bgm: bool = True,
+) -> list[str]:
+    """Builds the FFmpeg filter_complex graph with optional voiceover/meme sidechain BGM ducking."""
+    filt = [f"[1:a]volume={sfx_db}dB[s]"]
+    vo_labels: list[str] = []
+    for k, (in_idx, delay_ms) in enumerate(vo_entries):
+        filt.append(
+            f"[{in_idx}:a]aresample={SR},aformat=channel_layouts=stereo,"
+            f"adelay={delay_ms}|{delay_ms},volume=1.10[v{k}]"
+        )
+        vo_labels.append(f"[v{k}]")
+
+    for m_idx, (in_idx, delay_ms, m_dur, m_db) in enumerate(meme_entries):
+        filt.append(
+            f"[{in_idx}:a]aresample={SR},aformat=channel_layouts=stereo,"
+            f"atrim=0:{m_dur:.3f},asetpts=PTS-STARTPTS,adelay={delay_ms}|{delay_ms},volume={m_db}dB[mm{m_idx}]"
+        )
+        vo_labels.append(f"[mm{m_idx}]")
+
+    final_labels: list[str] = ["[s]"]
+    if bgm_idx is not None:
+        fade_out_st = max(0.0, dur - 1.5)
+        bgm_in_label = "[m_raw]" if (duck_bgm and vo_labels) else "[m]"
+        filt.append(
+            f"[{bgm_idx}:a]aresample={SR},aformat=channel_layouts=stereo,atrim=0:{dur:.3f},"
+            f"afade=t=in:st=0:d=0.5,afade=t=out:st={fade_out_st:.3f}:d=1.5,volume={bgm_db}dB{bgm_in_label}"
+        )
+        if duck_bgm and vo_labels:
+            if len(vo_labels) == 1:
+                filt.append(f"{vo_labels[0]}asplit=2[vo_mix][vo_sc]")
+            else:
+                filt.append(
+                    "".join(vo_labels)
+                    + f"amix=inputs={len(vo_labels)}:normalize=0:duration=longest,asplit=2[vo_mix][vo_sc]"
+                )
+            filt.append(
+                "[m_raw][vo_sc]sidechaincompress=threshold=0.025:ratio=4.5:attack=18:release=260:makeup=1:level_sc=1[m]"
+            )
+            final_labels.extend(["[vo_mix]", "[m]"])
+        else:
+            final_labels.extend(vo_labels)
+            final_labels.append("[m]")
+    else:
+        final_labels.extend(vo_labels)
+
+    if len(final_labels) == 1:
+        filt.append(f"{final_labels[0]}atrim=0:{dur:.3f},loudnorm=I=-14:TP=-1.0:LRA=11[a]")
+    else:
+        filt.append(
+            "".join(final_labels)
+            + f"amix=inputs={len(final_labels)}:normalize=0:duration=longest,"
+            + f"atrim=0:{dur:.3f},loudnorm=I=-14:TP=-1.0:LRA=11[a]"
+        )
+    return filt
+
+
+def mix_project(
+    pdir: str,
+    scene,
+    video_path: str,
+    out_path: str,
+    sfx_db: float = -6.0,
+    with_vo: bool = True,
+    duck_bgm: bool | None = None,
+) -> str:
+    """Muxes video + voiceover + tactile SFX + meme SFX + meme clip audio + sidechain-ducked BGM mastered to -14 LUFS."""
     dur = float(scene.DURATION)
     sfx_wav = os.path.join(pdir, "sfx.wav")
     all_sfx = list(getattr(scene, "SFX", [])) + collect_meme_sfx_events(getattr(scene, "MEMES", []))
     write_wav(sfx_wav, build_sfx_track(all_sfx, dur) * 0.92)
 
     inputs = ["-i", video_path, "-i", sfx_wav]
-    filt = [f"[1:a]volume={sfx_db}dB[s]"]
-    labels = ["[s]"]
     idx = 2
+    vo_entries: list[tuple[int, int]] = []
+    meme_entries: list[tuple[int, int, float, float]] = []
 
     vo_list = getattr(scene, "VO", []) if with_vo else []
-    for k, (rel_f, t0) in enumerate(vo_list):
+    for rel_f, t0 in vo_list:
         abs_f = rel_f if os.path.isabs(rel_f) else os.path.join(pdir, rel_f)
         if not os.path.exists(abs_f):
             continue
         inputs += ["-i", abs_f]
         ms = max(0, int(round(float(t0) * 1000)))
-        filt.append(f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,adelay={ms}|{ms},volume=1.10[v{k}]")
-        labels.append(f"[v{k}]")
+        vo_entries.append((idx, ms))
         idx += 1
 
     # Optional audio from real video meme inserts declared in scene.MEMES
-    for m_idx, m in enumerate(getattr(scene, "MEMES", [])):
+    for m in getattr(scene, "MEMES", []):
         if m.get("mute", False):
             continue
         clip_path = resolve_meme_path(pdir, str(m.get("src", "")))
@@ -650,31 +770,28 @@ def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float 
         m_db = float(m.get("audio_gain_db", -5.0))
         inputs += ["-i", clip_path]
         ms = int(round(m_at * 1000))
-        filt.append(
-            f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,"
-            f"atrim=0:{m_dur:.3f},asetpts=PTS-STARTPTS,adelay={ms}|{ms},volume={m_db}dB[mm{m_idx}]"
-        )
-        labels.append(f"[mm{m_idx}]")
+        meme_entries.append((idx, ms, m_dur, m_db))
         idx += 1
 
     music_spec = getattr(scene, "MUSIC", None)
     if music_spec is None:
         music_spec = getattr(scene, "BGM", None)
     bgm_path, bgm_db = resolve_music_track(music_spec)
+    bgm_idx: int | None = None
     if bgm_path:
         inputs += ["-stream_loop", "-1", "-i", bgm_path]
-        fade_out_st = max(0.0, dur - 1.5)
-        filt.append(
-            f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,atrim=0:{dur:.3f},"
-            f"afade=t=in:st=0:d=0.5,afade=t=out:st={fade_out_st:.3f}:d=1.5,volume={bgm_db}dB[m]"
-        )
-        labels.append("[m]")
+        bgm_idx = idx
         idx += 1
 
-    filt.append(
-        "".join(labels)
-        + f"amix=inputs={len(labels)}:normalize=0:duration=longest,"
-        + f"atrim=0:{dur:.3f},loudnorm=I=-14:TP=-1.0:LRA=11[a]"
+    enable_duck = bool(getattr(scene, "DUCK_BGM", True)) if duck_bgm is None else bool(duck_bgm)
+    filt = build_mix_filtergraph(
+        dur=dur,
+        sfx_db=sfx_db,
+        vo_entries=vo_entries,
+        meme_entries=meme_entries,
+        bgm_idx=bgm_idx,
+        bgm_db=bgm_db,
+        duck_bgm=enable_duck,
     )
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
@@ -690,5 +807,6 @@ def mix_project(pdir: str, scene, video_path: str, out_path: str, sfx_db: float 
         out_path,
     ]
     subprocess.run(cmd, check=True)
-    print(f"[mix] -> {out_path}", flush=True)
+    print(f"[mix] -> {out_path} (duck_bgm={enable_duck and bgm_idx is not None and bool(vo_entries or meme_entries)})", flush=True)
     return out_path
+

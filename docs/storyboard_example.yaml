@@ -1,0 +1,85 @@
+# Declarative Atlas Shorts Storyboard Example (`python3 make.py storyboard <project> --variant A --action check`)
+width: 1080
+height: 1920
+fps: 30
+tile_provider: s2
+attribution: true
+music: ["signature", -15.5]
+duck_bgm: true
+beat_sync: true
+bpm: 108.0
+duration: 36.0
+default_variant: A
+
+# Instant A/B hook testing without touching Python scene code
+hook_variants:
+  A:
+    kicker: "건축계 노벨상"
+    lines: ["한국 0명 vs 일본 9명?!", "거장 건축물 도시 TOP 4"]
+    end: 2.3
+  B:
+    kicker: "지도 랭킹"
+    lines: ["한 도시에만 80채 몰렸다?!", "일본 프리츠커 건축 지도"]
+    end: 2.3
+
+# True 3D orthographic Earth intro zooming straight into East Asia
+globe_intro:
+  start_lon: 95.0
+  start_lat: 20.0
+  lon: 137.0
+  lat: 36.0
+  radius: 400.0
+  end: 2.1
+
+year_header:
+  text: "2026"
+  t0: 0.1
+  t1: 1.8
+
+camera:
+  start: { lon: 136.8, lat: 35.8, span: 16.0, pitch: 18.0, bearing: -4.0 }
+  breathe: 0.008
+  moves:
+    - { type: fly, t0: 2.2, t1: 3.6, lon: 133.99, lat: 34.46, span: 3.5, pitch: 22.0, bearing: 6.0 }
+    - { type: drift, t0: 3.6, t1: 11.0, zoom: 1.07 }
+    - { type: fly, t0: 11.0, t1: 12.6, lon: 139.72, lat: 35.68, span: 2.2, pitch: 24.0, bearing: -8.0 }
+    - { type: punch, t0: 12.6, t1: 13.0, zoom: 1.08 }
+
+spotlights:
+  - { iso: JPN, t0: 0.0, t1: 36.0, glow: "#FFE052", dim: 0.34 }
+
+# Geographically anchored 2.8D depth-parallax buildings (zero neon glow!)
+buildings:
+  - src: "assets/buildings/naoshima_benesse.png"
+    lon: 133.995
+    lat: 34.452
+    t_start: 4.0
+    height_px: 260
+    style: construction_morph
+    title: "베네세 하우스"
+    subtitle: "안도 다다오 · 1995 프리츠커"
+  - src: "assets/buildings/tokyo_prada.png"
+    lon: 139.714
+    lat: 35.664
+    t_start: 13.2
+    height_px: 290
+    style: ground_rise
+    title: "프라다 아오야마"
+    subtitle: "헤르조그 & 드 뫼롱"
+
+highlights:
+  "한국 0명": "#FF6B59"
+  "일본 9명": "#FFD44C"
+  "80채": "#FFD44C"
+
+subtitles:
+  - [0.2, 2.5, "한국 0명인데 일본은 무려 9명입니다!"]
+  - [2.6, 5.5, "거장들 작품이 몰린 일본 도시 TOP 4"]
+
+frame_checks:
+  - t: 4.5
+    points:
+      - { label: "Naoshima", lon: 133.995, lat: 34.452 }
+  - t: 13.5
+    points:
+      - { label: "Tokyo", lon: 139.714, lat: 35.664 }

@@ -30,11 +30,11 @@ EMERALD = "#3E885B"
 SLATE_MUTED = (88, 94, 106, 255)
 WHITE_RGBA = (255, 255, 255, 255)
 
-# -------------------------------------------------------------- Shorts 9:16 Safe Zones (1080x1920)
-SAFE_TOP = 128
-SAFE_BOTTOM = 1460  # Leaves bottom ~24% strictly clear for YouTube Shorts caption/title/channel UI
-SAFE_LEFT = 72
-SAFE_RIGHT = 948    # Leaves right ~12.2% strictly clear for Like/Comment/Share/Remix column
+# -------------------------------------------------------------- Shorts 9:16 Safe Zones (1080x1920, SSOT)
+SAFE_TOP = 275     # Below mobile YouTube Shorts top bar (<, search, ..., sound)
+SAFE_BOTTOM = 1460 # Leaves bottom ~24% strictly clear for YouTube Shorts caption/title/channel UI
+SAFE_LEFT = 62
+SAFE_RIGHT = 920   # Leaves right ~15% strictly clear for Like/Comment/Share/Remix column
 SAFE_CENTER_X = 540
 
 

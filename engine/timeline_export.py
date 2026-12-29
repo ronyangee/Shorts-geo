@@ -44,6 +44,8 @@ def export_project_timeline(
     pdir = os.path.abspath(project_dir)
     name = os.path.basename(pdir)
     scene_path = os.path.join(pdir, "scene.py")
+    if not os.path.exists(scene_path) and os.path.exists(os.path.join(pdir, "storyboard.yaml")):
+        scene_path = os.path.join(pdir, "storyboard.yaml")
     scene = load_scene(scene_path)
 
     W = int(getattr(scene, "W", 1080))
@@ -78,19 +80,24 @@ def export_project_timeline(
                 "bearing": round(float(getattr(v, "bearing", 0.0)), 2),
             })
 
-    # Subtitles + keyword highlights
-    raw_subs = getattr(scene, "SUBS", []) or []
+    # Subtitles (supports both SUBTITLES and legacy SUBS) + keyword highlights
+    raw_subs = getattr(scene, "SUBTITLES", None) or getattr(scene, "SUBS", None) or []
     subtitles = [
         {"start": round(float(s), 3), "end": round(float(e), 3), "text": str(txt)}
         for s, e, txt in raw_subs
     ]
     highlights = {str(k): _rgba_to_hex(v) for k, v in (getattr(scene, "HIGHLIGHTS", {}) or {}).items()}
 
-    # World-space stickers (`WORLD_PINS`) & map speech callouts (`CALLOUTS`)
+    # World-space stickers (`WORLD_PINS`), anchored 2.8D buildings (`BUILDINGS`), & map speech callouts (`CALLOUTS`)
     pins_out = []
     for p in getattr(scene, "WORLD_PINS", []) or []:
         d = asdict(p) if is_dataclass(p) else dict(p)
         pins_out.append(d)
+
+    buildings_out = []
+    for b in getattr(scene, "BUILDINGS", []) or []:
+        d = asdict(b) if is_dataclass(b) else dict(b)
+        buildings_out.append(d)
 
     callouts_out = [dict(c) for c in (getattr(scene, "CALLOUTS", []) or [])]
     transitions_out = [dict(tr) for tr in (getattr(scene, "TRANSITIONS", []) or [])]
@@ -117,6 +124,9 @@ def export_project_timeline(
         "duration": round(dur, 3),
         "total_frames": int(math.ceil(dur * FPS)),
         "tile_provider": tile_provider,
+        "terrain_3d": bool(getattr(scene, "TERRAIN_3D", True)),
+        "buildings_3d": bool(getattr(scene, "BUILDINGS_3D", True)),
+        "globe_3d": bool(getattr(scene, "GLOBE_3D", False)),
         "subtitle_style": str(getattr(scene, "SUBTITLE_STYLE", "kinetic")),
         "hook": {
             "lines": hook_lines,
@@ -128,6 +138,7 @@ def export_project_timeline(
         "subtitles": subtitles,
         "highlights": highlights,
         "world_pins": pins_out,
+        "buildings": buildings_out,
         "callouts": callouts_out,
         "transitions": transitions_out,
         "memes": memes_out,

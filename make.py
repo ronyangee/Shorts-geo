@@ -2,18 +2,20 @@
 """Atlas Shorts CLI — High-Retention Editorial Map Documentary Shorts (30–60s, <=60MB).
 
 Commands:
-  new     <name> [--text file.txt | --text-str "..."]  Scaffold a new v2 Shorts project (+ metadata.json)
-  tts     <project> [--voice ko-KR-InJoonNeural]       Synthesize Korean TTS + word timings (30–60s auto-fit)
-  align   <project> [--audio vo/voice.mp3]             Align custom human voiceover with faster-whisper
-  words   <project>                                    Inspect word & subtitle timings
-  find    <query>                                      Search countries/admin1/cities in Korean or English
-  meme    <doctor|suggest|search|preview|fetch|credits> Integrate reaction memes via exdzy/agent-memes
-  check   <project>                                    Run 7-item YouTube Shorts policy, hook & retention QA gate
-  sheet   <project> [--every 2.0]                      Render fast QA contact sheet before full render
-  stills  <project> t1 t2 ...                          Render exact-second preview PNGs
-  render  <project> [--res 1.0] [--workers 4]          Render video track only (chunked & resumable)
-  final   <project> [--mix-only] [--workers 4]         Full render + SFX + BGM + memes + 30–60s/<=60MB QA
-  credits <project>                                    Print & save imagery/data/font/audio/meme credits
+  new        <name> [--text file.txt | --text-str "..."]  Scaffold a new v2 Shorts project (+ metadata.json)
+  tts        <project> [--voice korean_20s_casual]        Synthesize Korean TTS + word timings (30–60s auto-fit)
+  align      <project> [--audio vo/voice.mp3]             Align custom human voiceover with faster-whisper
+  words      <project>                                    Inspect word & subtitle timings
+  find       <query>                                      Search countries/admin1/cities in Korean or English
+  meme       <doctor|suggest|search|preview|fetch|credits> Integrate reaction memes via GIPHY / agent-memes
+  check      <project>                                    Run 9-item YouTube Shorts policy, hook, framing & audio QA gate
+  sheet      <project> [--every 2.0]                      Render fast QA contact sheet before full render
+  stills     <project> t1 t2 ...                          Render exact-second preview PNGs
+  render     <project> [--res 1.0] [--workers 4]          Render video track only (chunked & resumable)
+  final      <project> [--mix-only] [--workers 4]         Full render + SFX + sidechain-ducked BGM + 9-item QA
+  storyboard <project> [--variant A|B] [--action ...]     Render/check declarative storyboard.yaml (+ A/B hook variants)
+  metrics    <status|recommend|update>                    Inspect/update YouTube channel VPH & hook-weight metrics
+  credits    <project>                                    Print & save imagery/data/font/audio/meme credits
 """
 from __future__ import annotations
 
@@ -48,10 +50,24 @@ BEGGING_CTA_PATTERNS = (
 def project_dir(p: str) -> str:
     for cand in (p, os.path.join(ROOT, "projects", p)):
         if os.path.isdir(cand) and (
-            os.path.isfile(os.path.join(cand, "scene.py")) or os.path.isfile(os.path.join(cand, "script.txt"))
+            os.path.isfile(os.path.join(cand, "scene.py"))
+            or os.path.isfile(os.path.join(cand, "storyboard.yaml"))
+            or os.path.isfile(os.path.join(cand, "script.txt"))
         ):
             return os.path.abspath(cand)
     sys.exit(f"Project not found: {p}")
+
+
+def resolve_scene_path(d: str, prefer_storyboard: bool = False) -> str:
+    sb = os.path.join(d, "storyboard.yaml")
+    sp = os.path.join(d, "scene.py")
+    if prefer_storyboard and os.path.isfile(sb):
+        return sb
+    if os.path.isfile(sp):
+        return sp
+    if os.path.isfile(sb):
+        return sb
+    return sp
 
 
 def cmd_new(a) -> None:
@@ -81,27 +97,28 @@ def cmd_new(a) -> None:
     if not os.path.exists(scene_p):
         with open(scene_p, "w", encoding="utf-8") as f:
             f.write(
-                '"""Starter Atlas Shorts v2 scene (30–60s, Gmarket Sans Bold, dynamic sprites, brand chrome & memes)."""\n'
+                '"""Starter Atlas Shorts v2 scene (30–58s, Gmarket Sans Bold, auto kinetic subtitles, signature BGM)."""\n'
                 "import os\n"
                 "from engine import brand as BR\n"
                 "from engine import ease as E\n"
                 "from engine.camera import CameraPath, View\n"
                 "from engine.geo import all_borders, country\n"
-                "from engine.timing import Words, active_subtitle_ex, find_vo\n"
-                "from engine.typography import voiceover_subtitle, year_header\n\n"
+                "from engine.timing import Words, find_vo\n"
+                "from engine.typography import year_header\n\n"
                 "HERE = os.path.dirname(os.path.abspath(__file__))\n"
                 "W, H, FPS = 1080, 1920, 30\n"
                 'TILE_PROVIDER = "s2"\n'
                 "ATTRIBUTION = True\n"
-                'MUSIC = ("contemplative", -18.0)\n'
+                'MUSIC = ("signature", -15.5)\n'
                 'HOOK_LINES = ("첫 줄 8~12자", "핵심 반전 훅?!")\n'
                 "VW = Words(os.path.join(HERE, 'vo', 'words.json'), offset=0.20)\n"
                 "VO = [(find_vo(HERE), 0.20)]\n"
-                "DURATION = min(58.5, round(VW.last_end + 1.5, 2))\n"
-                "SUBS = VW.build_subtitles(max_words=4, max_chars=14)\n"
+                "DURATION = min(58.0, round(VW.last_end + 1.5, 2))\n"
+                "SUBTITLES = VW.build_subtitles(max_words=4, max_chars=14)\n"
                 "HIGHLIGHTS = {}\n"
                 "SFX = [(0.05, 'boom', dict(gain=0.60))]\n"
-                "MEMES = []  # e.g. [dict(at=18.0, duration=2.0, src='comic:shocked', mode='pip', top_text='잠깐...', bottom_text='진짜라고?!')]\n"
+                "MEMES = []  # e.g. [dict(at=18.0, duration=2.0, src='assets/memes/clip.mp4', mode='pip', top_text='잠깐...', bottom_text='진짜라고?!')]\n"
+                "FRAME_CHECKS = [(0.5, [('Korea', 127.8, 36.2)])]\n"
                 "KOR = country('KOR')\n"
                 "cam = CameraPath(View.at(127.8, 36.2, 22)).drift(0, DURATION, zoom=1.10).punch(0.15, 0.45, 1.09).breathe(0.010)\n"
                 "def setup(): return dict(borders=all_borders())\n"
@@ -114,12 +131,10 @@ def cmd_new(a) -> None:
                 "    fr.spotlight(KOR, border_progress=E.prog(t, 0.2, 1.4))\n"
                 "    ya = E.envelope(t, 0.0, 1.9, fade_in=0.15, fade_out=0.35)\n"
                 "    if ya > 0.01:\n"
-                "        year_header(fr.ctx, '2026', alpha=ya, W=W, y=215.0)\n"
+                "        year_header(fr.ctx, '2026', alpha=ya, W=W, y=295.0)\n"
                 "    hook_a = E.envelope(t, 0.0, 2.4, fade_in=0.12, fade_out=0.25)\n"
                 "    if hook_a > 0.01:\n"
                 "        BR.hook_banner(fr.ctx, HOOK_LINES[0], HOOK_LINES[1], kicker='지도 실화', W=W, y=450.0, scale=E.prog(t, 0.0, 0.28, E.out_back), alpha=hook_a, t=t)\n"
-                "    txt, a, age = active_subtitle_ex(SUBS, t)\n"
-                "    voiceover_subtitle(fr.ctx, txt, alpha=a, age=age, W=W, highlights=HIGHLIGHTS)\n"
             )
     print(f"Created v2 project at {d} (+ metadata.json, assets/memes/)")
 
@@ -310,9 +325,16 @@ def cmd_meme(a) -> None:
 
 
 
-def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, list[str], list[str]]:
-    """Pre-publish 7-item QA gate based on YouTube Shorts Master Guide Part 3.7 & Part 4."""
+def run_prepublish_check(
+    d: str,
+    mp4_path: str | None = None,
+    scene_path: str | None = None,
+    variant: str | None = None,
+) -> tuple[bool, list[str], list[str]]:
+    """Pre-publish 9-item QA gate based on YouTube Shorts Master Guide Part 3.7, Part 4, and Safe Zone SSOT."""
     from engine.audio import resolve_music_track
+    from engine.brand import SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP
+    from engine.canvas import compute_perspective_25d_matrix, project_25d
     from engine.memes import collect_meme_credits, resolve_meme_path, validate_memes
     from engine.render import MAX_DURATION_SEC, MAX_SIZE_MB, MIN_DURATION_SEC, load_scene
     from engine.timing import probe_duration
@@ -321,8 +343,8 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
     warns: list[str] = []
     passes: list[str] = []
 
-    scene_path = os.path.join(d, "scene.py")
-    scene = load_scene(scene_path)
+    scene_path = scene_path or resolve_scene_path(d)
+    scene = load_scene(scene_path, variant=variant)
     dur = float(scene.DURATION)
     W, H = int(scene.W), int(scene.H)
 
@@ -332,7 +354,7 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
     elif dur > MAX_DURATION_SEC:
         fails.append(f"[1. Length] DURATION {dur:.2f}s > {MAX_DURATION_SEC:.0f}s (risk of >60s Content ID global block!)")
     elif dur < MIN_DURATION_SEC:
-        warns.append(f"[1. Length] DURATION {dur:.2f}s < {MIN_DURATION_SEC:.0f}s (target 30–60s; sweet spot 38–52s)")
+        warns.append(f"[1. Length] DURATION {dur:.2f}s < {MIN_DURATION_SEC:.0f}s (target 30–58s; sweet spot 30–52s)")
     else:
         passes.append(f"[1. Length & Ratio] PASS — 9:16 (1080x1920), {dur:.2f}s (inside 30–60s safe window)")
 
@@ -346,7 +368,7 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
         else:
             passes.append(f"[1. MP4 File] PASS — {actual_dur:.2f}s, {size_mb:.2f} MB (<= {MAX_SIZE_MB:.0f} MB)")
 
-    # 2. Triple-Aligned Hook & Zero-Greeting Lint
+    # 2. Triple-Aligned Hook, Zero-Greeting Lint & Subtitle Presence Gate
     from engine.gemini_tts import strip_script_directives
 
     script_path = os.path.join(d, "script.txt")
@@ -370,7 +392,13 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
         else:
             passes.append(f"[2. Hook Text] PASS — 2-line punchy hook: {' / '.join(hook_lines)}")
     else:
-        warns.append("[2. Hook Text] HOOK_LINES not declared on scene.py (recommend 3-way aligned 0–2s centered hook).")
+        warns.append("[2. Hook Text] HOOK_LINES not declared on scene (recommend 3-way aligned 0–2s centered hook).")
+
+    subs = getattr(scene, "SUBTITLES", None) or getattr(scene, "SUBS", None)
+    if not subs and not getattr(scene, "MANUAL_SUBTITLES", False):
+        fails.append("[2. Subtitles] Missing SUBTITLES/SUBS on scene (required for kinetic auto-subtitle compositing).")
+    else:
+        passes.append(f"[2. Subtitles] PASS — {len(subs) if subs else 'manual'} subtitle cues configured")
 
     # 3. Begging / Exit-Signal CTA Lint
     bad_cta = [p for p in BEGGING_CTA_PATTERNS if p in script_txt]
@@ -379,11 +407,16 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
     else:
         passes.append("[3. CTA] PASS — No begging/exit-signal CTA phrases")
 
-    # 4. Meme Reused-Content & Sidecar Credit Check
+    # 4. Meme Reused-Content & Sidecar Credit Check (strict FAIL on >20% ratio or >3.5s/clip)
     memes = getattr(scene, "MEMES", [])
     meme_warns = validate_memes(memes, dur)
+    meme_hard_fails = 0
     for mw in meme_warns:
-        warns.append(f"[4. Memes] {mw}")
+        if "exceeds 3.5s" in mw or "exceeds 20%" in mw or "20%" in mw or "3.5s" in mw:
+            fails.append(f"[4. Memes] {mw}")
+            meme_hard_fails += 1
+        else:
+            warns.append(f"[4. Memes] {mw}")
     ext_clips = [m for m in memes if not str(m.get("src", "")).startswith("comic:")]
     if ext_clips:
         sidecars = collect_meme_credits(d)
@@ -392,16 +425,16 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
             warns.append(f"[4. Memes] Referenced clip(s) not found locally (will fall back to comic): {missing_files}")
         if not sidecars:
             warns.append("[4. Memes] External meme video used without `.meme.json` credit sidecar in assets/memes/.")
-    if not meme_warns:
+    if not meme_warns and meme_hard_fails == 0:
         passes.append(f"[4. Memes / Reused Content] PASS — {len(memes)} meme beat(s), <=20% ratio & <=3.5s/clip")
 
     # 5. Copyright-Safe Royalty-Free Audio & CC BY Attribution
     bgm_path, _ = resolve_music_track(getattr(scene, "MUSIC", None))
     in_catalog = bool(bgm_path and os.path.abspath(bgm_path).startswith(os.path.join(ROOT, "assets", "music")))
     if getattr(scene, "MUSIC", None) and not in_catalog:
-        warns.append(f"[5. Music] BGM '{bgm_path}' is outside bundled YouTube Audio Library catalog. Verify 0% Content ID risk!")
+        warns.append(f"[5. Music] BGM '{bgm_path}' is outside bundled royalty-free catalog. Verify 0% Content ID risk!")
     else:
-        passes.append("[5. Music] PASS — Bundled YouTube Audio Library royalty-free track")
+        passes.append("[5. Music] PASS — Bundled royalty-free track (with sidechain VO ducking)")
     if not getattr(scene, "ATTRIBUTION", True):
         fails.append("[5. Attribution] ATTRIBUTION=False violates EOxCloudless Sentinel-2 CC BY 4.0 license!")
     else:
@@ -449,7 +482,7 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
     else:
         passes.append("[7. Voiceover] PASS — Custom voiceover track active")
 
-    # 8. Safe-Zone Multi-Country Camera Framing Gate (`FRAME_CHECKS`)
+    # 8. Safe-Zone Multi-Country Camera Framing Gate (`FRAME_CHECKS`, unified with engine/brand.py SSOT + 2.5D warp)
     # Format: FRAME_CHECKS = [(t_sec, [(label, lon, lat), ...]), ...]
     frame_checks = getattr(scene, "FRAME_CHECKS", None)
     if frame_checks:
@@ -457,13 +490,18 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
         framing_errors: list[str] = []
         total_pts = 0
         if callable(cam_fn):
-            x_min, x_max = 62.0, W - 132.0   # Respect left label margin & 12.2% YouTube Shorts right UI
-            y_min, y_max = 140.0, H - 460.0  # Respect top safe margin & 24% bottom UI / subtitle zone
+            x_min, x_max = float(SAFE_LEFT), float(SAFE_RIGHT)
+            y_min, y_max = float(SAFE_TOP), float(SAFE_BOTTOM)
             for check_t, pts in frame_checks:
                 v = cam_fn(float(check_t))
+                H_mat = compute_perspective_25d_matrix(
+                    W, H, getattr(v, "pitch", 0.0), getattr(v, "bearing", 0.0)
+                )
                 for lbl, lon, lat in pts:
                     total_pts += 1
                     sx, sy = v.screen_pt(float(lon), float(lat), W=W, H=H)
+                    if H_mat is not None:
+                        sx, sy = project_25d(sx, sy, H_mat)
                     if not (x_min <= sx <= x_max and y_min <= sy <= y_max):
                         framing_errors.append(
                             f"t={float(check_t):.2f}s '{lbl}' ({lon:.1f},{lat:.1f}) -> px=({sx:.0f},{sy:.0f}) "
@@ -474,8 +512,10 @@ def run_prepublish_check(d: str, mp4_path: str | None = None) -> tuple[bool, lis
                 fails.append(f"[8. Framing] OFF-SCREEN / CLIPPED: {fe}")
         else:
             passes.append(
-                f"[8. Framing] PASS — All {total_pts} key country/map cue(s) inside 9:16 Safe Zone (use View.fit_points)"
+                f"[8. Framing] PASS — All {total_pts} key country/map cue(s) inside 9:16 Safe Zone (x:62..920, y:275..1460)"
             )
+    else:
+        warns.append("[8. Framing] FRAME_CHECKS not declared on scene (declare key geographic cues to verify Safe Zone).")
 
     # 9. Audio Stream & Audible Volume Gate (ensures MP4 is never silent & iOS-compatible AAC-LC)
     if mp4_path and os.path.exists(mp4_path):
@@ -525,14 +565,14 @@ def cmd_sheet(a) -> None:
 
     d = project_dir(a.project)
     out = a.out or os.path.join(d, "contact_sheet.png")
-    render_contact_sheet(os.path.join(d, "scene.py"), out, every=a.every, cols=a.cols, res=a.res)
+    render_contact_sheet(resolve_scene_path(d), out, every=a.every, cols=a.cols, res=a.res)
 
 
 def cmd_stills(a) -> None:
     from engine.render import render_stills
 
     d = project_dir(a.project)
-    paths = render_stills(os.path.join(d, "scene.py"), a.times, os.path.join(d, "stills"), res=a.res)
+    paths = render_stills(resolve_scene_path(d), a.times, os.path.join(d, "stills"), res=a.res)
     for p in paths:
         print(p)
 
@@ -544,7 +584,7 @@ def cmd_render(a) -> None:
     name = os.path.basename(d)
     out = a.out or os.path.join(ROOT, "out", f"{name}_video.mp4")
     render_video(
-        os.path.join(d, "scene.py"),
+        resolve_scene_path(d),
         out,
         res=a.res,
         workers=a.workers,
@@ -560,7 +600,7 @@ def cmd_final(a) -> None:
 
     d = project_dir(a.project)
     name = os.path.basename(d)
-    scene_path = os.path.join(d, "scene.py")
+    scene_path = resolve_scene_path(d)
     video_only = os.path.join(ROOT, "out", f"{name}_video.mp4")
     final_mp4 = a.out or os.path.join(ROOT, "out", f"{name}.mp4")
     credits_txt = os.path.join(ROOT, "out", f"{name}_credits.txt")
@@ -581,16 +621,82 @@ def cmd_final(a) -> None:
     print(f"Duration: {dur:.2f}s (target 30–60s, hard cap <= {MAX_DURATION_SEC:.0f}s : {'PASS' if dur <= MAX_DURATION_SEC else 'FAIL'})")
     print(f"Size:     {size_mb:.2f} MB (limit <= {MAX_SIZE_MB:.0f} MB : {'PASS' if size_mb <= MAX_SIZE_MB else 'FAIL'})")
     print("==================================================")
-    ok, _, _ = run_prepublish_check(d, final_mp4)
+    ok, _, _ = run_prepublish_check(d, final_mp4, scene_path=scene_path)
     if dur > MAX_DURATION_SEC or size_mb > MAX_SIZE_MB or not ok:
         sys.exit(2)
+
+
+def cmd_storyboard(a) -> None:
+    """Runs declarative `storyboard.yaml` with optional A/B hook `--variant`."""
+    from engine.audio import mix_project
+    from engine.render import credits_report, load_scene, render_contact_sheet, render_stills, render_video
+
+    d = project_dir(a.project)
+    name = os.path.basename(d)
+    sb_path = os.path.join(d, "storyboard.yaml")
+    if not os.path.isfile(sb_path):
+        sys.exit(f"Missing declarative storyboard: {sb_path}")
+
+    variant = a.variant or None
+    vtag = f"_{variant}" if variant else ""
+    if a.action == "check":
+        ok, _, _ = run_prepublish_check(d, scene_path=sb_path, variant=variant)
+        if not ok:
+            sys.exit(2)
+    elif a.action == "stills":
+        times = a.times or [0.5, 4.0, 12.0, 24.0]
+        paths = render_stills(sb_path, times, os.path.join(d, "stills"), res=a.res, variant=variant)
+        for p in paths:
+            print(p)
+    elif a.action == "sheet":
+        out = a.out or os.path.join(d, f"contact_sheet{vtag}.png")
+        render_contact_sheet(sb_path, out, every=a.every, cols=a.cols, res=a.res, variant=variant)
+    elif a.action == "render":
+        out = a.out or os.path.join(ROOT, "out", f"{name}{vtag}_video.mp4")
+        render_video(sb_path, out, res=a.res, workers=a.workers, crf=a.crf, clean_parts=a.clean, variant=variant)
+    elif a.action == "final":
+        video_only = os.path.join(ROOT, "out", f"{name}{vtag}_video.mp4")
+        final_mp4 = a.out or os.path.join(ROOT, "out", f"{name}{vtag}.mp4")
+        credits_txt = os.path.join(ROOT, "out", f"{name}{vtag}_credits.txt")
+        render_video(sb_path, video_only, res=a.res, workers=a.workers, crf=a.crf, clean_parts=a.clean, variant=variant)
+        scene = load_scene(sb_path, variant=variant)
+        mix_project(d, scene, video_only, final_mp4)
+        with open(credits_txt, "w", encoding="utf-8") as f:
+            f.write(credits_report(sb_path, variant=variant))
+        ok, _, _ = run_prepublish_check(d, final_mp4, scene_path=sb_path, variant=variant)
+        if not ok:
+            sys.exit(2)
+
+
+def cmd_metrics(a) -> None:
+    """Inspects or updates data/channel_metrics.json VPH & hook-weight analytics."""
+    from tools.channel_metrics import format_status_report, load_metrics, recommend_hooks, update_video_metric
+
+    if a.metrics_cmd == "status":
+        data = load_metrics(a.path)
+        print(format_status_report(data, top_n=a.top))
+    elif a.metrics_cmd == "recommend":
+        data = load_metrics(a.path)
+        print(json.dumps(recommend_hooks(data), ensure_ascii=False, indent=2))
+    elif a.metrics_cmd == "update":
+        data = update_video_metric(
+            video_id=a.video_id,
+            title=a.title,
+            views=a.views,
+            hours_since_upload=a.hours,
+            hook_type=a.hook_type,
+            format_tag=a.format_tag,
+            path=a.path,
+        )
+        print(f"[metrics] updated {a.video_id} ({a.views} views, {a.hours}h) -> {a.path or 'data/channel_metrics.json'}")
+        print(format_status_report(data, top_n=5))
 
 
 def cmd_credits(a) -> None:
     from engine.render import credits_report
 
     d = project_dir(a.project)
-    print(credits_report(os.path.join(d, "scene.py")))
+    print(credits_report(resolve_scene_path(d)))
 
 
 def cmd_asset(a) -> None:
@@ -813,7 +919,7 @@ def main() -> None:
     p_msfx = mm_sub.add_parser("sfx-list", help="List built-in vocal & procedural meme SFX")
     p_msfx.set_defaults(fn=cmd_meme)
 
-    p_chk = sub.add_parser("check", help="Run 7-item YouTube Shorts policy, hook & retention QA gate")
+    p_chk = sub.add_parser("check", help="Run 9-item YouTube Shorts policy, hook, framing & audio QA gate")
     p_chk.add_argument("project")
     p_chk.set_defaults(fn=cmd_check)
 
@@ -849,6 +955,39 @@ def main() -> None:
     p_fin.add_argument("--clean", action="store_true")
     p_fin.add_argument("--out")
     p_fin.set_defaults(fn=cmd_final)
+
+    p_sb = sub.add_parser("storyboard", help="Render or check declarative storyboard.yaml (+ A/B hook variants)")
+    p_sb.add_argument("project")
+    p_sb.add_argument("--variant", default=None, help="Hook variant key in storyboard.yaml (e.g. A or B)")
+    p_sb.add_argument("--action", choices=["check", "stills", "sheet", "render", "final"], default="check")
+    p_sb.add_argument("--times", nargs="+", type=float, default=None)
+    p_sb.add_argument("--every", type=float, default=2.0)
+    p_sb.add_argument("--cols", type=int, default=5)
+    p_sb.add_argument("--res", type=float, default=1.0)
+    p_sb.add_argument("--workers", type=int, default=4)
+    p_sb.add_argument("--crf", type=int, default=18)
+    p_sb.add_argument("--clean", action="store_true")
+    p_sb.add_argument("--out", default=None)
+    p_sb.set_defaults(fn=cmd_storyboard)
+
+    p_met = sub.add_parser("metrics", help="Track YouTube Shorts VPH & empirically weighted hook performance")
+    met_sub = p_met.add_subparsers(dest="metrics_cmd", required=True)
+    p_ms_st = met_sub.add_parser("status")
+    p_ms_st.add_argument("--top", type=int, default=8)
+    p_ms_st.add_argument("--path", default=None)
+    p_ms_st.set_defaults(fn=cmd_metrics)
+    p_ms_rec = met_sub.add_parser("recommend")
+    p_ms_rec.add_argument("--path", default=None)
+    p_ms_rec.set_defaults(fn=cmd_metrics)
+    p_ms_up = met_sub.add_parser("update")
+    p_ms_up.add_argument("video_id")
+    p_ms_up.add_argument("--title", required=True)
+    p_ms_up.add_argument("--views", type=int, required=True)
+    p_ms_up.add_argument("--hours", type=float, required=True)
+    p_ms_up.add_argument("--hook-type", default="comparison_scale")
+    p_ms_up.add_argument("--format-tag", default="single_story")
+    p_ms_up.add_argument("--path", default=None)
+    p_ms_up.set_defaults(fn=cmd_metrics)
 
     p_cr = sub.add_parser("credits")
     p_cr.add_argument("project")

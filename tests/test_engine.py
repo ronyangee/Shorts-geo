@@ -502,8 +502,172 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertEqual(track.shape[1], 2)
         self.assertGreater(float(np.abs(track).max()), 0.3)
 
+    def test_font_validation_safe_zone_ssot_and_auto_subtitles(self):
+        from types import SimpleNamespace
+        from engine import render as ren
+
+        # 1) Safe Zone SSOT constants
+        self.assertEqual((brand.SAFE_LEFT, brand.SAFE_RIGHT, brand.SAFE_TOP, brand.SAFE_BOTTOM), (62, 920, 275, 1460))
+
+        # 2) Font alias & strict unknown-family ValueError
+        f_med = typography.get_font("gmarket_med", 28)
+        self.assertIsNotNone(f_med)
+        with self.assertRaises(ValueError):
+            typography.get_font("nonexistent_font_xyz", 28)
+
+        # 3) Engine-level automatic kinetic subtitle compositing + duplicate prevention
+        dummy_tiles = SimpleNamespace(draw=lambda ctx, v, W, H: None)
+        base_scene = SimpleNamespace(
+            W=1080, H=1920, FPS=30, DURATION=5.0,
+            ATTRIBUTION=False,
+            SUBTITLES=[(0.0, 3.0, "자동 자막 테스트")],
+            HIGHLIGHTS={"자막": brand.GOLD_RGBA},
+            basemap_visible=lambda _t: False,
+            camera=lambda _t: View.at(127.8, 36.2, 12.0),
+            draw=lambda fr, st: None,
+        )
+        surf_auto = ren.render_frame(base_scene, {}, dummy_tiles, t=1.0, res=0.25)
+        self.assertGreater(int(np.frombuffer(surf_auto.get_data(), dtype=np.uint8).sum()), 0)
+
+        # When scene manually draws subtitles, was_subtitle_drawn(ctx) flips True and auto-draw skips cleanly
+        drawn_flag = []
+
+        def _manual_draw(fr, st):
+            typography.voiceover_subtitle(fr.ctx, "수동 자막", alpha=1.0, age=0.1, W=fr.W)
+            drawn_flag.append(typography.was_subtitle_drawn(fr.ctx))
+
+        manual_scene = SimpleNamespace(**{**base_scene.__dict__, "draw": _manual_draw})
+        ren.render_frame(manual_scene, {}, dummy_tiles, t=1.0, res=0.5)
+        self.assertEqual(drawn_flag, [True])
+
+    def test_buildings_depth_parallax_construction_morph_and_geo_anchor(self):
+        import tempfile
+        from PIL import Image, ImageDraw
+        from engine import buildings
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bpath = os.path.join(tmp, "tower.png")
+            im = Image.new("RGBA", (140, 260), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            d.rectangle((35, 30, 105, 250), fill=(190, 200, 215, 255))
+            d.polygon([(70, 8), (50, 35), (90, 35)], fill=(220, 225, 232, 255))
+            im.save(bpath)
+
+            rgba = buildings.load_building_rgba(bpath)
+            depth = buildings.compute_depth_map(bpath)
+            self.assertEqual(depth.shape, rgba.shape[:2])
+            self.assertLess(float(depth[-2:, :].mean()), 0.15)      # base pinned to map plane
+            self.assertGreater(float(depth[:40, :].max()), 0.50)    # upper tower protruding
+
+            warped = buildings.warp_depth_parallax(rgba, depth, shift_x=6.0, shift_y=-2.0)
+            self.assertEqual(warped.shape, rgba.shape)
+            hazed = buildings.apply_ground_haze(warped)
+            self.assertEqual(hazed.shape, rgba.shape)
+
+            surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 540, 960)
+            ctx = cairo.Context(surf)
+            ctx.scale(0.5, 0.5)
+            v = View.at(139.72, 35.68, 2.5).tilted(22.0, -8.0)
+            fr = Frame(ctx, surf, v, 1080, 1920, t=1.5, res=0.5)
+            H_mat = fr.apply_perspective_25d()
+
+            specs = [
+                buildings.BuildingSpec(
+                    src=bpath, lon=139.71 + i * 0.04, lat=35.67,
+                    t_start=0.2 + i * 0.2, rise_dur=0.6, height_px=220.0,
+                    style=st_name, title=f"타워 {i+1}", subtitle="건축가 테스트",
+                )
+                for i, st_name in enumerate(buildings.RISE_STYLES)
+            ]
+            boxes = buildings.draw_building_group(fr, specs, H_mat=H_mat, auto_dim_prev_plaque=True)
+            self.assertEqual(len(boxes), len(buildings.RISE_STYLES))
+            surf.flush()
+            self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
+
+    def test_globe3d_orthographic_renderer(self):
+        from engine import globe3d
+
+        px, py, vis = globe3d.project_ortho(137.0, 36.0, 137.0, 36.0, 540.0, 900.0, 360.0)
+        self.assertTrue(vis)
+        self.assertAlmostEqual(px, 540.0, places=1)
+        self.assertAlmostEqual(py, 900.0, places=1)
+
+        rgba = globe3d.render_globe_rgba(137.0, 36.0, radius_px=96, allow_network=False)
+        self.assertEqual(rgba.shape[2], 4)
+        self.assertGreater(int(rgba[:, :, 3].max()), 200)
+
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 540, 960)
+        ctx = cairo.Context(surf)
+        ctx.scale(0.5, 0.5)
+        fr = Frame(ctx, surf, View.at(137.0, 36.0, 20.0), 1080, 1920, t=0.6, res=0.5)
+        globe3d.draw_globe_3d(fr, 137.0, 36.0, radius_px=320.0, allow_network=False, target_ll=(139.7, 35.7))
+        surf.flush()
+        self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
+
+    def test_storyboard_yaml_ab_variants_and_beat_grid(self):
+        import tempfile
+        from types import SimpleNamespace
+        from engine import render as ren
+        from engine.timing import BeatGrid, snap_to_beat
+
+        grid = BeatGrid(bpm=108.0)
+        snapped = grid.snap(0.54, max_shift=0.14)
+        self.assertAlmostEqual(snapped, 60.0 / 108.0, places=2)
+        self.assertAlmostEqual(snap_to_beat(1.10, bpm=108.0), 120.0 / 108.0, places=2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sb_path = os.path.join(tmp, "storyboard.yaml")
+            with open(sb_path, "w", encoding="utf-8") as f:
+                f.write(
+                    "width: 1080\nheight: 1920\nfps: 30\nduration: 32.0\n"
+                    "beat_sync: true\nbpm: 108.0\n"
+                    "hook_variants:\n"
+                    "  A:\n    kicker: 'A안'\n    lines: ['한국 0명 vs 일본 9명', '건축 도시 TOP 4']\n"
+                    "  B:\n    kicker: 'B안'\n    lines: ['도쿄에만 80채?!', '일본 거장 지도']\n"
+                    "globe_intro: { lon: 137.0, lat: 36.0, end: 1.8, allow_network: false }\n"
+                    "subtitles:\n  - [0.2, 2.5, '한국 0명 vs 일본 9명']\n"
+                )
+            mod_a = ren.load_scene(sb_path, variant="A")
+            mod_b = ren.load_scene(sb_path, variant="B")
+            self.assertEqual(mod_a.HOOK_LINES[0], "한국 0명 vs 일본 9명")
+            self.assertEqual(mod_b.HOOK_LINES[0], "도쿄에만 80채?!")
+            st = mod_a.setup()
+            dummy_tiles = SimpleNamespace(draw=lambda ctx, v, W, H: None)
+            surf = ren.render_frame(mod_a, st, dummy_tiles, t=0.6, res=0.25)
+            self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
+
+    def test_sidechain_ducking_filtergraph_and_channel_metrics(self):
+        import tempfile
+        from tools import channel_metrics as cm
+
+        # 1) BGM catalog metadata + FFmpeg sidechaincompress graph
+        meta = audio.resolve_music_meta(("signature", -15.5))
+        self.assertIsNotNone(meta)
+        self.assertIn("Atlas Curiosity", meta["title"])
+        filt = audio.build_mix_filtergraph(
+            dur=38.0, sfx_db=-6.0, vo_entries=[(2, 200)], meme_entries=[],
+            bgm_idx=3, bgm_db=-15.5, duck_bgm=True,
+        )
+        joined = ";".join(filt)
+        self.assertIn("sidechaincompress", joined)
+        self.assertIn("[m_raw][vo_sc]", joined)
+
+        # 2) Channel VPH & hook-weight metrics
+        data = cm.load_metrics()
+        self.assertEqual(data["summary"]["tracked_videos"], 25)
+        self.assertGreater(data["hook_weights"]["comparison_scale"], data["hook_weights"]["overcrowded_top10_list"])
+        rec = cm.recommend_hooks(data)
+        self.assertGreaterEqual(len(rec["prioritize"]), 2)
+        self.assertGreaterEqual(len(rec["avoid"]), 1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "metrics.json")
+            updated = cm.update_video_metric("vid_test", "테스트 영상", 2400, 12.0, "comparison_scale", path=p)
+            self.assertAlmostEqual(updated["videos"][0]["vph"], 200.0, places=1)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

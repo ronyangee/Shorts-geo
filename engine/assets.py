@@ -93,7 +93,12 @@ def remove_background(
                 buf = io.BytesIO()
                 im.save(buf, format="PNG")
                 cut = rembg_remove(buf.getvalue())
-                out_im = Image.open(io.BytesIO(cut)).convert("RGBA")
+                rem_im = Image.open(io.BytesIO(cut)).convert("RGBA")
+                rem_arr = np.asarray(rem_im, dtype=np.uint8)
+                ys, xs = np.where(rem_arr[:, :, 3] > 16)
+                if len(xs) > 10 and len(ys) > 10:
+                    rem_arr = rem_arr[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+                out_im = Image.fromarray(rem_arr, mode="RGBA")
                 used_rembg = True
             except Exception:
                 used_rembg = False
