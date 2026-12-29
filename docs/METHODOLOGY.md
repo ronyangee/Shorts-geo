@@ -1,6 +1,6 @@
 # Atlas Shorts 방법론 v2 (Methodology)
 
-> **목표**: 6개 오픈소스 레퍼런스의 강점과 YouTube Shorts 최신 알고리즘·수익화 전략(Part 3 & 4)을 결합하여, **한국어 에디토리얼 지도 다큐멘터리 쇼츠(9:16, 1080×1920, 30~60초, 60MB 이하)** 를 높은 조회수와 안정적 수익화 기준으로 제작·관리하는 통합 방법론입니다.
+> **목표**: 6개 오픈소스 레퍼런스의 강점과 YouTube Shorts 최신 알고리즘·수익화 전략(Part 3 & 4)을 결합하여, **한국어 에디토리얼 지도 다큐멘터리 쇼츠(9:16, 1080×1920, 30–60초, 60MB 이하)** 를 높은 조회수와 안정적 수익화 기준으로 제작·관리하는 통합 방법론입니다.
 
 ---
 
@@ -20,7 +20,7 @@
 ## 2. 7단계 프로덕션 워크플로 (v2)
 
 ```
-[1. 훅 중심 38~52초 대본 + metadata.json] → [2. TTS / 음성 정렬 (words.json)]
+[1. 훅 중심 38–52초 대본 + metadata.json] → [2. TTS / 음성 정렬 (words.json)]
                        ↓                                      ↓
 [4. 비트 시트 & 역동적 scene.py 작성]     ← [3. 밈 후보 선정 (make.py meme / comic:*)]
                        ↓
@@ -30,13 +30,13 @@
 ```
 
 ### 단계 1: 조회수 중심 대본 & 메타데이터 설계 (`script.txt`, `metadata.json`)
-- **목표 길이**: **30~60초** (한국어 스토리형 최적 구간 **38~52초**, 약 65~85단어 / 공백 포함 240~340자).
+- **목표 길이**: **30–60초** (한국어 스토리형 최적 구간 **38–52초**, 약 65–85단어 / 공백 포함 240–340자).
 - **필수 구조** (`docs/HOOKS_RETENTION.md` 참조):
-  - `0~2.5s HOOK` (무인사, 3중 일치 훅) → `2.5~8s OPEN LOOP` → `8~19s BEAT 1` → `19~24s MICRO-HOOK + MEME` → `24~35s BEAT 2` → `35~43s PAYOFF` → `43~48s OPINION CTA / LOOP`.
-- **메타데이터**: 21~40자 모바일 제목, 중복 없는 니치 해시태그 3~5개, 고정 댓글 질문, `containsSyntheticMedia` 플래그 명시.
+  - `0–2.5s HOOK` (무인사, 3중 일치 훅) → `2.5–8s OPEN LOOP` → `8–19s BEAT 1` → `19–24s MICRO-HOOK + MEME` → `24–35s BEAT 2` → `35–43s PAYOFF` → `43–48s OPINION CTA / LOOP`.
+- **메타데이터**: 21–40자 모바일 제목, 중복 없는 니치 해시태그 3–5개, 고정 댓글 질문, `containsSyntheticMedia` 플래그 명시.
 
 ### 단계 2: 음성 생성 및 단어 타임스탬프 (`make.py tts` / `make.py align`)
-- `make.py tts <project>`는 30~60초 구간(`min_sec=28.5`, `max_sec=54.0`)에 맞게 한국어 발화 속도를 자동 조절하고 `vo/words.json`을 생성합니다.
+- `make.py tts <project>`는 30–60초 구간(`min_sec=28.5`, `max_sec=54.0`)에 맞게 한국어 발화 속도를 자동 조절하고 `vo/words.json`을 생성합니다.
 - 상업 발행 시 실제 녹음 음성(`vo/voice.mp3`)을 넣고 `make.py align <project>`만 실행하면 모든 애니메이션과 자막이 코드 수정 없이 자동 재동기화됩니다.
 
 ### 단계 3: 실제 리액션 밈 & 밈 효과음 삽입 (`make.py meme` & `scene.MEMES`)
@@ -49,10 +49,10 @@
 - `scene.py`의 `MEMES = [...]`에 `sfx="what"` / `"bwek"` / `"applause"` / `"vine_boom"` 등을 함께 선언하면 렌더러와 오디오 믹서가 영상·밈 효과음·크레딧(`.meme.json`)을 자동 통합합니다. *(AI 이미지를 가짜 밈으로 대체하는 것은 금지합니다.)*
 
 ### 단계 4: 역동적 씬 & 스타일 적용 (`scene.py`)
-- **단일 스타일 기준**: 공통 UI/UX·타이포·상단 여백 규칙은 [`docs/STYLE_GUIDE.md`](STYLE_GUIDE.md) §1~§4를 따르며(상단 게이지·챕터 필 기본 미사용, 연도 헤더 1.5~2.2초 일시 표시), 프로젝트별 테마 차이만 §5 오버라이드 절차로 명시합니다.
+- **단일 스타일 기준**: 공통 UI/UX·타이포·상단 여백 규칙은 [`docs/STYLE_GUIDE.md`](STYLE_GUIDE.md) §1–§4를 따르며(상단 게이지·챕터 필 기본 미사용, 연도 헤더 1.5–2.2초 일시 표시), 프로젝트별 테마 차이만 §5 오버라이드 절차로 명시합니다.
 - **캐릭터·소품·카메라 역동성**: 보행(`walk`)·행진(`marching_crowd`)·만세(`cheer`)·충격(`shock`)·분노(`angry`) 캐릭터와 `cam.punch` / `cam.shake` / `cam.whip` / `cam.breathe` 결합.
 
-### 단계 5~7: 컨택트 시트 QA → 최종 렌더 → 7항목 출고 검수
+### 단계 5–7: 컨택트 시트 QA → 최종 렌더 → 7항목 출고 검수
 ```bash
 python3 make.py sheet <project> --every 2.0   # 3초 만에 전 구간 시각 검수
 python3 make.py final <project>               # 1080x1920 30fps MP4 + SFX + BGM + credits.txt + 7항목 자동 검수

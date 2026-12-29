@@ -4,7 +4,7 @@
 
 ---
 
-## 1. 0~2.5초 3중 일치 오프닝 훅 (`hook_banner` + `punch` + `boom`)
+## 1. 0–2.5초 3중 일치 오프닝 훅 (`hook_banner` + `punch` + `boom`)
 - **내레이션**: *"호주 땅의 3분의 1이 진짜로 독립에 찬성했는데, 딱 한 장의 서류 때문에 무산됐습니다."*
 - **연출**:
   - `cam.punch(0.10, dur=0.50, zoom=1.12)` + `cam.shake(0.12, dur=0.28, px=12)` + `SFX: (0.05, "boom")`
@@ -58,4 +58,4 @@
 - **연출**:
   - `fr.arc(PERTH, LONDON_DIR, progress=p, dash=[14, 10], arrow=True)` + `SP.gavel_slam(c, ..., progress=gp)` + `SFX: "gavel"` + `cam.shake(...)`
   - `IG.editorial_stamp(c, ..., "전면 기각", progress=sp)` + 놀란 시민 캐릭터 `SP.person(..., action="shock")`
-  - 엔딩 4~5초: `brand.cta_question_card(c, "지금이라면 서호주 독립,", option_a="찬성", option_b="반대", kicker="댓글로 투표하세요!", t=t)` + `ding` SFX.
+  - 엔딩 4–5초: `brand.cta_question_card(c, "지금이라면 서호주 독립,", option_a="찬성", option_b="반대", kicker="댓글로 투표하세요!", t=t)` + `ding` SFX.

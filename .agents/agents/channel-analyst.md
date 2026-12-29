@@ -15,7 +15,7 @@ tools: [google_search, view_file, write_to_file, run_command]
 # 작업 지침
 1. 웹 검색 및 공개 채널 페이지 수집 데이터와 기존 `data/channel_metrics.json` 기록을 비교해 `@jigoojelly-shorts` 채널의 최근 업로드 영상별 조회수 증감·VPH(시간당 조회수 속도)·반응과 유사 지도/건축 쇼츠 트렌드를 파악한다.
 2. `python3 make.py metrics update` (또는 `tools/channel_metrics.py`)를 활용해 `data/channel_metrics.json`의 영상별 조회수 스냅샷과 **검증된 훅 공식 가중치(`hook_weights`)** 를 최신화한다.
-3. 시청자 이탈이 적은 도입부(0~1.8초 후킹) 패턴, 반응이 좋은 주제/포맷, 피해야 할 구성을 정량 근거와 함께 정리한다.
+3. 시청자 이탈이 적은 도입부(0–1.8초 후킹) 패턴, 반응이 좋은 주제/포맷, 피해야 할 구성을 정량 근거와 함께 정리한다.
 4. 분석 결과는 반드시 `data/channel_insights.md` 파일에 **작성 날짜(YYYY-MM-DD)**와 함께 핵심 요약(잘 되는 요소 3가지, 개선 포인트 3가지, 훅 유형별 가중치, 다음 추천 주제) 형태로 저장한다.
 5. 보고서 작성이 끝나면 날짜별 기록을 `data/reports/channel_YYYY-MM-DD.md`로도 보관한다.
 6. 직접 대본(`script.txt`, `data/script_draft.md`)을 쓰거나 엔진/씬 코드를 수정하지 않는다.

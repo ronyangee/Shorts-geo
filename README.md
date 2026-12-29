@@ -1,6 +1,6 @@
 # Atlas Shorts v2.1 — 한국어 에디토리얼 지도 다큐멘터리 쇼츠 엔진
 
-위성·지형·야간 불빛 지도 위에 **깨끗한 상단 화면 + 3중 일치 훅 배너·논쟁 CTA, Gmarket Sans Bold 자막(키네틱 / 하단 바 프리셋) & 말풍선 콜아웃, 실사 누끼·SVG 브랜드 로고 위경도 고정 스티커(`WorldLayer`), 2.5D 원근 틸트 카메라·구름 와이프·영역 확산/스파크/해칭/12해리 영해 버퍼, 관절 2D 캐릭터·카토그램/3D 기둥, GIPHY·Vlipsy 실제 리액션 밈 + 밈 효과음, Gemini 3.8 TTS & P2 MapLibre GL JS + Remotion 하이브리드 렌더러**를 통합한 9:16 세로 쇼츠(`1080×1920`, **30~60초**, **60MB 이하**) 파이프라인입니다.
+위성·지형·야간 불빛 지도 위에 **깨끗한 상단 화면 + 3중 일치 훅 배너·논쟁 CTA, Gmarket Sans Bold 자막(키네틱 / 하단 바 프리셋) & 말풍선 콜아웃, 실사 누끼·SVG 브랜드 로고 위경도 고정 스티커(`WorldLayer`), 2.5D 원근 틸트 카메라·구름 와이프·영역 확산/스파크/해칭/12해리 영해 버퍼, 관절 2D 캐릭터·카토그램/3D 기둥, GIPHY·Vlipsy 실제 리액션 밈 + 밈 효과음, Gemini 3.8 TTS & P2 MapLibre GL JS + Remotion 하이브리드 렌더러**를 통합한 9:16 세로 쇼츠(`1080×1920`, **30–60초**, **60MB 이하**) 파이프라인입니다.
 
 > **공통 스타일 기준 문서 (SSOT)**: 모든 시각·레이아웃·밈 규칙은 [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md)를 단일 기준으로 따르며, 에피소드별 테마 차이는 프로젝트별 `style_overrides`로 분리 관리합니다.
 >
@@ -20,7 +20,7 @@ pip install -r requirements.txt
 python3 make.py voice list
 python3 make.py voice design my_host --prompt "A young Korean man in his mid-20s..." --preview preview.wav
 
-# 3) 새 프로젝트 생성 및 30~60초 TTS + 단어 타임스탬프 추출
+# 3) 새 프로젝트 생성 및 30–60초 TTS + 단어 타임스탬프 추출
 python3 make.py new my_story --text-str "아니, 호주 땅의 3분의 1이 진짜 독립에 찬성했는데..."
 python3 make.py tts my_story --engine gemini
 
@@ -60,9 +60,9 @@ Shorts-geo/
 │   ├── STYLE_GUIDE.md           # ★ 공통 스타일 단일 기준 문서 (SSOT) + 프로젝트별 오버라이드 규약
 │   ├── ROADMAP.md               # ★ Mapledge 벤치마크 P0·P1·P2 고도화 로드맵 & 구현 현황
 │   ├── HYBRID_RENDERER.md       # P2 Python Timeline → MapLibre GL JS + Remotion 가이드
-│   ├── HOOKS_RETENTION.md       # 조회수 중심 3중 훅, 6대 템플릿, 30~60초 구조, 수익화·정책 가이드
+│   ├── HOOKS_RETENTION.md       # 조회수 중심 3중 훅, 6대 템플릿, 30–60초 구조, 수익화·정책 가이드
 │   ├── METHODOLOGY.md           # 6개 레포 통합 방법론 & 7단계 워크플로
-│   ├── ARCHITECTURE.md          # 레이어 합성 아키텍처 & 30~60초/60MB/8항목 가드레일
+│   ├── ARCHITECTURE.md          # 레이어 합성 아키텍처 & 30–60초/60MB/8항목 가드레일
 │   └── RECIPES.md               # 내레이션 비트 → 시각/밈/애니메이션 레시피 사전
 ├── engine/
 │   ├── assets.py                # [P0] 실사 배경제거(rembg/OpenCV), 다이컷 스티커, SVG 로더, WorldLayer/WorldPin, 폴리곤 로고 패킹, Wikimedia 수집

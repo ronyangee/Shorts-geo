@@ -45,18 +45,18 @@ scene.py 또는 storyboard.yaml (단어 앵커 + camera + FRAME_CHECKS + BUILDIN
    - **관절 2D 캐릭터(`engine/sprites.py`)**: 15역할·18액션·10표정 관절 캐릭터(마스코트·이모지 배지 금지).
 7. **Map Place Labels & Speech Callouts** (`engine/typography.py`): Gmarket Sans Bold/Medium 지명 라벨, 지도 위 말풍선 콜아웃(`speech_callout`).
 8. **Infographics & Stamps** (`engine/infographics.py`): Gmarket Sans Bold 크림 카드, 카운트업 숫자, 픽토그램, 도장 스탬프.
-9. **Brand Hook, CTA & Transient Year** (`engine/brand.py`, `engine/typography.py`): 0~2.5초 중앙 훅 배너(`hook_banner`), 일시적 연도 팝업(`year_header`, `y=295`), 엔딩 논쟁 CTA 카드(`cta_question_card`). *(상단 진행 바·챕터 필 금지 — [`STYLE_GUIDE.md`](STYLE_GUIDE.md) 참조)*
+9. **Brand Hook, CTA & Transient Year** (`engine/brand.py`, `engine/typography.py`): 0–2.5초 중앙 훅 배너(`hook_banner`), 일시적 연도 팝업(`year_header`, `y=295`), 엔딩 논쟁 CTA 카드(`cta_question_card`). *(상단 진행 바·챕터 필 금지 — [`STYLE_GUIDE.md`](STYLE_GUIDE.md) 참조)*
 10. **Organic & Analog Transitions** (`engine/transitions.py`): 구름 와이프(`cloud_wipe`) & VHS 수평 스캔라인(`vhs_fast_forward`).
 11. **Real Reaction Memes & Meme SFX** (`engine/memes.py`, `engine/audio.py`): GIPHY API / Vlipsy / 로컬 클립 PiP·Cut 합성 + 밈 효과음 자동 믹싱.
 12. **Auto-Composited Boxless Kinetic Subtitles & CC BY Attribution** (`engine/render.py`, `engine/typography.py`): 씬이 `SUBTITLES`/`SUBS`를 선언하면 엔진이 자동으로 **박스 없는 중앙 정렬 키네틱 자막**(`style="kinetic"`)을 합성하며, 좌상단에 CC BY 4.0 출처를 표기합니다.
 
 ---
 
-## 3. 하드 가드레일 (30~60초 / ≤60MB / 9항목 검수 / 수익화 안전)
+## 3. 하드 가드레일 (30–60초 / ≤60MB / 9항목 검수 / 수익화 안전)
 
-- **길이 30~60초 (권장 30~40초 단일 스토리 / 42~52초 TOP 4–5 랭킹, 안전 마진 `≤58.0s`, 하드 상한 `60.0s`)**.
+- **길이 30–60초 (권장 30–40초 단일 스토리 / 42–52초 TOP 4–5 랭킹, 안전 마진 `≤58.0s`, 하드 상한 `60.0s`)**.
 - **용량 ≤ 60.0MB**: `render.py`가 목표 용량(`55 MB` 마진) 기준으로 `-maxrate` / `-bufsize`를 자동 계산합니다.
-- **세이프존 단일 진실 공급원(SSOT, `engine/brand.py`)**: `x: 62~920`, `y: 275~1460`. `make.py check` 8번 게이트가 2.5D 원근 투영까지 반영해 모든 `FRAME_CHECKS` 좌표의 이탈 여부를 검증합니다.
+- **세이프존 단일 진실 공급원(SSOT, `engine/brand.py`)**: `x: 62–920`, `y: 275–1460`. `make.py check` 8번 게이트가 2.5D 원근 투영까지 반영해 모든 `FRAME_CHECKS` 좌표의 이탈 여부를 검증합니다.
 - **오디오 믹싱 (`engine/audio.py`)**: 108 BPM 비트 그리드(`engine/timing.py:BeatGrid`) 스냅 + FFmpeg `sidechaincompress` 보이스오버 연동 BGM 자동 덕킹 + `-14 LUFS` 마스터링.
 - **저작권·크레딧 안전**:
   - 위성 타일: EOxCloudless Sentinel-2 2024 (`CC BY 4.0`, `ATTRIBUTION = True` 강제) / NASA Blue Marble & VIIRS (Public Domain)

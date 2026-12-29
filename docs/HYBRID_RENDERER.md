@@ -32,7 +32,7 @@ out/<project>_timeline.json               (schema: "atlas-shorts/timeline/v1")
 [`engine/timeline_export.py`](../engine/timeline_export.py)가 `scene.py` 또는 `storyboard.yaml`을 분석해 아래 결정론적 JSON을 생성합니다:
 
 - `schema`: `"atlas-shorts/timeline/v1"`
-- `width`, `height`, `fps`, `duration`: 캔버스 규격 (`1080`, `1920`, `30`, `30~58s`)
+- `width`, `height`, `fps`, `duration`: 캔버스 규격 (`1080`, `1920`, `30`, `30–58s`)
 - `tile_provider`: `"s2"` (EOX Sentinel-2 2024) | `"nasa"` | `"viirs"`
 - `terrain_3d`, `buildings_3d`, `globe_3d`: AWS Terrarium 3D DEM 지형·OpenFreeMap 3D 건물 압출·구체 투영 토글
 - `camera_samples`: 10Hz 간격으로 샘플링된 `{t, lon, lat, width_deg, zoom, pitch, bearing}` 배열
