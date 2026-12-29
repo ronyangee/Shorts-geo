@@ -96,8 +96,8 @@ def shake_offset(t: float, t0: float, dur: float = 0.32, amp: float = 14.0, freq
     """Damped 2D impact shake offset in pixels."""
     if t < t0 or t > t0 + dur or dur <= 0:
         return (0.0, 0.0)
-    u = (t - t0) / dur
-    decay = (1.0 - u) ** 2.2
+    u = clamp((t - t0) / dur)
+    decay = max(0.0, 1.0 - u) ** 2.2
     dx = math.sin(u * freq * math.pi) * amp * decay
     dy = math.cos(u * freq * 0.83 * math.pi + 0.7) * amp * 0.78 * decay
     return (dx, dy)

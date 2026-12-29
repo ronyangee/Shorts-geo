@@ -41,6 +41,14 @@
       "artist": "Atlas Shorts Public Domain Arrangement",
       "mood": ["christmas", "holiday", "festive", "carol", "winter"],
       "default_gain_db": -15.5
+    },
+    {
+      "id": "signature",
+      "file": "signature_mystery.mp3",
+      "title": "Atlas Curiosity (Channel Signature — Playful Mystery Pizzicato)",
+      "artist": "Atlas Shorts Original Composition (100% Royalty-Free)",
+      "mood": ["signature", "playful", "mystery", "curious", "cheeky", "default"],
+      "default_gain_db": -15.5
     }
   ]
 }
