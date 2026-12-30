@@ -1,11 +1,10 @@
 # Atlas Shorts v2.1 — 한국어 에디토리얼 지도 다큐멘터리 쇼츠 엔진
 
-위성·지형·야간 불빛 지도 위에 **깨끗한 상단 화면 + 3중 일치 훅 배너·논쟁 CTA, Gmarket Sans Bold 자막(키네틱 / 하단 바 프리셋) & 말풍선 콜아웃, 실사 누끼·SVG 브랜드 로고 위경도 고정 스티커(`WorldLayer`), 2.5D 원근 틸트 카메라·구름 와이프·영역 확산/스파크/해칭/12해리 영해 버퍼, 관절 2D 캐릭터·카토그램/3D 기둥, GIPHY·Vlipsy 실제 리액션 밈 + 밈 효과음, Gemini 3.8 TTS & P2 MapLibre GL JS + Remotion 하이브리드 렌더러**를 통합한 9:16 세로 쇼츠(`1080×1920`, **30–60초**, **60MB 이하**) 파이프라인입니다.
+위성·지형·야간 불빛 지도 위에 **깨끗한 상단 화면 + 3중 일치 훅 배너·논쟁 CTA, 박스 없는 `Gmarket Sans Bold` 키네틱 자막(`style="kinetic"`) & 말풍선 콜아웃, 실사 건물 누끼·SVG 브랜드 로고 위경도 고정(`engine/buildings.py`, `WorldLayer`), 2.5D 원근 틸트 카메라·네이티브 3D 지구본(`engine/globe3d.py`)·구름 와이프·영역 확산/스파크/해칭/12해리 영해 버퍼, 선언형 `storyboard.yaml` & A/B 훅 스위칭, GIPHY·Vlipsy 실제 리액션 밈 + 밈 효과음, Gemini 3.8 TTS & P2 MapLibre GL JS + Remotion 하이브리드 렌더러, 무의존성 YouTube Data API v3 자동 업로더**를 통합한 9:16 세로 쇼츠(`1080×1920`, **30–60초**, **60MB 이하**) 완전 자율 운영 파이프라인입니다.
 
 > **공통 스타일 기준 문서 (SSOT)**: 모든 시각·레이아웃·밈 규칙은 [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md)를 단일 기준으로 따르며, 에피소드별 테마 차이는 프로젝트별 `style_overrides`로 분리 관리합니다.
 >
-> **6개 오픈소스 레퍼런스 + Mapledge 벤치마크 고도화(P0·P1·P2) + YouTube Shorts 정책/알고리즘 반영**:
-> `ozguryrr-design/map-shorts` · `LazyMapLayers` · `Manim` · `Revideo` · `short-video-maker` · `exdzy/agent-memes` · `MapLibre GL JS` · `Remotion`
+> **채널 목표 (North Star)**: [`@jigoojelly-shorts`](https://youtube.com/@jigoojelly-shorts) **폭발적 성장 & 유튜브 수익창출(YPP)** — 1K–2.6K 시드 풀 돌파 → 10K+ 바이럴 확장 풀 진입 및 구독 전환율 극대화.
 
 ---
 
@@ -24,7 +23,7 @@ python3 make.py voice design my_host --prompt "A young Korean man in his mid-20s
 python3 make.py new my_story --text-str "아니, 호주 땅의 3분의 1이 진짜 독립에 찬성했는데..."
 python3 make.py tts my_story --engine gemini
 
-# 4) 실사 누끼·SVG 로고 스티커 수집 (P0 — Wikimedia Commons / URL / 로컬)
+# 4) 실사 누끼·SVG 로고 스티커 수집 (Wikimedia Commons / URL / 로컬)
 python3 make.py asset search "AEG logo svg" --limit 5
 python3 make.py asset fetch my_story "File:AEG Logo Red CMYK.svg" --name aeg_logo --sticker
 
@@ -34,17 +33,90 @@ python3 make.py meme search "mind blown reaction" --limit 6
 python3 make.py meme preview giphy:<ID>
 python3 make.py meme fetch my_story giphy:<ID> --name mind_blown
 
-# 6) 렌더링 전 컨택트 시트 시각 검수 & 8항목 출고 게이트 검증 (필수!)
-python3 make.py sheet nuclear_top5_2026 --every 2.0
-python3 make.py check nuclear_top5_2026
+# 6) 렌더링 전 컨택트 시트 시각 검수 & 9항목 출고 게이트 검증 (필수)
+python3 make.py sheet korea_japan_grdp --every 2.0
+python3 make.py check korea_japan_grdp
 
-# 7) 최종 1080x1920 30fps MP4 + SFX + 밈 효과음 + BGM + credits.txt
-python3 make.py final nuclear_top5_2026
+# 7) 최종 1080x1920 30fps MP4 + SFX + 밈 효과음 + 사이드체인 덕킹 BGM + credits.txt
+python3 make.py final korea_japan_grdp
 
-# 8) (P2 선택) Python 타임라인 JSON 내보내기 & MapLibre GL JS + Remotion WebGL 하이브리드 렌더
-python3 make.py export-timeline nuclear_top5_2026
-python3 make.py render-hybrid nuclear_top5_2026
+# 8) 채널 성과·VPH·훅 가중치 분석 및 YouTube 자동 업로드 (.env OAuth 설정 필요)
+python3 make.py metrics status
+python3 make.py upload korea_japan_grdp --check-auth
+python3 make.py upload korea_japan_grdp --publish-at "2026-12-30T20:30:00+09:00"
+
+# 9) (P2 선택) 선언형 storyboard.yaml & MapLibre GL JS + Remotion WebGL 하이브리드 렌더
+python3 make.py storyboard korea_japan_grdp --variant A --action check
+python3 make.py export-timeline korea_japan_grdp
+python3 make.py render-hybrid korea_japan_grdp
 ```
+
+---
+
+## 자율 멀티에이전트 자동화 흐름도 & 피드백 루프
+
+`@jigoojelly-shorts`는 **메인 에이전트(총괄 프로듀서·최종 의사결정자)** 를 중심으로 `channel-analyst` · `script-writer` · `critic` 3개 서브에이전트가 **GitHub(`origin/main`)** 와 **YouTube Data API v3** 를 통해 매일 데이터를 주고받으며 스스로 진화하는 **하루 2편 자율 제작·업로드·개선 시스템**으로 운영됩니다.
+
+> **핵심 권한 구조**: 폭발적 성장과 수익창출(YPP)에 대한 최종 책임은 **메인 에이전트**에게 있으며, `critic` 서브에이전트가 제기한 모든 지적 사항(TTS 전 대본 검수 + 격일 코드·규칙 감사 및 진보적 제안)의 **채택·보류·기각 여부 판단과 즉시 반영까지 메인 에이전트가 자율적으로 결정**합니다.
+
+### 전체 자동화 흐름도 (Mermaid)
+
+```mermaid
+flowchart TD
+    YT["YouTube @jigoojelly-shorts (실측 조회수, VPH, 좋아요, 댓글)"] --> CA["channel-analyst (매일 09:00 KST)"]
+    CA -->|"data/channel_insights.md, data/channel_metrics.json"| GH["GitHub origin/main (단일 진실 공급원 SSOT)"]
+
+    GH --> CR["critic 감사 에이전트 (격일 10:00 KST, 읽기 전용)"]
+    CR -->|"data/reports/critic_YYYY-MM-DD.md (상/중/하 + 진보적 제안)"| MA_TR["Main Agent 크리틱 판정 (격일 10:30 KST)"]
+    MA_TR -->|"채택 건 코드/지침 직접 반영 + unittest/typecheck + data/critic_triage_log.json"| GH
+
+    GH --> MA_P["Main Agent 일일 제작 파이프라인 (매일 07:00 Slot 1 / 19:00 Slot 2)"]
+    YT -->|"기업로드 25편 중복 체크"| MA_P
+    MA_P -->|"오늘 주제 및 최적 공개 시각 확정"| CA2["channel-analyst 실시간 자문"]
+    CA2 --> SW["script-writer (구어체 대본, 0-1.8초 훅, 팩트체크)"]
+    SW -->|"초안 대본"| CR_S["critic 사전 대본 검수 (TTS 전)"]
+    CR_S -->|"이탈/어색함/팩트 지적"| MA_DEC["Main Agent 채택/보류/기각 자율 판정"]
+    MA_DEC --> PROD["TTS + 실사 누끼 + 실제 밈 + 렌더링"]
+    PROD --> QA["시각 QA (sheet/stills) + make.py check 9항목 게이트"]
+    QA -->|"미통과 시 즉시 수정 후 재검수"| PROD
+    QA -->|"100% 통과"| UP["make.py upload (08:30 / 20:30 KST 전체공개 예약)"]
+    UP --> YT
+    UP -->|"data/upload_schedule.json history 기록"| GH
+```
+
+### 일일·격일 자동화 타임라인 (KST)
+
+| 시각 (KST) | 주기 | 담당 주체 | 수행 내용 | 핵심 산출물 / 다음 연결 |
+| :---: | :---: | :--- | :--- | :--- |
+| **`07:00 → 08:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 1** 제작·검수·예약 공개 (`직관 비주얼·원리·스토리형`, 30–45초, `TOP N` 제외) | YouTube `08:30 KST` 전체공개 예약 + `data/upload_schedule.json` |
+| **`09:00`** | 매일 | **`channel-analyst`** | 최근 업로드·VPH·훅 성과·경쟁 트렌드 정량 분석 | `data/channel_insights.md`, `data/channel_metrics.json`, `data/reports/channel_YYYY-MM-DD.md` |
+| **`10:00`** | 격일 | **`critic`** | 엔진·하이브리드 렌더러·지침·대본 전수 감사 + 진보적 제안 (읽기 전용) | `data/reports/critic_YYYY-MM-DD.md` |
+| **`10:30`** | 격일 | **Main Agent** | `critic` 리포트 전 항목 **자율 판정(채택/보류/기각)** → 채택 건 즉시 구현·테스트·푸시 | `engine/`·`docs/`·`AGENTS.md` 업그레이드 + `data/critic_triage_log.json` |
+| **`19:00 → 20:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 2** 제작·검수·예약 공개 (`고관여 서열·비교·논쟁형`, 45–58초, 5–8개 압축) | YouTube `20:30 KST` 전체공개 예약 + `data/upload_schedule.json` |
+
+> **12시간 간격 & 자기잠식 차단**: Slot 1(`08:30 KST`, 출근·점심 피크)과 Slot 2(`20:30 KST`, 저녁 프라임·고참여 피크)는 **12시간 간격**으로 배치되며, 동일 테마(밀리터리·한일 경제·대학 등)는 최소 **3일(6슬롯) 간격**을 강제합니다. 상세 스케줄과 트리거 ID는 [`data/upload_schedule.json`](data/upload_schedule.json)에 저장됩니다.
+
+### 에이전트 간 산출물 교환 매트릭스
+
+| 발신 | 전달 산출물 | 수신 | 피드백 작용 |
+| :--- | :--- | :--- | :--- |
+| **`channel-analyst`** | `data/channel_metrics.json` (훅 가중치), `data/channel_insights.md` | Main Agent · `script-writer` | 성과 상위 훅 공식과 추천 주제를 차기 슬롯 기획에 자동 반영 |
+| **`script-writer`** | 자연 구어체 대본 초안 (`script.txt` 후보) | `critic` · Main Agent | 0–1.8초 대비 훅·중반 마이크로 훅·지리/수치 팩트 검증 대상으로 전달 |
+| **`critic`** | 사전 대본 지적안 + 격일 `data/reports/critic_YYYY-MM-DD.md` | **Main Agent** | 코드·지침·대본 결함 및 엔진·효과·파이프라인 도약안 제시 (직접 수정 금지) |
+| **Main Agent** | `data/critic_triage_log.json` (판정 기록), 코드/지침 커밋, `data/upload_schedule.json` | 전 에이전트 (`git pull`) | 채택 건을 차기 제작에 즉시 적용하고, 업로드 이력으로 중복·자기잠식을 차단 |
+
+### 3중 폐쇄형 피드백 루프 & 크리틱 자율 판정 기준
+
+1. **루프 1 — 데이터 → 기획 (일일)**
+   - YouTube 실측 조회수·VPH·좋아요·댓글 → `channel-analyst`가 `hook_weights`와 추천 주제 갱신 → 다음 슬롯의 주제 선정·도입부 설계에 반영됩니다.
+2. **루프 2 — 비판 → 엔진·규칙 (격일 + 매 제작 시)**
+   - `critic`이 대본 초안과 전체 코드베이스를 비판·제안 → **메인 에이전트**가 아래 기준으로 승인 대기 없이 자율 판정해 즉시 코드·규칙을 진화시킵니다.
+   - **채택·즉시 반영(`accepted`)**: 리텐션·시각 완성도·안정성·수익창출(YPP) 기여 ROI가 높고 가드레일과 충돌하지 않는 항목 → 즉시 수정 후 `unittest`(+ `web-renderer/` 변경 시 `npm run typecheck`) 100% 통과 시에만 푸시.
+   - **보류(`deferred`)**: 방향성은 타당하나 당일 범위·리스크가 크거나 선행 데이터/인프라가 필요한 항목 → 다음 마일스톤과 재검토 조건을 로그에 기록.
+   - **기각(`rejected`)**: 불가침 가드레일 위반, 기존 구현 중복, 시청자 UX 저해 또는 ROI 미흡 항목 → 기각 사유를 로그에 기록.
+3. **루프 3 — 검증 → 출고 (매 편)**
+   - `make.py sheet`·`make.py stills` 시각 검수(`view_file`) + `make.py check` **9항목 게이트**(길이·용량·훅·CTA·밈·로열티프리 BGM·메타데이터/AI표시·세이프존 프레이밍·실제 MP4 AAC 오디오 및 음량) **전원 통과 시에만** 자동 전체공개 예약 업로드가 실행됩니다.
+   - **불가침 하드 가드레일**: `engine/assets.py:collect_asset_credits` 무변경 유지, 박스 없는 `Gmarket Sans Bold` 키네틱 자막, `cx = 540` 정중앙 정렬, 그래프 상단 잔배너·지역명 하단 세부 문구 금지, 실사 누끼 네온 후광 금지, `.env` 비밀키 커밋 금지.
 
 ---
 
@@ -52,51 +124,63 @@ python3 make.py render-hybrid nuclear_top5_2026
 
 ```text
 Shorts-geo/
-├── README.md                    # 프로젝트 안내
-├── AGENTS.md                    # AI 에이전트 작업 규약 (STYLE_GUIDE.md 단일 기준 참조)
+├── README.md                    # 프로젝트 안내 및 자율 자동화 흐름도
+├── AGENTS.md                    # AI 에이전트 작업 규약 & 크리틱 자율 판정 권한
 ├── SKILL.md                     # 엔드-투-엔드 쇼츠 제작 스킬 지침
-├── make.py                      # 통합 CLI (new, voice, tts, align, words, find, asset, meme, check, sheet, stills, render, final, credits, export-timeline, render-hybrid)
+├── make.py                      # 통합 CLI (new, voice, tts, align, words, find, asset, meme, check, sheet, stills, render, final, credits, storyboard, metrics, upload, export-timeline, render-hybrid)
+├── .agents/agents/
+│   ├── channel-analyst.md       # 일일 채널 성과·VPH·훅 가중치 분석 서브에이전트
+│   ├── critic.md                # 격일 감사 + 진보적 제안 + 사전 대본 검수 서브에이전트
+│   └── script-writer.md         # 자연 구어체·고리텐션 쇼츠 대본 작성 서브에이전트
 ├── docs/
-│   ├── STYLE_GUIDE.md           # ★ 공통 스타일 단일 기준 문서 (SSOT) + 프로젝트별 오버라이드 규약
-│   ├── ROADMAP.md               # ★ Mapledge 벤치마크 P0·P1·P2 고도화 로드맵 & 구현 현황
+│   ├── STYLE_GUIDE.md           # 공통 스타일 단일 기준 문서 (SSOT) + 프로젝트별 오버라이드 규약
+│   ├── ROADMAP.md               # Mapledge 벤치마크 P0·P1·P2 고도화 로드맵 & 구현 현황
 │   ├── HYBRID_RENDERER.md       # P2 Python Timeline → MapLibre GL JS + Remotion 가이드
 │   ├── HOOKS_RETENTION.md       # 조회수 중심 3중 훅, 6대 템플릿, 30–60초 구조, 수익화·정책 가이드
 │   ├── METHODOLOGY.md           # 6개 레포 통합 방법론 & 7단계 워크플로
-│   ├── ARCHITECTURE.md          # 레이어 합성 아키텍처 & 30–60초/60MB/8항목 가드레일
+│   ├── ARCHITECTURE.md          # 레이어 합성 아키텍처 & 30–60초/60MB/9항목 가드레일
 │   └── RECIPES.md               # 내레이션 비트 → 시각/밈/애니메이션 레시피 사전
 ├── engine/
-│   ├── assets.py                # [P0] 실사 배경제거(rembg/OpenCV), 다이컷 스티커, SVG 로더, WorldLayer/WorldPin, 폴리곤 로고 패킹, Wikimedia 수집
-│   ├── camera.py                # [P1] 2.5D pitch/bearing 카메라, View.fit_points 자동 프레이밍, van Wijk–Nuij 비행, 휘프·펀치·쉐이크·호흡
-│   ├── canvas.py                # [P0/P1] 화이트보드 마스크, 사선 해칭, 영역 확산, 스파크, 동심원 파동, 청사진 배경, 2.5D 원근 투영
-│   ├── transitions.py           # [P1] 구름 와이프(cloud_wipe) 시대 전환 & VHS 스캔라인 전환
-│   ├── tiles.py                 # [P1] Sentinel-2 (s2), NASA Blue Marble (nasa), NASA VIIRS 야간 불빛 (viirs)
-│   ├── geo.py                   # [P1] Natural Earth 경계, 실크기 이동, 12해리 영해 버퍼(buffer_polygon_km)
-│   ├── typography.py            # [P0] Gmarket Sans Bold 키네틱/하단 바(bottom_bar) 자막, 말풍선(speech_callout), 일시 연도 헤더
-│   ├── timeline_export.py       # [P2] scene.py → atlas-shorts/timeline/v1 JSON 익스포터
-│   ├── brand.py / sprites.py / cartogram.py / memes.py / audio.py / gemini_tts.py / infographics.py / globe.py / timing.py / render.py
-├── web-renderer/                # [P2] MapLibre GL JS + Remotion 4 WebGL 하이브리드 렌더러 (TypeScript/React)
-├── assets/
-│   ├── fonts/                   # GmarketSansTTF (Bold/Medium/Light) + 공식 라이선스 안내
-│   ├── sfx/memes/               # 밈 전용 보컬 스팅 효과음 (what, bwek, heol 등)
-│   └── music/                   # YouTube Audio Library 로열티 프리 BGM (0% Content ID 위험)
-├── data/geo/                    # 오프라인 Natural Earth 국가/주(Admin1)/한국어 지명 DB
-├── projects/
-│   ├── wa_secession_1933/       # Ep.1: 1933 서호주 분리독립 실화 (고지도 테마 오버라이드)
-│   ├── korea_population_cartogram/ # Ep.2: 한국 인구 카토그램 (연속 카토그램 + GIPHY 밈)
-│   └── nuclear_top5_2026/       # Ep.3: 2026 핵탄두 서열 TOP 5 (국기 마스킹 + 3D 기둥 + 세이프존 자동 프레이밍 + GIPHY 밈/효과음)
-└── tests/                       # 엔진·P0/P1/P2·브랜드·밈·효과음·정책 8항목 QA 단위 테스트
+│   ├── assets.py                # 실사 배경제거(rembg/OpenCV), 다이컷 스티커, SVG 로더, WorldLayer/WorldPin, Wikimedia 수집
+│   ├── audio.py                 # 벡터화 SFX, 사이드체인 덕킹 BGM 믹싱
+│   ├── buildings.py             # 2.8D 실사 건물 누끼, 뎁스 패럴랙스, 5종 상승 연출, (lon, lat) 앵커
+│   ├── camera.py                # 2.5D pitch/bearing 카메라, View.fit_points 자동 프레이밍, 비행·펀치·쉐이크
+│   ├── canvas.py                # 스포트라이트, 국기 마스킹(월드 고정), 해칭, 확산, 스파크, 2.5D 원근 투영
+│   ├── globe3d.py / globe.py    # 네이티브 OpenCV+NumPy 3D 구체 지구본 및 보조 지구본
+│   ├── storyboard.py            # 선언형 storyboard.yaml 로더 + A/B 훅 스위칭 + 108 BPM BeatGrid
+│   ├── tiles.py                 # Sentinel-2 (s2), NASA Blue Marble (nasa), NASA VIIRS (viirs)
+│   ├── transitions.py           # 구름 와이프 시대 전환 & VHS 스캔라인 전환
+│   ├── typography.py            # Gmarket Sans Bold 박스 없는 키네틱 자막, 지명 라벨, 연도 헤더, 자동 피팅
+│   ├── timeline_export.py       # scene.py → atlas-shorts/timeline/v1 JSON 익스포터
+│   └── brand.py / cartogram.py / ease.py / gemini_tts.py / geo.py / infographics.py / memes.py / render.py / sprites.py / timing.py
+├── tools/
+│   ├── align_vo.py              # 보이스오버 단어 타임스탬프 정렬
+│   ├── channel_metrics.py       # 채널 VPH & 훅 가중치 분석기
+│   ├── generate_signature_bgm.py # 시그니처 BGM 생성 도구
+│   └── youtube_upload.py        # 무의존성 YouTube Data API v3 재개형 업로더
+├── data/
+│   ├── channel_insights.md      # 일일 채널 분석 핵심 요약 (자동 갱신)
+│   ├── channel_metrics.json     # 채널 VPH·훅 가중치 정량 스냅샷 (자동 갱신)
+│   ├── upload_schedule.json     # 일일 2슬롯 스케줄, 로테이션 규칙, 트리거 ID, 업로드 이력
+│   ├── critic_triage_log.json   # 메인 에이전트 크리틱 자율 판정 감사 로그
+│   ├── geo/                     # 오프라인 Natural Earth 경계·지명 DB
+│   └── reports/                 # 날짜별 channel_YYYY-MM-DD.md & critic_YYYY-MM-DD.md 보관함
+├── web-renderer/                # MapLibre GL JS + Remotion 4 WebGL 하이브리드 렌더러 (TypeScript/React)
+├── assets/                      # GmarketSansTTF, 밈 효과음, 시그니처 로열티 프리 BGM
+├── projects/                    # 에피소드별 scene.py, script.txt, metadata.json, assets/
+└── tests/                       # 엔진·빌딩·지구본·스토리보드·업로더·정책 QA 단위 테스트
 ```
 
 ---
 
 ## 문서 바로가기
 
-- [Mapledge 고도화 로드맵 P0·P1·P2 (docs/ROADMAP.md)](docs/ROADMAP.md)
-- [P2 WebGL 하이브리드 렌더러 가이드 (docs/HYBRID_RENDERER.md)](docs/HYBRID_RENDERER.md)
-- [조회수 훅 · 리텐션 · 정책 가이드 (docs/HOOKS_RETENTION.md)](docs/HOOKS_RETENTION.md)
 - [스타일 가이드 v2.1 (docs/STYLE_GUIDE.md)](docs/STYLE_GUIDE.md)
-- [방법론 v2 (docs/METHODOLOGY.md)](docs/METHODOLOGY.md)
+- [조회수 훅 · 리텐션 · 정책 가이드 (docs/HOOKS_RETENTION.md)](docs/HOOKS_RETENTION.md)
 - [아키텍처 v2.1 (docs/ARCHITECTURE.md)](docs/ARCHITECTURE.md)
+- [P2 WebGL 하이브리드 렌더러 가이드 (docs/HYBRID_RENDERER.md)](docs/HYBRID_RENDERER.md)
+- [Mapledge 고도화 로드맵 P0·P1·P2 (docs/ROADMAP.md)](docs/ROADMAP.md)
+- [방법론 v2 (docs/METHODOLOGY.md)](docs/METHODOLOGY.md)
 - [시각 연출 레시피 v2 (docs/RECIPES.md)](docs/RECIPES.md)
+- [AI 에이전트 작업 규약 (AGENTS.md)](AGENTS.md)
 - [AI 에이전트 제작 스킬 (SKILL.md)](SKILL.md)
-

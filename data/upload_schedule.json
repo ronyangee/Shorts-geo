@@ -84,5 +84,32 @@
       "publish_at_utc": "2026-12-30T11:30:00Z",
       "theme": "한·일 도시 경제력 비교 (GRDP)"
     }
-  ]
+  ],
+  "automation_triggers": {
+    "slot_1_daily": {
+      "trigger_id": "add72f61-1a69-501b-be6b-d9ecf108a802",
+      "schedule_kst": "0 7 * * * (07:00 KST 제작 -> 08:30 KST 공개)",
+      "role": "Slot 1 일일 자동 제작·9항목 QA·예약 공개 업로드"
+    },
+    "slot_2_daily": {
+      "trigger_id": "4164a56c-0641-5546-ab50-88506c842013",
+      "schedule_kst": "0 19 * * * (19:00 KST 제작 -> 20:30 KST 공개)",
+      "role": "Slot 2 일일 자동 제작·9항목 QA·예약 공개 업로드"
+    },
+    "channel_analyst_daily": {
+      "trigger_id": "316494b8-3276-5c05-b659-56f0ed5abc77",
+      "schedule_kst": "0 9 * * * (09:00 KST 매일)",
+      "role": "채널 성과·VPH·훅 가중치 분석 및 리포트 푸시"
+    },
+    "critic_audit_bidaily": {
+      "trigger_id": "59478f92-d5c8-5db5-90c4-7dc7108b7771",
+      "schedule_kst": "0 10 */2 * * (10:00 KST 격일)",
+      "role": "엔진·지침·대본 비판 감사 및 진보적 제안 보고 (읽기 전용)"
+    },
+    "critic_triage_bidaily": {
+      "trigger_id": "5342f580-52dd-5b10-af0e-0e05c3337328",
+      "schedule_kst": "30 10 */2 * * (10:30 KST 격일)",
+      "role": "메인 에이전트 크리틱 자율 판정(채택/보류/기각)·코드 반영·테스트·로그 푸시"
+    }
+  }
 }

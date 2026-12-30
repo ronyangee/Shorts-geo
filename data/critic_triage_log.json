@@ -1,0 +1,20 @@
+{
+  "channel": "@jigoojelly-shorts",
+  "owner": "main-agent",
+  "north_star": "explosive_growth_and_ypp_monetization",
+  "triage_trigger_id": "5342f580-52dd-5b10-af0e-0e05c3337328",
+  "schedule_kst": "10:30 KST every 2 days (30 min after critic audit)",
+  "decision_criteria": {
+    "accepted": "리텐션·시각 완성도·파이프라인 안정성·수익창출(YPP) 기여 ROI가 높고 기존 가드레일과 충돌하지 않음 — 즉시 코드/지침 반영 및 테스트 통과 후 푸시",
+    "deferred": "방향성은 타당하나 당일 리스크·범위가 크거나 선행 데이터/인프라가 필요함 — 다음 마일스톤과 재검토 조건 기록",
+    "rejected": "하드 가드레일 위반, 기존 구현과 중복, 시청자 UX 저해, 또는 ROI 미흡 — 명확한 기각 사유 기록"
+  },
+  "hard_guardrails": [
+    "engine/assets.py:collect_asset_credits 수정 금지",
+    "박스 없는 Gmarket Sans Bold 키네틱 자막 유지 (bottom_bar 금지)",
+    "cx = 540 수평 중앙 정렬 및 그래프 상단 잔배너·지역명 하단 세부 문구 금지",
+    "실사 건물 누끼 네온 후광·발광 패드·반짝이 금지 및 타 도시 사진 재탕 금지",
+    ".env 및 OAuth/API 비밀키 출력·커밋 절대 금지"
+  ],
+  "entries": []
+}
