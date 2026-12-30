@@ -1,0 +1,24 @@
+Atlas Shorts — Credits & Licenses
+
+- Imagery: Sentinel-2 cloudless 2024 by EOX (CC BY 4.0) [CC BY 4.0 (EOX IT Services GmbH)]
+- Geographic Boundaries & Labels: Natural Earth (Public Domain) + LazyMapLayers DB (MIT)
+- Fonts: Gmarket Sans (Gmarket Inc., free commercial use) & Noto CJK KR (SIL OFL)
+- BGM: Atlas Curiosity (Channel Signature — Playful Mystery Pizzicato) — Atlas Shorts Original Composition (100% Royalty-Free) (Royalty-free, 0% Content ID risk)
+
+Meme & Reaction Clip Credits (via agent-memes):
+- "Parks And Rec What GIF" (Powered By GIPHY) — https://giphy.com/gifs/what-parks-and-rec-finale-7ND8xzTlR5b8s
+
+Photo / SVG Asset Credits (.asset.json):
+- Haeundae LCT The Sharp (Wikimedia Commons, CC BY-SA 4.0)
+- File:Fukuoka Tower Before Sunset.jpg (Steffen Flor, CC BY-SA 4.0) via Wikimedia Commons
+- Gwangmyeong Station High-Rise District (Wikimedia Commons, CC BY-SA 4.0)
+- Songdo Central Park & POSCO Tower-Songdo (Wikimedia Commons, CC BY-SA 2.0)
+- File:Kyoto Tower (京都タワー, Kyōto-tawā by Don Ramey Logan.jpg (Don Ramey Logan, CC BY 4.0) via Wikimedia Commons
+- File:Nagoya Mode Gakuen Spiral Towers.jpg (EXECUTOR, CC0) via Wikimedia Commons
+- File:Osaka Castle 03bs3200.jpg (663highland, CC BY 2.5) via Wikimedia Commons
+- Lotte World Tower (Wikimedia Commons, CC BY-SA 4.0)
+- File:Tokyo Skytree 2014 Ⅲ.jpg (Kakidai, CC BY-SA 3.0) via Wikimedia Commons
+- File:Ulsan New City Hall.jpg (책읽는달팽
+
+ This photo was taken with iPhone 6S, CC BY-SA 4.0) via Wikimedia Commons
+- Voiceover: Gemini 3.8 Flash TTS Custom Designed Voice (korean_20s_casual, model=gemini-3.8-flash-tts)
