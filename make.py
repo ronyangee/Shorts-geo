@@ -692,6 +692,22 @@ def cmd_metrics(a) -> None:
         print(format_status_report(data, top_n=5))
 
 
+def cmd_upload(a) -> None:
+    """Uploads out/<project>.mp4 (+ metadata.json) to YouTube via Data API v3."""
+    from tools.youtube_upload import upload_project
+
+    d = project_dir(a.project)
+    res = upload_project(
+        d,
+        mp4_path=a.file,
+        privacy=a.privacy,
+        publish_at=a.publish_at,
+        dry_run=a.dry_run,
+        check_auth=a.check_auth,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+
+
 def cmd_credits(a) -> None:
     from engine.render import credits_report
 
@@ -955,6 +971,15 @@ def main() -> None:
     p_fin.add_argument("--clean", action="store_true")
     p_fin.add_argument("--out")
     p_fin.set_defaults(fn=cmd_final)
+
+    p_up = sub.add_parser("upload", help="Upload out/<project>.mp4 + metadata.json via YouTube Data API v3")
+    p_up.add_argument("project")
+    p_up.add_argument("--privacy", choices=["unlisted", "private", "public"], default=None)
+    p_up.add_argument("--publish-at", dest="publish_at", default=None, help="ISO 8601 schedule time (forces privacyStatus=private)")
+    p_up.add_argument("--file", default=None, help="Optional MP4 path override")
+    p_up.add_argument("--dry-run", action="store_true", help="Validate file & payload without calling network")
+    p_up.add_argument("--check-auth", action="store_true", help="Verify OAuth refresh token works (no upload)")
+    p_up.set_defaults(fn=cmd_upload)
 
     p_sb = sub.add_parser("storyboard", help="Render or check declarative storyboard.yaml (+ A/B hook variants)")
     p_sb.add_argument("project")

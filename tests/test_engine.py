@@ -715,6 +715,91 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertAlmostEqual(vk_w, vk_z, places=6)
 
 
+    def test_youtube_upload_payload_and_resumable_flow(self):
+        import io
+        import json
+        import tempfile
+        import urllib.error
+        from unittest import mock
+        from tools import youtube_upload as yu
+
+        meta = {
+            "title": "한일 도시 경제력 비교",
+            "description": "공식 통계 비교입니다.",
+            "hashtags": ["#한일비교", "#쇼츠"],
+            "tags": ["#한일비교", "서울", "서울"],
+            "categoryId": "27",
+            "defaultLanguage": "ko",
+            "madeForKids": False,
+            "containsSyntheticMedia": False,
+            "privacyStatus": "unlisted",
+        }
+        body = yu.build_video_body(meta, privacy="public")
+        self.assertEqual(body["status"]["privacyStatus"], "public")
+        self.assertFalse(body["status"]["selfDeclaredMadeForKids"])
+        self.assertFalse(body["status"]["containsSyntheticMedia"])
+        self.assertIn("#한일비교 #쇼츠", body["snippet"]["description"])
+        self.assertEqual(body["snippet"]["tags"], ["한일비교", "서울"])
+
+        sched = yu.build_video_body(meta, privacy="public", publish_at="2026-12-31T18:00:00+09:00")
+        self.assertEqual(sched["status"]["privacyStatus"], "private")
+        self.assertEqual(sched["status"]["publishAt"], "2026-12-31T18:00:00+09:00")
+
+        class _Resp:
+            def __init__(self, status: int, data: bytes, headers: dict | None = None):
+                self.status = status
+                self._data = data
+                self.headers = headers or {}
+
+            def read(self) -> bytes:
+                return self._data
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        # Mock token refresh
+        with mock.patch(
+            "urllib.request.urlopen",
+            return_value=_Resp(200, json.dumps({"access_token": "tok_abc", "expires_in": 3600}).encode("utf-8")),
+        ):
+            tok = yu.refresh_access_token("cid", "csec", "rtok")
+            self.assertEqual(tok["access_token"], "tok_abc")
+
+        # Mock 2-chunk resumable upload: init POST -> 308 chunk 1 -> 200 chunk 2
+        with tempfile.TemporaryDirectory() as tmp:
+            mp4 = os.path.join(tmp, "demo.mp4")
+            chunk_sz = 256 * 1024
+            with open(mp4, "wb") as f:
+                f.write(b"\x00" * (chunk_sz + 1234))
+
+            calls = []
+
+            def _fake_urlopen(req, timeout=120.0):
+                calls.append((req.get_method(), req.full_url, req.get_header("Content-range")))
+                if len(calls) == 1:
+                    return _Resp(200, b"", {"Location": "https://upload.example/session/1"})
+                if len(calls) == 2:
+                    raise urllib.error.HTTPError(
+                        req.full_url, 308, "Resume Incomplete",
+                        {"Range": f"bytes=0-{chunk_sz - 1}"}, io.BytesIO(b""),
+                    )
+                return _Resp(
+                    200,
+                    json.dumps({"id": "abc123XYZ", "status": {"privacyStatus": "unlisted"}}).encode("utf-8"),
+                )
+
+            with mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+                out = yu.upload_video(mp4, body, "tok_abc", chunk_size=chunk_sz)
+            self.assertEqual(out["id"], "abc123XYZ")
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(calls[0][0], "POST")
+            self.assertEqual(calls[1][0], "PUT")
+            self.assertEqual(calls[2][0], "PUT")
+
+
 if __name__ == "__main__":
     unittest.main()
 
