@@ -54,33 +54,34 @@ def _at(phrase: str, fallback: float, n: int = 1) -> float:
 
 
 # Anchor timings strictly bound to Korean words (never brittle numeric tokens)
-T_HOOK_SUM = _at("합친", 2.12)
-T_KYOTO = _at("일본", 4.02, n=1)
-T_BUSAN = _at("부산", 6.08)
-T_INCHEON = _at("인천", 7.80)
-T_EACH = _at("각각", 9.10)
-T_FUKUOKA = _at("후쿠오카는", 11.00)
-T_OSAKA = _at("오사카는", 12.58)
-T_SEOUL = _at("하지만", 15.22)
-T_SEOUL_SUM = _at("합쳐도", 19.26)
-T_SEOUL_GAP = _at("74조", 19.74)
-T_TWIST = _at("근데", 22.10)
+T_HOOK_SUM = _at("합친", 2.26)
+T_GRDP_INTRO = _at("한일", 3.88)
+T_KYOTO = _at("일본", 8.16, n=1)
+T_BUSAN = _at("부산", 9.74)
+T_INCHEON = _at("인천", 11.12)
+T_EACH = _at("각각", 12.34)
+T_FUKUOKA = _at("후쿠오카는", 13.96)
+T_OSAKA = _at("오사카는", 15.30)
+T_SEOUL = _at("하지만", 17.26)
+T_SEOUL_SUM = _at("합쳐도", 20.38)
+T_SEOUL_GAP = _at("74조", 20.72)
+T_TWIST = _at("근데", 22.72)
 T_NOT_SEOUL = _at("아닙니다.", 23.72)
 T_MEME_AT = T_NOT_SEOUL - 0.35   # ~23.37s punchy reaction PiP on "서울이 아닙니다"
-T_MEME_DUR = 1.55                # 1.55s (2.8% of total <= 3.5s & <= 20%)
-T_GYEONGGI = _at("반도체가", 24.78)
-T_GYEONGGI_NUM = _at("경기도는", 25.58)
-T_AICHI = _at("일본", 27.34, n=2)
-T_AICHI_RATIO = _at("1.6배나", 29.48)
-T_TOKYO = _at("도쿄도", 31.58)
-T_METRO = _at("한국", 34.06, n=2)
-T_METRO_SUM = _at("합치면", 35.60)
-T_METRO_GAP = _at("260조", 37.62)
-T_FINAL_TWIST = _at("마지막", 40.36)
-T_PERCAPITA = _at("1인당", 42.14)
-T_ULSAN = _at("울산이", 43.96)
-T_TOKYO_PC = _at("도쿄까지", 47.78)
-T_CTA = _at("한국", 49.62, n=3)
+T_MEME_DUR = 1.55                # 1.55s (3.0% of total <= 3.5s & <= 20%)
+T_GYEONGGI = _at("반도체가", 24.50)
+T_GYEONGGI_NUM = _at("경기도는", 25.08)
+T_AICHI = _at("일본", 26.58, n=2)
+T_AICHI_RATIO = _at("1.6배나", 28.44)
+T_TOKYO = _at("도쿄도", 29.26)
+T_METRO = _at("한국", 32.10, n=2)
+T_METRO_SUM = _at("합치면", 33.44)
+T_METRO_GAP = _at("260조", 35.06)
+T_FINAL_TWIST = _at("마지막", 37.64)
+T_PERCAPITA = _at("1인당", 39.16)
+T_ULSAN = _at("울산이", 40.76)
+T_TOKYO_PC = _at("도쿄까지", 44.12)
+T_CTA = _at("한국", 45.84, n=3)
 
 # ------------------------------------------------------------------ Subtitles
 SUBTITLES = WDS.build_subtitles(max_words=4, max_chars=14)
@@ -90,6 +91,10 @@ HIGHLIGHTS = {
     "교토를": BR.CRIMSON_RGBA,
     "합친": BR.GOLD_RGBA,
     "큽니다!": BR.GOLD_RGBA,
+    "GRDP,": BR.GOLD_RGBA,
+    "GRDP": BR.GOLD_RGBA,
+    "지역총생산을": BR.GOLD_RGBA,
+    "비교해": BR.GOLD_RGBA,
     "107조": BR.CRIMSON_RGBA,
     "부산": BR.GOLD_RGBA,
     "126조,": BR.GOLD_RGBA,
@@ -129,9 +134,9 @@ MEMES = [
         "at": T_MEME_AT,
         "duration": T_MEME_DUR,
         "mode": "pip",
-        "y": 740.0,
-        "width": 640,
-        "height": 408,
+        "y": 555.0,
+        "width": 600,
+        "height": 380,
         "top_text": "서울이 1위가 아니라고?!",
     },
 ]
@@ -140,6 +145,7 @@ MEMES = [
 SFX = [
     (0.00, "boom", {"gain": 0.50}),
     (snap_to_beat(T_HOOK_SUM, 108), "vine_boom", {"gain": 0.44}),
+    (snap_to_beat(T_GRDP_INTRO, 108), "paper_flip", {"gain": 0.34}),
     (snap_to_beat(T_KYOTO, 108), "whoosh", {"gain": 0.34}),
     (snap_to_beat(T_KYOTO + 0.6, 108), "pop", {"gain": 0.28}),
     (snap_to_beat(T_BUSAN, 108), "swish", {"gain": 0.34}),
@@ -170,14 +176,15 @@ SFX = [
 # ------------------------------------------------------------------ Frame Checks (Gate 8 Safe Zone)
 FRAME_CHECKS = [
     (0.85, [("Seoul", 126.98, 37.56), ("Osaka", 135.50, 34.69)]),
-    (5.20, [("Kyoto", 135.76, 35.01)]),
-    (9.40, [("Busan", 129.08, 35.18), ("Incheon", 126.64, 37.45)]),
-    (13.80, [("Osaka", 135.50, 34.69)]),
-    (20.20, [("Seoul", 126.98, 37.56)]),
-    (29.80, [("Gyeonggi", 127.18, 37.34), ("Nagoya", 136.91, 35.18)]),
-    (38.20, [("Seoul", 126.98, 37.56), ("Tokyo", 139.77, 35.69)]),
-    (47.20, [("Ulsan", 129.31, 35.54), ("Tokyo", 139.77, 35.69)]),
-    (52.50, [("Seoul", 126.98, 37.56), ("Tokyo", 139.77, 35.69)]),
+    (round(T_GRDP_INTRO + 0.8, 2), [("Seoul", 126.98, 37.56), ("Osaka", 135.50, 34.69)]),
+    (round(T_KYOTO + 0.9, 2), [("Kyoto", 135.76, 35.01)]),
+    (round(T_BUSAN + 2.2, 2), [("Busan", 129.08, 35.18), ("Incheon", 126.64, 37.45)]),
+    (round(T_OSAKA + 0.9, 2), [("Osaka", 135.50, 34.69)]),
+    (round(T_SEOUL + 3.5, 2), [("Seoul", 126.98, 37.56)]),
+    (round(T_AICHI + 1.8, 2), [("Gyeonggi", 127.18, 37.34), ("Nagoya", 136.91, 35.18)]),
+    (round(T_METRO + 2.8, 2), [("Seoul", 126.98, 37.56), ("Tokyo", 139.77, 35.69)]),
+    (round(T_ULSAN + 2.4, 2), [("Ulsan", 129.31, 35.54), ("Tokyo", 139.77, 35.69)]),
+    (round(T_CTA + 1.8, 2), [("Seoul", 126.98, 37.56), ("Tokyo", 139.77, 35.69)]),
 ]
 
 # ------------------------------------------------------------------ Geography & Polygons
@@ -227,6 +234,7 @@ WHITE_255 = (255, 255, 255, 255)
 GOLD_255 = (255, 212, 76, 255)
 SUB_255 = (230, 236, 248, 255)
 OUTLINE_255 = (14, 18, 26, 242)
+CX = float(BR.SAFE_CENTER_X)  # Exact portrait horizontal center (540.0)
 
 # ------------------------------------------------------------------ 2.5D Ping-Pong Camera Path
 V_WIDE_HOOK = View.fit_points([CITIES["seoul"], CITIES["osaka"], CITIES["kyoto"]], pitch=34.0, bearing=-5.0, min_width_deg=15.0)
@@ -246,29 +254,30 @@ V_FINALE = View.fit_points([CITIES["seoul"], CITIES["busan"], CITIES["tokyo"]], 
 
 CAMERA = (
     CameraPath(V_WIDE_HOOK, breathe_amp=0.010)
-    .drift(0.00, 3.70, zoom=1.06, dpitch=3.0, dbearing=2.0)
-    .whip(3.70, 4.35, V_KYOTO)
-    .drift(4.35, 5.90, zoom=1.06, dbearing=2.0)
-    .whip(5.90, 6.55, V_KR_BUSAN_INC)
-    .drift(6.55, 10.65, zoom=1.05, dbearing=2.0)
-    .whip(10.65, 11.25, V_FUKUOKA)
-    .move(11.25, 12.80, V_OSAKA)
-    .drift(12.80, 15.00, zoom=1.06, dbearing=2.0)
-    .whip(15.00, 15.65, V_SEOUL)
-    .drift(15.65, 21.85, zoom=1.06, dbearing=2.5)
-    .move(21.85, 22.40, V_TWIST)
-    .drift(22.40, 24.65, zoom=1.04)
-    .move(24.65, 25.25, V_GYEONGGI)
-    .fly(26.80, 27.65, V_GG_NAGOYA)
-    .drift(27.65, 31.25, zoom=1.05, dbearing=1.5)
-    .whip(31.25, 31.90, V_TOKYO)
-    .fly(33.75, 34.60, V_METRO_TOKYO)
-    .drift(34.60, 40.05, zoom=1.05, dbearing=1.5)
-    .whip(40.05, 40.75, V_ULSAN)
-    .fly(44.80, 45.80, V_ULSAN_TOKYO)
-    .drift(45.80, 49.30, zoom=1.04)
-    .fly(49.30, 50.10, V_FINALE)
-    .drift(50.10, DURATION, zoom=1.04, dbearing=1.5)
+    .drift(0.00, T_GRDP_INTRO - 0.10, zoom=1.05, dpitch=2.5, dbearing=1.5)
+    .drift(T_GRDP_INTRO - 0.10, T_KYOTO - 0.45, zoom=1.06, dpitch=1.5, dbearing=1.0)
+    .whip(T_KYOTO - 0.45, T_KYOTO + 0.15, V_KYOTO)
+    .drift(T_KYOTO + 0.15, T_BUSAN - 0.35, zoom=1.05, dbearing=1.8)
+    .whip(T_BUSAN - 0.35, T_BUSAN + 0.25, V_KR_BUSAN_INC)
+    .drift(T_BUSAN + 0.25, T_FUKUOKA - 0.35, zoom=1.05, dbearing=1.8)
+    .whip(T_FUKUOKA - 0.35, T_FUKUOKA + 0.20, V_FUKUOKA)
+    .move(T_FUKUOKA + 0.20, T_OSAKA + 0.15, V_OSAKA)
+    .drift(T_OSAKA + 0.15, T_SEOUL - 0.35, zoom=1.05, dbearing=1.8)
+    .whip(T_SEOUL - 0.35, T_SEOUL + 0.25, V_SEOUL)
+    .drift(T_SEOUL + 0.25, T_TWIST - 0.30, zoom=1.05, dbearing=2.0)
+    .move(T_TWIST - 0.30, T_TWIST + 0.25, V_TWIST)
+    .drift(T_TWIST + 0.25, T_GYEONGGI - 0.20, zoom=1.04)
+    .move(T_GYEONGGI - 0.20, T_GYEONGGI + 0.35, V_GYEONGGI)
+    .fly(T_AICHI - 0.55, T_AICHI + 0.25, V_GG_NAGOYA)
+    .drift(T_AICHI + 0.25, T_TOKYO - 0.35, zoom=1.05, dbearing=1.5)
+    .whip(T_TOKYO - 0.35, T_TOKYO + 0.25, V_TOKYO)
+    .fly(T_METRO - 0.35, T_METRO + 0.45, V_METRO_TOKYO)
+    .drift(T_METRO + 0.45, T_FINAL_TWIST - 0.35, zoom=1.05, dbearing=1.5)
+    .whip(T_FINAL_TWIST - 0.35, T_FINAL_TWIST + 0.30, V_ULSAN)
+    .fly(T_ULSAN + 0.70, T_ULSAN + 1.65, V_ULSAN_TOKYO)
+    .drift(T_ULSAN + 1.65, T_CTA - 0.35, zoom=1.04)
+    .fly(T_CTA - 0.35, T_CTA + 0.40, V_FINALE)
+    .drift(T_CTA + 0.40, DURATION, zoom=1.04, dbearing=1.5)
     .punch(0.05, dur=0.45, zoom=1.07)
     .punch(T_HOOK_SUM, dur=0.42, zoom=1.08)
     .shake(T_HOOK_SUM, dur=0.32, px=11.0)
@@ -438,14 +447,12 @@ def _draw_grdp_bar(
     color_hex: str,
     city_label: str,
     val_label: str,
-    sub_label: str = "",
-    country: str = "KR",
     progress: float = 1.0,
     alpha: float = 1.0,
     highlight_gold: bool = False,
     dim: float = 1.0,
 ) -> float:
-    """Draws a crisp 3D-beveled editorial GRDP column with clean non-overlapping typography.
+    """Draws a crisp 3D-beveled editorial GRDP column optically centered on exact cx.
 
     Returns the animated top Y coordinate of the bar.
     """
@@ -453,18 +460,18 @@ def _draw_grdp_bar(
     if p <= 0.01 or alpha <= 0.01:
         return base_y
     h = max(8.0, height * p)
-    x0 = cx - width * 0.5
+    bevel = min(16.0, width * 0.11)
+    # Compensate 3D right extrusion so the full [front + bevel] silhouette centers on cx
+    x0 = cx - (width + bevel) * 0.5
     y0 = base_y - h
     eff_a = alpha * dim
 
-    # 1) Ground shadow + subtle right 3D bevel face
-    bevel = min(16.0, width * 0.11)
+    # 1) Ground shadow + right 3D bevel face
     ctx.save()
     _rrect(ctx, x0 + 6, y0 + 10, width, h, 10)
     ctx.set_source_rgba(0.02, 0.04, 0.08, 0.42 * eff_a)
     ctx.fill()
 
-    # Right 3D side extrusion (darker shade)
     r, g, b = CV.hex2rgb(color_hex)
     ctx.move_to(x0 + width - 3, y0 + 6)
     ctx.line_to(x0 + width + bevel, y0 - bevel * 0.55 + 6)
@@ -474,7 +481,7 @@ def _draw_grdp_bar(
     ctx.set_source_rgba(r * 0.55, g * 0.55, b * 0.55, 0.96 * eff_a)
     ctx.fill()
 
-    # Top 3D cap face (brighter shade)
+    # Top 3D cap face
     ctx.move_to(x0 + 4, y0)
     ctx.line_to(x0 + 4 + bevel, y0 - bevel * 0.55)
     ctx.line_to(x0 + width + bevel, y0 - bevel * 0.55)
@@ -487,7 +494,7 @@ def _draw_grdp_bar(
         ctx.set_source_rgba(min(1.0, r * 1.25), min(1.0, g * 1.25), min(1.0, b * 1.25), 0.96 * eff_a)
     ctx.fill()
 
-    # Main front column face with editorial vertical sheen
+    # Main front column face
     _rrect(ctx, x0, y0, width, h, 8)
     grad = cairo.LinearGradient(x0, y0, x0, base_y)
     grad.add_color_stop_rgba(0.0, min(1.0, r * 1.18), min(1.0, g * 1.18), min(1.0, b * 1.18), 0.97 * eff_a)
@@ -495,7 +502,6 @@ def _draw_grdp_bar(
     ctx.set_source(grad)
     ctx.fill_preserve()
 
-    # Ink border + gold top rim if hero
     if highlight_gold:
         ctx.set_source_rgba(*CV.hex2rgb(GOLD), 0.95 * eff_a)
         ctx.set_line_width(3.6)
@@ -504,44 +510,23 @@ def _draw_grdp_bar(
         ctx.set_line_width(2.6)
     ctx.stroke()
 
-    # Country badge pill pinned cleanly near bottom of bar
-    badge_txt = "한국" if country == "KR" else "일본"
-    badge_col = KR_DEEP if country == "KR" else "#8E211D"
-    if h >= 58:
-        bw, bh = min(width - 14.0, 76.0), 30.0
-        _rrect(ctx, cx - bw * 0.5, base_y - bh - 10.0, bw, bh, 15.0)
-        ctx.set_source_rgba(*CV.hex2rgb(badge_col), 0.92 * eff_a)
-        ctx.fill()
-        TY.paint_text(
-            ctx, badge_txt, cx, base_y - bh * 0.5 - 9.0,
-            anchor="center", family="gmarket_bold", size=18,
-            fill=WHITE_255, shadow_alpha=0, alpha=eff_a,
-        )
-
-    # Value label cleanly ABOVE the top cap (never overlapping bar interior)
-    val_sz = TY.fit_font_size(val_label, "gmarket_bold", max_width=max(width + 72.0, 170.0), start_size=40, min_size=22)
+    # Value label strictly centered on cx above top cap
+    val_sz = TY.fit_font_size(val_label, "gmarket_bold", max_width=max(width + 44.0, 175.0), start_size=40, min_size=22)
     val_y = y0 - bevel * 0.55 - 24.0
     val_fill = GOLD_255 if highlight_gold else WHITE_255
     TY.paint_text(
-        ctx, val_label, cx + bevel * 0.35, val_y,
+        ctx, val_label, cx, val_y,
         anchor="center", family="gmarket_bold", size=val_sz,
         fill=val_fill, stroke_fill=OUTLINE_255, stroke_width=6, alpha=eff_a,
     )
 
-    # City label cleanly BELOW baseline (base_y + 28), optional subline at base_y + 58
-    city_sz = TY.fit_font_size(city_label, "gmarket_bold", max_width=max(width + 44.0, 145.0), start_size=30, min_size=18)
+    # Region label strictly centered on cx below baseline (no sub-label clutter)
+    city_sz = TY.fit_font_size(city_label, "gmarket_bold", max_width=max(width + 52.0, 185.0), start_size=31, min_size=20)
     TY.paint_text(
-        ctx, city_label, cx, base_y + 28.0,
+        ctx, city_label, cx, base_y + 34.0,
         anchor="center", family="gmarket_bold", size=city_sz,
         fill=WHITE_255, stroke_fill=OUTLINE_255, stroke_width=5, alpha=eff_a,
     )
-    if sub_label:
-        sub_sz = TY.fit_font_size(sub_label, "gmarket_med", max_width=max(width + 52.0, 155.0), start_size=20, min_size=14)
-        TY.paint_text(
-            ctx, sub_label, cx, base_y + 58.0,
-            anchor="center", family="gmarket_med", size=sub_sz,
-            fill=SUB_255, stroke_fill=OUTLINE_255, stroke_width=4, alpha=eff_a,
-        )
     ctx.restore()
     return y0
 
@@ -554,16 +539,15 @@ def _draw_stacked_bar(
     segments: list[tuple[float, str, str]],  # [(height_px, color_hex, label), ...]
     total_label: str,
     city_label: str,
-    sub_label: str = "",
-    country: str = "JP",
     alpha: float = 1.0,
     highlight_gold: bool = False,
 ) -> float:
-    """Draws a multi-segment stacked 3D GRDP bar (e.g., Osaka+Kyoto or Seoul+Gyeonggi+Incheon)."""
+    """Draws a multi-segment stacked 3D GRDP bar optically centered on exact cx."""
     if alpha <= 0.01:
         return base_y
     bevel = min(16.0, width * 0.11)
-    x0 = cx - width * 0.5
+    x0 = cx - (width + bevel) * 0.5
+    front_cx = x0 + width * 0.5
     cur_y = base_y
 
     ctx.save()
@@ -577,7 +561,7 @@ def _draw_stacked_bar(
     ctx.set_source_rgba(0.02, 0.04, 0.08, 0.44 * alpha)
     ctx.fill()
 
-    for idx, (sh, col_hex, seg_lbl) in enumerate(segments):
+    for sh, col_hex, seg_lbl in segments:
         if sh <= 1.5:
             continue
         sy0 = cur_y - sh
@@ -603,11 +587,11 @@ def _draw_stacked_bar(
         ctx.set_line_width(2.2)
         ctx.stroke()
 
-        # Inside segment text if tall enough
+        # Segment text centered on the front face
         if sh >= 38.0 and seg_lbl:
             s_sz = TY.fit_font_size(seg_lbl, "gmarket_bold", max_width=width - 14.0, start_size=22, min_size=14)
             TY.paint_text(
-                ctx, seg_lbl, cx, sy0 + sh * 0.5,
+                ctx, seg_lbl, front_cx, sy0 + sh * 0.5,
                 anchor="center", family="gmarket_bold", size=s_sz,
                 fill=WHITE_255, stroke_fill=OUTLINE_255, stroke_width=3, alpha=alpha,
             )
@@ -630,92 +614,47 @@ def _draw_stacked_bar(
         ctx.set_line_width(3.4)
         ctx.stroke()
 
-    # Total label above stack
-    val_sz = TY.fit_font_size(total_label, "gmarket_bold", max_width=max(width + 80.0, 185.0), start_size=40, min_size=22)
+    # Total label strictly centered on cx above stack
+    val_sz = TY.fit_font_size(total_label, "gmarket_bold", max_width=max(width + 44.0, 185.0), start_size=40, min_size=22)
     val_fill = GOLD_255 if highlight_gold else WHITE_255
     TY.paint_text(
-        ctx, total_label, cx + bevel * 0.35, cur_y - bevel * 0.55 - 24.0,
+        ctx, total_label, cx, cur_y - bevel * 0.55 - 24.0,
         anchor="center", family="gmarket_bold", size=val_sz,
         fill=val_fill, stroke_fill=OUTLINE_255, stroke_width=6, alpha=alpha,
     )
 
-    # Bottom city + sub label
-    city_sz = TY.fit_font_size(city_label, "gmarket_bold", max_width=max(width + 52.0, 165.0), start_size=29, min_size=18)
+    # Bottom city label strictly centered on cx (no sub-label clutter)
+    city_sz = TY.fit_font_size(city_label, "gmarket_bold", max_width=max(width + 52.0, 185.0), start_size=31, min_size=20)
     TY.paint_text(
-        ctx, city_label, cx, base_y + 28.0,
+        ctx, city_label, cx, base_y + 34.0,
         anchor="center", family="gmarket_bold", size=city_sz,
         fill=WHITE_255, stroke_fill=OUTLINE_255, stroke_width=5, alpha=alpha,
     )
-    if sub_label:
-        sub_sz = TY.fit_font_size(sub_label, "gmarket_med", max_width=max(width + 56.0, 175.0), start_size=20, min_size=14)
-        TY.paint_text(
-            ctx, sub_label, cx, base_y + 58.0,
-            anchor="center", family="gmarket_med", size=sub_sz,
-            fill=SUB_255, stroke_fill=OUTLINE_255, stroke_width=4, alpha=alpha,
-        )
     ctx.restore()
     return cur_y
 
 
-def _draw_baseline(ctx: cairo.Context, y: float, x0: float = 95.0, x1: float = 895.0, alpha: float = 1.0) -> None:
+def _draw_baseline(ctx: cairo.Context, y: float, half_w: float = 370.0, alpha: float = 1.0) -> None:
+    """Draws a crisp horizontal chart baseline strictly symmetric around CX = 540.0."""
     if alpha <= 0.01:
         return
     ctx.save()
-    ctx.move_to(x0, y)
-    ctx.line_to(x1, y)
+    ctx.move_to(CX - half_w, y)
+    ctx.line_to(CX + half_w, y)
     ctx.set_source_rgba(0.95, 0.96, 0.98, 0.55 * alpha)
     ctx.set_line_width(3.0)
     ctx.stroke()
     ctx.restore()
 
 
-def _draw_pill(
-    ctx: cairo.Context,
-    cx: float,
-    cy: float,
-    text: str,
-    bg_hex: str = BR.CRIMSON,
-    text_rgba: tuple[int, int, int, int] = WHITE_255,
-    font_size: int = 26,
-    max_width: float = 780.0,
-    alpha: float = 1.0,
-    scale: float = 1.0,
-) -> None:
-    if alpha <= 0.01 or scale <= 0.01:
-        return
-    sz = TY.fit_font_size(text, "gmarket_bold", max_width=max_width - 44.0, start_size=font_size, min_size=15)
-    tw = TY.measure_text_width(text, "gmarket_bold", sz)
-    pw = min(max_width, tw + 48.0)
-    ph = sz + 24.0
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.scale(scale, scale)
-    _rrect(ctx, -pw * 0.5, -ph * 0.5 + 4, pw, ph, ph * 0.5)
-    ctx.set_source_rgba(0.02, 0.04, 0.08, 0.36 * alpha)
-    ctx.fill()
-    _rrect(ctx, -pw * 0.5, -ph * 0.5, pw, ph, ph * 0.5)
-    ctx.set_source_rgba(*CV.hex2rgb(bg_hex), 0.94 * alpha)
-    ctx.fill_preserve()
-    ctx.set_source_rgba(*CV.hex2rgb(INK), 0.90 * alpha)
-    ctx.set_line_width(2.4)
-    ctx.stroke()
-    TY.paint_text(
-        ctx, text, 0.0, 1.0, anchor="center", family="gmarket_bold",
-        size=sz, fill=text_rgba, shadow_alpha=0, alpha=alpha,
-    )
-    ctx.restore()
-
-
-def _draw_delta_bracket(
+def _draw_ref_line(
     ctx: cairo.Context,
     x_left: float,
     x_right: float,
     y_ref: float,
-    y_top: float,
-    label: str,
     alpha: float = 1.0,
 ) -> None:
-    """Draws a crisp horizontal dashed reference line + vertical gap callout badge."""
+    """Draws a minimal horizontal dashed gold comparison line (zero text/pill clutter)."""
     if alpha <= 0.01:
         return
     ctx.save()
@@ -723,20 +662,9 @@ def _draw_delta_bracket(
     ctx.move_to(x_left, y_ref)
     ctx.line_to(x_right, y_ref)
     ctx.set_source_rgba(*CV.hex2rgb(GOLD), 0.90 * alpha)
-    ctx.set_line_width(3.0)
+    ctx.set_line_width(2.8)
     ctx.stroke()
     ctx.set_dash([])
-
-    # Vertical double-arrow indicator near right edge
-    ax = min(870.0, x_right - 16.0)
-    ctx.move_to(ax, y_ref)
-    ctx.line_to(ax, y_top)
-    ctx.set_source_rgba(*CV.hex2rgb(GOLD), 0.95 * alpha)
-    ctx.set_line_width(3.5)
-    ctx.stroke()
-
-    badge_x = max(210.0, min(740.0, (x_left + x_right) * 0.5))
-    _draw_pill(ctx, badge_x, y_top - 102.0, label, bg_hex=BR.CRIMSON, text_rgba=WHITE_255, font_size=26, max_width=440.0, alpha=alpha)
     ctx.restore()
 
 
@@ -853,11 +781,8 @@ def draw(fr: CV.Frame, state=None) -> None:
             p_arc = E.out_cubic(E.prog(t, at0, min(at1 - 0.2, at0 + 0.85)))
             fr.arc(CITIES[c_from], CITIES[c_to], progress=p_arc, color=col, width=5.0, alpha=0.90 * a_arc)
 
-    # Active city pins on map (before 2.5D warp so they lock tightly to real ground!)
-    if t < 3.85:
-        _draw_city_beacon(fr, *CITIES["seoul"], "서울", KR_BLUE_LIGHT, _win(t, 0.1, 3.85))
-        _draw_city_beacon(fr, *CITIES["osaka"], "오사카·교토", JP_RED_LIGHT, _win(t, 0.1, 3.85))
-    elif T_KYOTO - 0.2 <= t < T_BUSAN:
+    # Active city pins on map (skip during Shot 1 hook banner to keep frame uncluttered)
+    if T_KYOTO - 0.2 <= t < T_BUSAN:
         _draw_city_beacon(fr, *CITIES["kyoto"], "교토", JP_RED_LIGHT, _win(t, T_KYOTO - 0.2, T_BUSAN))
     elif T_BUSAN <= t < T_FUKUOKA:
         _draw_city_beacon(fr, *CITIES["busan"], "부산", KR_BLUE_LIGHT, _win(t, T_BUSAN, T_FUKUOKA))
@@ -885,29 +810,19 @@ def draw(fr: CV.Frame, state=None) -> None:
     c.save()
     c.translate(shake_x, shake_y)
 
-    # ------------------------------------------------------------------ Persistent Fair-FX Footnote (fades before cream card!)
-    fx_a = _win(t, T_KYOTO, T_TOKYO - 0.15, fade_in=0.35, fade_out=0.35)
-    if fx_a > 0.02:
-        _draw_pill(
-            c, 490.0, 294.0,
-            "※ 한국 2025(잠정) · 일본 2023(최신) · 100엔 = 930원",
-            bg_hex="#151C28", text_rgba=SUB_255,
-            font_size=20, max_width=760.0, alpha=fx_a * 0.92,
-        )
-
     BASE_Y = 1205.0
     bearing = view.bearing
 
     # ==================================================================
-    # SHOT 1 (0.00s - 3.85s): OPENING 3-WAY HOOK (Seoul 599 vs Osaka+Kyoto 525)
+    # SHOT 1 (0.00s - T_GRDP_INTRO): OPENING 3-WAY HOOK (Seoul 599 vs Osaka+Kyoto 525)
     # ==================================================================
-    a1 = _win(t, 0.00, T_KYOTO - 0.05, fade_in=0.05, fade_out=0.25)
+    a1 = _win(t, 0.00, T_GRDP_INTRO - 0.05, fade_in=0.05, fade_out=0.22)
     if a1 > 0.01:
         _draw_stage_scrim(c, 710.0, 1300.0, a1)
-        _draw_baseline(c, BASE_Y, 120.0, 860.0, a1)
+        _draw_baseline(c, BASE_Y, half_w=380.0, alpha=a1)
 
-        # Hook Banner (center y=425 -> top 287px >= SAFE_TOP 275px!)
-        hb_a = _win(t, 0.00, 3.10, fade_in=0.08, fade_out=0.28)
+        # Hook Banner (center x=540, y=425 -> top 287px >= SAFE_TOP 275px)
+        hb_a = _win(t, 0.00, T_GRDP_INTRO - 0.15, fade_in=0.08, fade_out=0.22)
         if hb_a > 0.01:
             hb_sc = 0.88 + 0.12 * E.out_back(E.prog(t, 0.00, 0.28), s=1.15)
             BR.hook_banner(
@@ -919,51 +834,77 @@ def draw(fr: CV.Frame, state=None) -> None:
         # Left stack: Osaka (418) + Kyoto (107) = 525조
         p_osa = E.out_cubic(E.prog(t, 0.12, 0.72))
         p_kyo = E.out_cubic(E.prog(t, 0.55, 1.15))
-        scale_h = 370.0 / 600.0  # 599조 -> ~370px tall (top y ~835, safely below hook banner!)
+        scale_h = 370.0 / 600.0
         y_jp_top = _draw_stacked_bar(
-            c, 325.0, BASE_Y, 165.0,
+            c, 395.0, BASE_Y, 172.0,
             segments=[
                 (418.0 * scale_h * p_osa, JP_RED, "오사카 418"),
                 (107.0 * scale_h * p_kyo, JP_WARM, "교토 107"),
             ],
             total_label="합계 525조",
             city_label="오사카 + 교토",
-            sub_label="일본 2개 도시 합산",
-            country="JP", alpha=a1,
+            alpha=a1,
         )
-        _draw_cutout(c, "osaka", 178.0, BASE_Y, 195.0, E.prog(t, 0.15, 0.80), "ground_rise", a1, bearing, max_w=175.0)
+        _draw_cutout(c, "osaka", 232.0, BASE_Y, 195.0, E.prog(t, 0.15, 0.80), "ground_rise", a1, bearing, max_w=140.0)
 
         # Right hero: Seoul alone (599조) + Lotte World Tower
         p_seo = E.prog(t, 0.22, 0.92)
-        y_kr_top = _draw_grdp_bar(
-            c, 655.0, BASE_Y, 175.0, 599.0 * scale_h, KR_BLUE,
-            city_label="서울 단독", val_label="599조 원", sub_label="한국 단일 도시",
-            country="KR", progress=p_seo, alpha=a1, highlight_gold=True,
+        _draw_grdp_bar(
+            c, 685.0, BASE_Y, 172.0, 599.0 * scale_h, KR_BLUE,
+            city_label="서울", val_label="599조 원",
+            progress=p_seo, alpha=a1, highlight_gold=True,
         )
-        _draw_cutout(c, "seoul", 815.0, BASE_Y, 370.0, E.prog(t, 0.18, 0.85), "ground_rise", a1, bearing, max_w=155.0)
+        _draw_cutout(c, "seoul", 848.0, BASE_Y, 370.0, E.prog(t, 0.18, 0.85), "ground_rise", a1, bearing, max_w=140.0)
 
-        # +74조 gap bracket snaps on "합친"
+        # Minimal dashed comparison line on "합친"
         a_gap1 = E.prog(t, T_HOOK_SUM - 0.10, T_HOOK_SUM + 0.22) * a1
         if a_gap1 > 0.02:
-            _draw_delta_bracket(c, 240.0, 755.0, y_jp_top, y_kr_top, "서울 단독 +74조 우위!", a_gap1)
+            _draw_ref_line(c, 309.0, 771.0, y_jp_top, a_gap1)
 
     # ==================================================================
-    # SHOT 2 (3.95s - 6.08s): ROUND 1 JP — KYOTO (107조)
+    # SHOT 1.5 (T_GRDP_INTRO - T_KYOTO): CLEAN "GRDP 비교" INTRO TITLE
+    # ==================================================================
+    a_grdp = _win(t, T_GRDP_INTRO - 0.08, T_KYOTO - 0.05, fade_in=0.20, fade_out=0.22)
+    if a_grdp > 0.01:
+        _draw_stage_scrim(c, 580.0, 990.0, a_grdp * 0.78)
+        sc_g = 0.88 + 0.12 * E.out_back(E.prog(t, T_GRDP_INTRO - 0.05, T_GRDP_INTRO + 0.30), s=1.15)
+        c.save()
+        c.translate(CX, 760.0)
+        c.scale(sc_g, sc_g)
+        c.translate(-CX, -760.0)
+        TY.paint_text(
+            c, "한·일 도시 GRDP", CX, 725.0,
+            anchor="center", family="gmarket_bold", size=86,
+            fill=GOLD_255, stroke_fill=OUTLINE_255, stroke_width=9, alpha=a_grdp,
+        )
+        TY.paint_text(
+            c, "지역총생산 비교", CX, 818.0,
+            anchor="center", family="gmarket_bold", size=52,
+            fill=WHITE_255, stroke_fill=OUTLINE_255, stroke_width=7, alpha=a_grdp,
+        )
+        ul_w = 340.0 * E.out_cubic(E.prog(t, T_GRDP_INTRO + 0.05, T_GRDP_INTRO + 0.45))
+        if ul_w > 2.0:
+            _rrect(c, CX - ul_w * 0.5, 868.0, ul_w, 7.0, 3.5)
+            c.set_source_rgba(*CV.hex2rgb(GOLD), 0.96 * a_grdp)
+            c.fill()
+        c.restore()
+
+    # ==================================================================
+    # SHOT 2 (T_KYOTO - T_BUSAN): ROUND 1 JP — KYOTO (107조)
     # ==================================================================
     a2 = _win(t, T_KYOTO - 0.15, T_BUSAN + 0.15, fade_in=0.22, fade_out=0.20)
     if a2 > 0.01:
         _draw_stage_scrim(c, 680.0, 1300.0, a2)
-        _draw_baseline(c, BASE_Y, 150.0, 830.0, a2)
-        _draw_pill(c, 490.0, 355.0, "ROUND 1 · 일본 대표 고도(古都)", bg_hex=JP_RED, font_size=24, alpha=a2)
+        _draw_baseline(c, BASE_Y, half_w=300.0, alpha=a2)
 
         _draw_grdp_bar(
-            c, 370.0, BASE_Y, 190.0, 260.0, JP_RED,
-            city_label="일본 교토부", val_label="약 107조 원", sub_label="11.5조 엔 (일본 13위)",
-            country="JP", progress=E.prog(t, T_KYOTO, T_KYOTO + 0.72), alpha=a2,
+            c, 430.0, BASE_Y, 180.0, 260.0, JP_RED,
+            city_label="교토", val_label="약 107조 원",
+            progress=E.prog(t, T_KYOTO, T_KYOTO + 0.72), alpha=a2,
         )
         _draw_cutout(
-            c, "kyoto", 635.0, BASE_Y, 440.0,
-            E.prog(t, T_KYOTO + 0.05, T_KYOTO + 0.75), "popup_unfold", a2, bearing, max_w=230.0,
+            c, "kyoto", 650.0, BASE_Y, 430.0,
+            E.prog(t, T_KYOTO + 0.05, T_KYOTO + 0.75), "popup_unfold", a2, bearing, max_w=190.0,
         )
 
     # ==================================================================
@@ -972,54 +913,44 @@ def draw(fr: CV.Frame, state=None) -> None:
     a3 = _win(t, T_BUSAN - 0.12, T_FUKUOKA - 0.05, fade_in=0.20, fade_out=0.22)
     if a3 > 0.01:
         _draw_stage_scrim(c, 660.0, 1300.0, a3)
-        _draw_baseline(c, BASE_Y, 95.0, 890.0, a3)
-        _draw_pill(c, 490.0, 355.0, "ROUND 1 역전 · 부산·인천 각각 교토 추월", bg_hex=KR_BLUE, font_size=24, alpha=a3)
+        _draw_baseline(c, BASE_Y, half_w=370.0, alpha=a3)
 
-        sc3 = 380.0 / 135.0  # 128조 -> ~360px
-        # Kyoto reference bar on left
+        sc3 = 380.0 / 135.0
+        # Kyoto reference bar left (290)
         y_kref = _draw_grdp_bar(
-            c, 225.0, BASE_Y, 145.0, 107.0 * sc3, JP_RED,
-            city_label="교토", val_label="107조", sub_label="기준선",
-            country="JP", progress=1.0, alpha=a3, dim=0.72,
-        )
-        _draw_cutout(c, "kyoto", 125.0, BASE_Y, 260.0, 1.0, "ground_rise", a3 * 0.78, bearing, max_w=105.0)
-
-        # Dashed Kyoto threshold line across Busan & Incheon
-        c.save()
-        c.set_dash([9.0, 7.0])
-        c.move_to(150.0, y_kref)
-        c.line_to(875.0, y_kref)
-        c.set_source_rgba(*CV.hex2rgb(GOLD), 0.85 * a3)
-        c.set_line_width(2.8)
-        c.stroke()
-        c.set_dash([])
-        c.restore()
-
-        # Busan (126조) center
-        _draw_grdp_bar(
-            c, 485.0, BASE_Y, 155.0, 126.0 * sc3, KR_BLUE,
-            city_label="부산", val_label="126조 원", sub_label="교토보다 +19조",
-            country="KR", progress=E.prog(t, T_BUSAN, T_BUSAN + 0.65), alpha=a3, highlight_gold=True,
+            c, 290.0, BASE_Y, 152.0, 107.0 * sc3, JP_RED,
+            city_label="교토", val_label="107조",
+            progress=1.0, alpha=a3, dim=0.72,
         )
         _draw_cutout(
-            c, "busan", 485.0, BASE_Y - 126.0 * sc3 - 68.0, 185.0,
-            E.prog(t, T_BUSAN + 0.10, T_BUSAN + 0.72), "ground_rise", a3, bearing, max_w=175.0,
+            c, "kyoto", 290.0, BASE_Y - 107.0 * sc3 - 76.0, 190.0,
+            1.0, "ground_rise", a3 * 0.85, bearing, max_w=115.0,
         )
 
-        # Incheon (128조) right
+        # Symmetric dashed Kyoto threshold line across all 3 bars
+        _draw_ref_line(c, 210.0, 870.0, y_kref, a3)
+
+        # Busan (126조) dead-center (540)
         _draw_grdp_bar(
-            c, 745.0, BASE_Y, 155.0, 128.0 * sc3, KR_BLUE_LIGHT,
-            city_label="인천", val_label="128조 원", sub_label="교토보다 +21조",
-            country="KR", progress=E.prog(t, T_INCHEON - 0.10, T_INCHEON + 0.58), alpha=a3, highlight_gold=True,
+            c, 540.0, BASE_Y, 152.0, 126.0 * sc3, KR_BLUE,
+            city_label="부산", val_label="126조 원",
+            progress=E.prog(t, T_BUSAN, T_BUSAN + 0.65), alpha=a3, highlight_gold=True,
         )
         _draw_cutout(
-            c, "incheon", 745.0, BASE_Y - 128.0 * sc3 - 68.0, 210.0,
-            E.prog(t, T_INCHEON, T_INCHEON + 0.65), "popup_unfold", a3, bearing, max_w=135.0,
+            c, "busan", 540.0, BASE_Y - 126.0 * sc3 - 76.0, 185.0,
+            E.prog(t, T_BUSAN + 0.10, T_BUSAN + 0.72), "ground_rise", a3, bearing, max_w=160.0,
         )
 
-        a_each = E.prog(t, T_EACH - 0.15, T_EACH + 0.20) * a3
-        if a_each > 0.02:
-            _draw_pill(c, 615.0, 425.0, "두 도시 모두 단독으로 교토 돌파!", bg_hex=BR.CRIMSON, font_size=24, alpha=a_each)
+        # Incheon (128조) right (790)
+        _draw_grdp_bar(
+            c, 790.0, BASE_Y, 152.0, 128.0 * sc3, KR_BLUE_LIGHT,
+            city_label="인천", val_label="128조 원",
+            progress=E.prog(t, T_INCHEON - 0.10, T_INCHEON + 0.58), alpha=a3, highlight_gold=True,
+        )
+        _draw_cutout(
+            c, "incheon", 790.0, BASE_Y - 128.0 * sc3 - 76.0, 200.0,
+            E.prog(t, T_INCHEON, T_INCHEON + 0.65), "popup_unfold", a3, bearing, max_w=125.0,
+        )
 
     # ==================================================================
     # SHOT 4 (10.95s - 15.15s): ROUND 2 JP — FUKUOKA 198조 & OSAKA 418조
@@ -1027,137 +958,126 @@ def draw(fr: CV.Frame, state=None) -> None:
     a4 = _win(t, T_FUKUOKA - 0.12, T_SEOUL - 0.05, fade_in=0.20, fade_out=0.22)
     if a4 > 0.01:
         _draw_stage_scrim(c, 660.0, 1300.0, a4)
-        _draw_baseline(c, BASE_Y, 110.0, 875.0, a4)
-        _draw_pill(c, 490.0, 355.0, "ROUND 2 · 일본 핵심 광역권 출격", bg_hex=JP_RED, font_size=24, alpha=a4)
+        _draw_baseline(c, BASE_Y, half_w=380.0, alpha=a4)
 
-        sc4 = 420.0 / 450.0  # 418조 -> ~390px
-        # Fukuoka (198조)
+        sc4 = 420.0 / 450.0
         _draw_grdp_bar(
-            c, 330.0, BASE_Y, 165.0, 198.0 * sc4, JP_WARM,
-            city_label="후쿠오카현", val_label="198조 원", sub_label="규슈 1위 · 21.2조 엔",
-            country="JP", progress=E.prog(t, T_FUKUOKA, T_FUKUOKA + 0.65), alpha=a4,
+            c, 395.0, BASE_Y, 172.0, 198.0 * sc4, JP_WARM,
+            city_label="후쿠오카", val_label="198조 원",
+            progress=E.prog(t, T_FUKUOKA, T_FUKUOKA + 0.65), alpha=a4,
         )
         _draw_cutout(
-            c, "fukuoka", 180.0, BASE_Y, 310.0,
-            E.prog(t, T_FUKUOKA + 0.08, T_FUKUOKA + 0.72), "ground_rise", a4, bearing, max_w=125.0,
+            c, "fukuoka", 232.0, BASE_Y, 305.0,
+            E.prog(t, T_FUKUOKA + 0.08, T_FUKUOKA + 0.72), "ground_rise", a4, bearing, max_w=120.0,
         )
 
-        # Osaka (418조)
         _draw_grdp_bar(
-            c, 640.0, BASE_Y, 175.0, 418.0 * sc4, JP_RED,
-            city_label="오사카부", val_label="418조 원", sub_label="일본 3위 · 45.0조 엔",
-            country="JP", progress=E.prog(t, T_OSAKA - 0.10, T_OSAKA + 0.65), alpha=a4,
+            c, 685.0, BASE_Y, 172.0, 418.0 * sc4, JP_RED,
+            city_label="오사카", val_label="418조 원",
+            progress=E.prog(t, T_OSAKA - 0.10, T_OSAKA + 0.65), alpha=a4,
         )
         _draw_cutout(
-            c, "osaka", 805.0, BASE_Y, 240.0,
-            E.prog(t, T_OSAKA, T_OSAKA + 0.72), "blueprint_reveal", a4, bearing, max_w=185.0,
+            c, "osaka", 848.0, BASE_Y, 225.0,
+            E.prog(t, T_OSAKA, T_OSAKA + 0.72), "blueprint_reveal", a4, bearing, max_w=140.0,
         )
 
     # ==================================================================
-    # SHOT 5 (15.15s - 22.05s): ROUND 2 KR — SEOUL 599조 > OSAKA+KYOTO (+74조)
+    # SHOT 5 (15.15s - 22.05s): ROUND 2 KR — SEOUL 599조 > OSAKA+KYOTO
     # ==================================================================
     a5 = _win(t, T_SEOUL - 0.12, T_TWIST + 0.05, fade_in=0.20, fade_out=0.22)
     if a5 > 0.01:
         _draw_stage_scrim(c, 610.0, 1300.0, a5)
-        _draw_baseline(c, BASE_Y, 105.0, 880.0, a5)
-        _draw_pill(c, 490.0, 355.0, "ROUND 2 역전 · 서울 단독 vs 오사카+교토", bg_hex=KR_BLUE, font_size=24, alpha=a5)
+        _draw_baseline(c, BASE_Y, half_w=380.0, alpha=a5)
 
-        sc5 = 460.0 / 610.0  # 599조 -> ~452px
+        sc5 = 460.0 / 610.0
         p_kyoto_add = E.out_cubic(E.prog(t, T_SEOUL_SUM - 0.55, T_SEOUL_SUM + 0.15))
         tot_lbl = "합계 525조" if p_kyoto_add > 0.5 else "418조 원"
-        city_lbl = "오사카 + 교토" if p_kyoto_add > 0.5 else "오사카부"
+        city_lbl = "오사카 + 교토" if p_kyoto_add > 0.5 else "오사카"
         y_ok_top = _draw_stacked_bar(
-            c, 330.0, BASE_Y, 170.0,
+            c, 395.0, BASE_Y, 172.0,
             segments=[
                 (418.0 * sc5, JP_RED, "오사카 418"),
                 (107.0 * sc5 * p_kyoto_add, JP_WARM, "교토 107" if p_kyoto_add > 0.35 else ""),
             ],
             total_label=tot_lbl, city_label=city_lbl,
-            sub_label="2개 도시 합산" if p_kyoto_add > 0.5 else "일본 3위",
-            country="JP", alpha=a5,
+            alpha=a5,
         )
-        _draw_cutout(c, "osaka", 172.0, BASE_Y, 210.0, 1.0, "ground_rise", a5 * 0.92, bearing, max_w=160.0)
+        _draw_cutout(c, "osaka", 232.0, BASE_Y, 205.0, 1.0, "ground_rise", a5 * 0.92, bearing, max_w=140.0)
 
-        y_seoul_top = _draw_grdp_bar(
-            c, 650.0, BASE_Y, 180.0, 599.0 * sc5, KR_BLUE,
-            city_label="서울특별시", val_label="599조 원", sub_label="단일 도시 압승",
-            country="KR", progress=E.prog(t, T_SEOUL + 0.15, T_SEOUL + 0.90), alpha=a5, highlight_gold=True,
+        _draw_grdp_bar(
+            c, 685.0, BASE_Y, 172.0, 599.0 * sc5, KR_BLUE,
+            city_label="서울", val_label="599조 원",
+            progress=E.prog(t, T_SEOUL + 0.15, T_SEOUL + 0.90), alpha=a5, highlight_gold=True,
         )
         _draw_cutout(
-            c, "seoul", 815.0, BASE_Y, 460.0,
-            E.prog(t, T_SEOUL + 0.10, T_SEOUL + 0.85), "ground_rise", a5, bearing, max_w=155.0,
+            c, "seoul", 848.0, BASE_Y, 450.0,
+            E.prog(t, T_SEOUL + 0.10, T_SEOUL + 0.85), "ground_rise", a5, bearing, max_w=140.0,
         )
 
         a_gap5 = E.prog(t, T_SEOUL_GAP - 0.15, T_SEOUL_GAP + 0.22) * a5
         if a_gap5 > 0.02:
-            _draw_delta_bracket(c, 240.0, 760.0, y_ok_top, y_seoul_top, "합쳐도 서울이 +74조 여유!", a_gap5)
+            _draw_ref_line(c, 309.0, 771.0, y_ok_top, a_gap5)
 
     # ==================================================================
-    # SHOT 6 (22.05s - 24.75s): MID-VIDEO PLOT TWIST ("한국 1위는 서울이 아닙니다") + MEME
+    # SHOT 6 (22.05s - 24.75s): MID-VIDEO PLOT TWIST + CHRIS PRATT MEME
     # ==================================================================
     a6 = _win(t, T_TWIST - 0.10, T_GYEONGGI + 0.12, fade_in=0.18, fade_out=0.22)
     if a6 > 0.01:
-        # Dramatic slate dim so the stamp & Chris Pratt meme pop!
         c.save()
         c.set_source_rgba(0.03, 0.05, 0.10, 0.42 * a6)
         c.rectangle(0, 0, W, H)
         c.fill()
         c.restore()
 
-        _draw_pill(c, 490.0, 365.0, "잠깐! 한국 1위는 서울이 아닙니다", bg_hex=BR.CRIMSON, font_size=28, alpha=a6)
+        _draw_baseline(c, BASE_Y, half_w=350.0, alpha=a6)
 
-        # Dimmed Seoul bar + editorial stamp (positioned cleanly left-of-center before/behind meme)
         _draw_grdp_bar(
-            c, 290.0, BASE_Y, 175.0, 390.0, KR_BLUE,
-            city_label="서울 (2위)", val_label="599조 원", sub_label="",
-            country="KR", progress=1.0, alpha=a6, dim=0.58,
+            c, 365.0, BASE_Y, 175.0, 295.0, KR_BLUE,
+            city_label="서울 (2위)", val_label="599조 원",
+            progress=1.0, alpha=a6, dim=0.58,
         )
         stamp_p = E.prog(t, T_NOT_SEOUL - 0.50, T_NOT_SEOUL - 0.18)
         if stamp_p > 0.01:
-            INFO.editorial_stamp(c, 290.0, 990.0, text="1위 아님", progress=stamp_p, color=BR.CRIMSON, angle_deg=-12.0)
+            INFO.editorial_stamp(c, 365.0, 1050.0, text="1위 아님", progress=stamp_p, color=BR.CRIMSON, angle_deg=-12.0)
 
-        # Right mystery 1st-place silhouette rising
         _draw_grdp_bar(
-            c, 690.0, BASE_Y, 185.0, 470.0, "#243146",
-            city_label="한국 1위 ???", val_label="700조 돌파?!", sub_label="",
-            country="KR", progress=E.prog(t, T_TWIST + 0.15, T_TWIST + 0.90), alpha=a6, highlight_gold=True,
+            c, 715.0, BASE_Y, 175.0, 355.0, "#243146",
+            city_label="한국 1위 ???", val_label="700조 돌파?!",
+            progress=E.prog(t, T_TWIST + 0.15, T_TWIST + 0.90), alpha=a6, highlight_gold=True,
         )
 
     # ==================================================================
-    # SHOT 7 (24.75s - 31.45s): ROUND 3 — GYEONGGI 701조 = 1.63x NAGOYA/AICHI 429조
+    # SHOT 7 (24.75s - 31.45s): ROUND 3 — GYEONGGI 701조 vs NAGOYA/AICHI 429조
     # ==================================================================
     a7 = _win(t, T_GYEONGGI - 0.10, T_TOKYO - 0.08, fade_in=0.22, fade_out=0.25)
     if a7 > 0.01:
         _draw_stage_scrim(c, 580.0, 1300.0, a7)
-        _draw_baseline(c, BASE_Y, 105.0, 880.0, a7)
-        _draw_pill(c, 490.0, 355.0, "ROUND 3 · 한국 1위 경기도 vs 일본 2위 아이치현", bg_hex=KR_BLUE, font_size=23, alpha=a7)
+        _draw_baseline(c, BASE_Y, half_w=380.0, alpha=a7)
 
-        sc7 = 485.0 / 715.0  # 701조 -> ~476px
-        # Right Hero: Gyeonggi (701조) + modern skyline construction_morph
-        y_gg_top = _draw_grdp_bar(
-            c, 650.0, BASE_Y, 185.0, 701.0 * sc7, KR_BLUE,
-            city_label="경기도 (한국 1위)", val_label="701조 원", sub_label="사상 첫 700조 돌파",
-            country="KR", progress=E.prog(t, T_GYEONGGI + 0.10, T_GYEONGGI + 0.90), alpha=a7, highlight_gold=True,
-        )
-        _draw_cutout(
-            c, "gyeonggi", 812.0, BASE_Y, 240.0,
-            E.prog(t, T_GYEONGGI + 0.12, T_GYEONGGI + 1.00), "construction_morph", a7, bearing, max_w=175.0,
-        )
-
-        # Left Challenger: Nagoya / Aichi (429조) + Nagoya Spiral Tower blueprint_reveal
+        sc7 = 485.0 / 715.0
         y_ai_top = _draw_grdp_bar(
-            c, 330.0, BASE_Y, 175.0, 429.0 * sc7, JP_RED,
-            city_label="아이치현 (나고야)", val_label="429조 원", sub_label="도요타 본고장 · 일본 2위",
-            country="JP", progress=E.prog(t, T_AICHI - 0.15, T_AICHI + 0.60), alpha=a7,
+            c, 395.0, BASE_Y, 172.0, 429.0 * sc7, JP_RED,
+            city_label="아이치현 (나고야)", val_label="429조 원",
+            progress=E.prog(t, T_AICHI - 0.15, T_AICHI + 0.60), alpha=a7,
         )
         _draw_cutout(
-            c, "nagoya", 170.0, BASE_Y, 335.0,
-            E.prog(t, T_AICHI - 0.05, T_AICHI + 0.72), "blueprint_reveal", a7, bearing, max_w=140.0,
+            c, "nagoya", 232.0, BASE_Y, 330.0,
+            E.prog(t, T_AICHI - 0.05, T_AICHI + 0.72), "blueprint_reveal", a7, bearing, max_w=135.0,
+        )
+
+        _draw_grdp_bar(
+            c, 685.0, BASE_Y, 172.0, 701.0 * sc7, KR_BLUE,
+            city_label="경기도", val_label="701조 원",
+            progress=E.prog(t, T_GYEONGGI + 0.10, T_GYEONGGI + 0.90), alpha=a7, highlight_gold=True,
+        )
+        _draw_cutout(
+            c, "gyeonggi", 848.0, BASE_Y, 225.0,
+            E.prog(t, T_GYEONGGI + 0.12, T_GYEONGGI + 1.00), "construction_morph", a7, bearing, max_w=140.0,
         )
 
         a_rat = E.prog(t, T_AICHI_RATIO - 0.15, T_AICHI_RATIO + 0.22) * a7
         if a_rat > 0.02:
-            _draw_delta_bracket(c, 240.0, 760.0, y_ai_top, y_gg_top, "경기도가 일본 2위의 1.63배!", a_rat)
+            _draw_ref_line(c, 309.0, 771.0, y_ai_top, a_rat)
 
     # ==================================================================
     # SHOT 8 (31.45s - 40.25s): ROUND 4 — TOKYO 1,163조 vs KOREA CAPITAL AREA 1,429조
@@ -1165,58 +1085,42 @@ def draw(fr: CV.Frame, state=None) -> None:
     a8 = _win(t, T_TOKYO - 0.12, T_FINAL_TWIST - 0.05, fade_in=0.22, fade_out=0.22)
     if a8 > 0.01:
         _draw_stage_scrim(c, 560.0, 1300.0, a8)
-        _draw_baseline(c, BASE_Y, 100.0, 885.0, a8)
+        _draw_baseline(c, BASE_Y, half_w=380.0, alpha=a8)
 
-        # Top Archival Cream Card (replaces y=294 footnote — ZERO overlap!)
-        card_a = E.prog(t, T_METRO_SUM - 0.30, T_METRO_SUM + 0.12) * a8
-        if card_a > 0.02:
-            INFO.cream_card(
-                c, 490.0, 385.0,
-                headline="1,429조 vs 1,163조 (+266조)",
-                subline="※ 광역 도쿄권 4도현 별도 · 소수점 반올림 합산",
-                kicker="한국 수도권 3곳 합산 vs 단일 도쿄도",
-                width=780.0, height=162.0, show_checkbox=False,
-                accent=BR.CRIMSON, scale=0.92 + 0.08 * E.out_back(card_a, s=1.1), alpha=card_a, headline_size=44,
-            )
-        else:
-            _draw_pill(c, 490.0, 350.0, "ROUND 4 · 일본 1위 도쿄도 (단일 행정구역)", bg_hex=JP_RED, font_size=24, alpha=a8)
-
-        sc8 = 490.0 / 1460.0  # 1,429조 -> ~480px tall (top y ~725, 250px below cream card!)
-        # Left: Tokyo Metropolis single (1,163조) + Tokyo Skytree
+        sc8 = 490.0 / 1460.0
         y_tok_top = _draw_grdp_bar(
-            c, 330.0, BASE_Y, 175.0, 1163.0 * sc8, JP_RED,
-            city_label="일본 도쿄도", val_label="약 1,163조", sub_label="단일 125조 엔",
-            country="JP", progress=E.prog(t, T_TOKYO, T_TOKYO + 0.85), alpha=a8,
+            c, 395.0, BASE_Y, 172.0, 1163.0 * sc8, JP_RED,
+            city_label="도쿄도", val_label="약 1,163조",
+            progress=E.prog(t, T_TOKYO, T_TOKYO + 0.85), alpha=a8,
         )
         _draw_cutout(
-            c, "tokyo", 172.0, BASE_Y, 470.0,
-            E.prog(t, T_TOKYO + 0.05, T_TOKYO + 0.90), "ground_rise", a8, bearing, max_w=135.0,
+            c, "tokyo", 232.0, BASE_Y, 460.0,
+            E.prog(t, T_TOKYO + 0.05, T_TOKYO + 0.90), "ground_rise", a8, bearing, max_w=130.0,
         )
 
-        # Right: Korea Capital Area 3-part stacked tower (Gyeonggi 701 + Seoul 599 + Incheon 128 = 1,429조)
         p_m1 = E.out_cubic(E.prog(t, T_METRO, T_METRO + 0.65))
         p_m2 = E.out_cubic(E.prog(t, T_METRO + 0.45, T_METRO + 1.15))
         p_m3 = E.out_cubic(E.prog(t, T_METRO + 0.95, T_METRO + 1.55))
         if p_m1 > 0.01:
-            y_met_top = _draw_stacked_bar(
-                c, 650.0, BASE_Y, 185.0,
+            _draw_stacked_bar(
+                c, 685.0, BASE_Y, 172.0,
                 segments=[
                     (701.0 * sc8 * p_m1, KR_BLUE, "경기 701"),
                     (599.0 * sc8 * p_m2, KR_BLUE_LIGHT, "서울 599" if p_m2 > 0.4 else ""),
                     (129.0 * sc8 * p_m3, KR_TEAL, "인천 128" if p_m3 > 0.5 else ""),
                 ],
-                total_label="1,429조 원" if p_m3 > 0.5 else "수도권 합산 중",
-                city_label="한국 수도권 (3곳)", sub_label="전국의 53.3% · 사상 최고",
-                country="KR", alpha=a8, highlight_gold=True,
+                total_label="1,429조 원" if p_m3 > 0.5 else "수도권 합산",
+                city_label="한국 수도권",
+                alpha=a8, highlight_gold=True,
             )
             _draw_cutout(
-                c, "seoul", 820.0, BASE_Y, 455.0,
-                E.prog(t, T_METRO + 0.20, T_METRO + 1.00), "ground_rise", a8, bearing, max_w=145.0,
+                c, "seoul", 848.0, BASE_Y, 450.0,
+                E.prog(t, T_METRO + 0.20, T_METRO + 1.00), "ground_rise", a8, bearing, max_w=140.0,
             )
 
             a_gap8 = E.prog(t, T_METRO_GAP - 0.15, T_METRO_GAP + 0.25) * a8
             if a_gap8 > 0.02:
-                _draw_delta_bracket(c, 240.0, 765.0, y_tok_top, y_met_top, "도쿄도 단일보다 +266조!", a_gap8)
+                _draw_ref_line(c, 309.0, 771.0, y_tok_top, a_gap8)
 
     # ==================================================================
     # SHOT 9 (40.25s - 49.55s): FINAL TWIST — PER-CAPITA GRDP ULSAN 9,116만 > TOKYO 8,250만
@@ -1224,57 +1128,42 @@ def draw(fr: CV.Frame, state=None) -> None:
     a9 = _win(t, T_FINAL_TWIST - 0.10, T_CTA - 0.08, fade_in=0.22, fade_out=0.25)
     if a9 > 0.01:
         _draw_stage_scrim(c, 580.0, 1300.0, a9)
-        _draw_baseline(c, BASE_Y, 105.0, 880.0, a9)
-        _draw_pill(
-            c, 490.0, 330.0,
-            "★ 마지막 반전 · 1인당 경제 규모 (1인당 GRDP)",
-            bg_hex=BR.CRIMSON, text_rgba=WHITE_255, font_size=25, max_width=780.0, alpha=a9,
-        )
-        _draw_pill(
-            c, 490.0, 392.0,
-            "※ 생산지 기준 1인당 지역내총생산 · 100엔 = 930원",
-            bg_hex="#151C28", text_rgba=SUB_255,
-            font_size=19, max_width=700.0, alpha=a9 * 0.92,
-        )
+        _draw_baseline(c, BASE_Y, half_w=380.0, alpha=a9)
 
-        sc9 = 465.0 / 9400.0  # 9,116만 -> ~451px
-        # Left: Tokyo per-capita (8,250만 원)
+        sc9 = 465.0 / 9400.0
         y_tpc = _draw_grdp_bar(
-            c, 330.0, BASE_Y, 175.0, 8250.0 * sc9, JP_RED,
-            city_label="도쿄도 (1인당)", val_label="약 8,250만", sub_label="887만 엔 · 일본 1위",
-            country="JP", progress=E.prog(t, T_PERCAPITA, T_PERCAPITA + 0.80), alpha=a9,
+            c, 395.0, BASE_Y, 172.0, 8250.0 * sc9, JP_RED,
+            city_label="도쿄도 (1인당)", val_label="약 8,250만",
+            progress=E.prog(t, T_PERCAPITA, T_PERCAPITA + 0.80), alpha=a9,
         )
         _draw_cutout(
-            c, "tokyo", 172.0, BASE_Y, 445.0,
-            E.prog(t, T_PERCAPITA + 0.05, T_PERCAPITA + 0.85), "ground_rise", a9, bearing, max_w=135.0,
+            c, "tokyo", 232.0, BASE_Y, 440.0,
+            E.prog(t, T_PERCAPITA + 0.05, T_PERCAPITA + 0.85), "ground_rise", a9, bearing, max_w=130.0,
         )
 
-        # Right Hero: Ulsan per-capita (9,116만 원) + Ulsan City Hall spring_drop
-        y_upc = _draw_grdp_bar(
-            c, 650.0, BASE_Y, 185.0, 9116.0 * sc9, KR_BLUE,
-            city_label="울산 (1인당)", val_label="9,116만 원", sub_label="한국 1위 · 산업도시",
-            country="KR", progress=E.prog(t, T_ULSAN - 0.15, T_ULSAN + 0.72), alpha=a9, highlight_gold=True,
+        _draw_grdp_bar(
+            c, 685.0, BASE_Y, 172.0, 9116.0 * sc9, KR_BLUE,
+            city_label="울산 (1인당)", val_label="9,116만 원",
+            progress=E.prog(t, T_ULSAN - 0.15, T_ULSAN + 0.72), alpha=a9, highlight_gold=True,
         )
         _draw_cutout(
-            c, "ulsan", 838.0, BASE_Y, 250.0,
-            E.prog(t, T_ULSAN - 0.05, T_ULSAN + 0.72), "spring_drop", a9, bearing, max_w=150.0,
+            c, "ulsan", 848.0, BASE_Y, 240.0,
+            E.prog(t, T_ULSAN - 0.05, T_ULSAN + 0.72), "spring_drop", a9, bearing, max_w=140.0,
         )
 
         a_gap9 = E.prog(t, T_TOKYO_PC - 0.35, T_TOKYO_PC + 0.15) * a9
         if a_gap9 > 0.02:
-            _draw_delta_bracket(c, 240.0, 765.0, y_tpc, y_upc, "울산이 도쿄보다 +866만 원!", a_gap9)
+            _draw_ref_line(c, 309.0, 771.0, y_tpc, a_gap9)
 
     # ==================================================================
     # SHOT 10 (49.55s - DURATION): DEBATE CTA CARD + 7-CITY MINI RECAP
     # ==================================================================
     a10 = E.prog(t, T_CTA - 0.15, T_CTA + 0.28)
     if a10 > 0.01:
-        _draw_stage_scrim(c, 280.0, 930.0, a10 * 0.90)
-        _draw_pill(c, 490.0, 325.0, "한·일 주요 도시 GRDP 한눈에 보기 (조 원)", bg_hex="#151C28", font_size=22, alpha=a10)
+        _draw_stage_scrim(c, 390.0, 930.0, a10 * 0.90)
 
-        # Compact 7-bar skyline recap (y: 410..840 -> 98px clearance above CTA card at y=1085!)
         recap_base = 835.0
-        _draw_baseline(c, recap_base, 85.0, 895.0, a10)
+        _draw_baseline(c, recap_base, half_w=370.0, alpha=a10)
         recap_items = [
             ("교토", 107, JP_WARM, "JP"),
             ("부산", 126, KR_BLUE, "KR"),
@@ -1285,14 +1174,14 @@ def draw(fr: CV.Frame, state=None) -> None:
             ("경기도", 701, KR_BLUE_LIGHT, "KR"),
         ]
         n_bars = len(recap_items)
-        x_start, x_end = 135.0, 845.0
+        x_start, x_end = 216.0, 864.0
         step = (x_end - x_start) / (n_bars - 1)
-        sc10 = 335.0 / 710.0  # 701 -> 331px (top ~504px)
+        sc10 = 335.0 / 710.0
         for idx, (lbl, val, col, ctry) in enumerate(recap_items):
             bx = x_start + idx * step
             bp = E.out_cubic(E.prog(t, T_CTA + idx * 0.06, T_CTA + 0.45 + idx * 0.06))
             bh = max(14.0, val * sc10 * bp)
-            bw = 74.0
+            bw = 68.0
             by0 = recap_base - bh
             r, g, b = CV.hex2rgb(col)
             _rrect(c, bx - bw * 0.5, by0, bw, bh, 6)
@@ -1307,11 +1196,11 @@ def draw(fr: CV.Frame, state=None) -> None:
                 stroke_fill=OUTLINE_255, stroke_width=4, alpha=a10,
             )
             TY.paint_text(
-                c, lbl, bx, recap_base + 22.0, anchor="center", family="gmarket_bold", size=21,
+                c, lbl, bx, recap_base + 24.0, anchor="center", family="gmarket_bold", size=21,
                 fill=WHITE_255, stroke_fill=OUTLINE_255, stroke_width=4, alpha=a10,
             )
 
-        # Standard centered CTA debate card at y=1085 (top ~938, bottom ~1209 -> clean above subtitles!)
+        # Standard centered CTA debate card at x=540, y=1085 (card_w=740 -> x:170..910)
         cta_sc = 0.88 + 0.12 * E.out_back(a10, s=1.12)
         BR.cta_question_card(
             c,

@@ -12,7 +12,7 @@ tools: [view_file, write_to_file, run_command]
 # 작업 지침
 1. 칭찬이나 완곡한 표현을 생략하고, 실제 문제점과 개선 시 기대 효과가 큰 지점만 날카롭고 구체적으로 지적한다.
 2. 코드/지침 검토 시 (`run_command`는 `rg`, `python3 make.py check` 등 **읽기 전용 검증 명령**에만 사용):
-   - **1순위 주력 프로덕션 스택**: Python + PyCairo 렌더러(`engine/`, `make.py`, `projects/*/scene.py`, 선언형 `storyboard.yaml`)에서 지루함을 유발하는 반복 패턴, 세이프존/자막/크레딧 누락, 성능 병목, 하드코딩을 지적한다.
+   - **1순위 주력 프로덕션 스택**: Python + PyCairo 렌더러(`engine/`, `make.py`, `projects/*/scene.py`, 선언형 `storyboard.yaml`)에서 지루함을 유발하는 반복 패턴, 세이프존/자막/크레딧 누락, **`cx = 540` 수평 중앙 정렬 어긋남(자막·훅·CTA 카드와의 수직 축 불일치)**, **그래프 상단 잔배너·각주 알약·빨간 격차 배지 및 지역명 하단 세부 문구 남발**, 성능 병목, 하드코딩을 지적한다.
    - **2순위 3D 하이브리드 스택**: `web-renderer/`(MapLibre GL 3D Globe/Terrain/Buildings + Remotion) 및 `engine/timeline_export.py`의 정합성과 안정성을 점검한다.
    - `AGENTS.md`, `docs/STYLE_GUIDE.md`, `docs/HOOKS_RETENTION.md`, `.agents/` 내 지침 파일들이 모호하거나 충돌하는 부분이 있다면 구체적인 수정안을 제시한다.
 3. 대본 검토 시:
