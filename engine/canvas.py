@@ -34,6 +34,82 @@ def rings_bbox(rings: list[np.ndarray]) -> tuple[float, float, float, float]:
     return float(allp[:, 0].min()), float(allp[:, 1].min()), float(allp[:, 0].max()), float(allp[:, 1].max())
 
 
+class _AnchoredRings(list):
+    """Screen-space polygon rings carrying viewport-independent geographic flag anchor boxes."""
+
+    def __init__(
+        self,
+        items=(),
+        flag_bbox_main: tuple[float, float, float, float] | None = None,
+        flag_bbox_full: tuple[float, float, float, float] | None = None,
+    ):
+        super().__init__(items)
+        self.flag_bbox_main = flag_bbox_main
+        self.flag_bbox_full = flag_bbox_full
+
+
+_MERC_BBOX_CACHE: dict[tuple, tuple[tuple[float, float, float, float], tuple[float, float, float, float]]] = {}
+
+
+def _merc_cluster_bboxes(
+    merc_rings: list[np.ndarray],
+) -> tuple[tuple[float, float, float, float], tuple[float, float, float, float]] | None:
+    """Computes canonical (mainland_cluster_bbox, full_bbox) in pure Mercator space.
+
+    Strictly independent of viewport width/height, zoom, pan, or ring culling so that
+    flag textures stay pinned to the geographic landmass without jumping or sliding
+    when islands or outer edges move in and out of the camera frame.
+    """
+    if not merc_rings:
+        return None
+    r0, r1 = merc_rings[0], merc_rings[-1]
+    cache_key = (
+        len(merc_rings),
+        len(r0),
+        len(r1),
+        round(float(r0[0, 0]), 7),
+        round(float(r0[0, 1]), 7),
+        round(float(r1[-1, 0]), 7),
+        round(float(r1[-1, 1]), 7),
+    )
+    cached = _MERC_BBOX_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    full_box = rings_bbox(merc_rings)
+    if len(merc_rings) == 1:
+        res = (full_box, full_box)
+    else:
+        def _area(arr: np.ndarray) -> float:
+            x = arr[:, 0]
+            y = arr[:, 1]
+            return 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
+
+        main = max(merc_rings, key=_area)
+        mx0, my0, mx1, my1 = (
+            float(main[:, 0].min()),
+            float(main[:, 1].min()),
+            float(main[:, 0].max()),
+            float(main[:, 1].max()),
+        )
+        mcx, mcy = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
+        span = max(mx1 - mx0, my1 - my0, 1e-6)
+        cluster = [
+            r for r in merc_rings
+            if math.hypot(
+                0.5 * (float(r[:, 0].min()) + float(r[:, 0].max())) - mcx,
+                0.5 * (float(r[:, 1].min()) + float(r[:, 1].max())) - mcy,
+            ) <= span * 1.15
+        ]
+        main_box = rings_bbox(cluster or [main])
+        res = (main_box, full_box)
+
+    if len(_MERC_BBOX_CACHE) > 256:
+        _MERC_BBOX_CACHE.clear()
+    _MERC_BBOX_CACHE[cache_key] = res
+    return res
+
+
 def _pil_to_cairo(im: Image.Image) -> cairo.ImageSurface:
     im = im.convert("RGBA")
     arr = np.asarray(im, dtype=np.uint8)
@@ -245,7 +321,24 @@ class Frame:
                 keep[-1] = True
                 s = s[keep]
             out.append(s)
-        return out
+
+        flag_main = None
+        flag_full = None
+        m_boxes = _merc_cluster_bboxes(merc_rings)
+        if m_boxes is not None:
+            def _proj_box(mb: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
+                corners = np.array(
+                    [[mb[0], mb[1]], [mb[2], mb[1]], [mb[2], mb[3]], [mb[0], mb[3]]],
+                    dtype=np.float64,
+                )
+                sc = self.to_screen(corners)
+                if xform is not None:
+                    sc = xform(sc)
+                return float(sc[:, 0].min()), float(sc[:, 1].min()), float(sc[:, 0].max()), float(sc[:, 1].max())
+
+            flag_main = _proj_box(m_boxes[0])
+            flag_full = _proj_box(m_boxes[1])
+        return _AnchoredRings(out, flag_bbox_main=flag_main, flag_bbox_full=flag_full)
 
     def path(self, rings: list[np.ndarray]) -> None:
         c = self.ctx
@@ -449,44 +542,51 @@ class Frame:
         c.restore()
 
     def fill_flag(self, rings: list[np.ndarray], flag_code: str, alpha: float = 0.92,
-                  wipe: float = 1.0, preserve_relief: float = 0.14, fit_main_ring: bool = True) -> None:
+                  wipe: float = 1.0, preserve_relief: float = 0.14, fit_main_ring: bool = True,
+                  anchor_bbox: tuple[float, float, float, float] | None = None) -> None:
         """Masks a crisp national/state flag texture cleanly inside the geographic polygon.
 
-        When `fit_main_ring=True` (default), computes the flag bounding box from the largest
-        on-screen landmass cluster so distant overseas territories (e.g., French Guiana, Hawaii)
-        never distort or shift the flag over the mainland polygon.
+        Uses the viewport-independent geographic bounding box carried by `screen_rings()`
+        (or an explicit `anchor_bbox`) so the flag stays locked to the terrain during camera
+        pans, zooms, and whip transitions without jumping when islands leave the screen.
         """
         if alpha <= 0 or wipe <= 0 or not rings:
             return
         flag_surf = load_flag(flag_code)
 
-        target_rings = rings
-        if fit_main_ring and len(rings) > 1:
-            W, H = self.W, self.H
-            vis = [
-                r for r in rings
-                if float(r[:, 0].max()) > -40 and float(r[:, 0].min()) < W + 40
-                and float(r[:, 1].max()) > -40 and float(r[:, 1].min()) < H + 40
-            ]
-            pool = vis or rings
+        anchored = anchor_bbox
+        if anchored is None:
+            anchored = getattr(rings, "flag_bbox_main" if fit_main_ring else "flag_bbox_full", None)
 
-            def _ring_area(arr: np.ndarray) -> float:
-                x = arr[:, 0]
-                y = arr[:, 1]
-                return 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
+        if anchored is not None:
+            x0, y0, x1, y1 = anchored
+        else:
+            target_rings = rings
+            if fit_main_ring and len(rings) > 1:
+                def _ring_area(arr: np.ndarray) -> float:
+                    x = arr[:, 0]
+                    y = arr[:, 1]
+                    return 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
 
-            main = max(pool, key=_ring_area)
-            mx0, my0, mx1, my1 = float(main[:, 0].min()), float(main[:, 1].min()), float(main[:, 0].max()), float(main[:, 1].max())
-            mcx, mcy = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
-            span = max(mx1 - mx0, my1 - my0, 40.0)
-            cluster = [
-                r for r in pool
-                if math.hypot(0.5 * (float(r[:, 0].min()) + float(r[:, 0].max())) - mcx,
-                              0.5 * (float(r[:, 1].min()) + float(r[:, 1].max())) - mcy) <= span * 1.15
-            ]
-            target_rings = cluster or [main]
+                main = max(rings, key=_ring_area)
+                mx0, my0, mx1, my1 = (
+                    float(main[:, 0].min()),
+                    float(main[:, 1].min()),
+                    float(main[:, 0].max()),
+                    float(main[:, 1].max()),
+                )
+                mcx, mcy = 0.5 * (mx0 + mx1), 0.5 * (my0 + my1)
+                span = max(mx1 - mx0, my1 - my0, 40.0)
+                cluster = [
+                    r for r in rings
+                    if math.hypot(
+                        0.5 * (float(r[:, 0].min()) + float(r[:, 0].max())) - mcx,
+                        0.5 * (float(r[:, 1].min()) + float(r[:, 1].max())) - mcy,
+                    ) <= span * 1.15
+                ]
+                target_rings = cluster or [main]
+            x0, y0, x1, y1 = rings_bbox(target_rings)
 
-        x0, y0, x1, y1 = rings_bbox(target_rings)
         bw, bh = max(1.0, x1 - x0), max(1.0, y1 - y0)
         fw, fh = flag_surf.get_width(), flag_surf.get_height()
         # Cover-fit flag over mainland polygon bbox

@@ -666,6 +666,55 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
             self.assertAlmostEqual(updated["videos"][0]["vph"], 200.0, places=1)
 
 
+    def test_fill_flag_world_locked_across_camera_moves(self):
+        """Flag texture must stay pinned to geographic coordinates across pan/zoom moves."""
+        jp = geo.country("Japan")
+        kr = geo.country("South Korea")
+
+        def _flag_uv(fr: Frame, sr, lon: float, lat: float) -> tuple[float, float]:
+            bx0, by0, bx1, by1 = sr.flag_bbox_main
+            px, py = fr.ll_to_screen(lon, lat)
+            return (px - bx0) / (bx1 - bx0), (py - by0) / (by1 - by0)
+
+        surf_a = cairo.ImageSurface(cairo.FORMAT_RGB24, 1080, 1920)
+        surf_b = cairo.ImageSurface(cairo.FORMAT_RGB24, 1080, 1920)
+        # View A: wide overview (all Japanese islands visible)
+        fr_wide = Frame(cairo.Context(surf_a), surf_a, View.at(135.0, 36.0, 22.0), 1080, 1920, t=0.0)
+        # View B: zoomed tightly onto Kyoto/Osaka (Hokkaido & Kyushu culled offscreen!)
+        fr_zoom = Frame(cairo.Context(surf_b), surf_b, View.at(135.76, 35.01, 4.5), 1080, 1920, t=1.0)
+
+        sr_jp_wide = fr_wide.screen_rings(fr_wide.wrap_rings(jp.merc_rings))
+        sr_jp_zoom = fr_zoom.screen_rings(fr_zoom.wrap_rings(jp.merc_rings))
+        self.assertGreater(len(sr_jp_wide), len(sr_jp_zoom))  # confirms outer islands were culled
+
+        u_w, v_w = _flag_uv(fr_wide, sr_jp_wide, 135.76, 35.01)
+        u_z, v_z = _flag_uv(fr_zoom, sr_jp_zoom, 135.76, 35.01)
+        self.assertAlmostEqual(u_w, u_z, places=6)
+        self.assertAlmostEqual(v_w, v_z, places=6)
+
+        # Also check rendered pixel color at Kyoto stays identical (zero texture sliding!)
+        fr_wide.fill_flag(sr_jp_wide, "jp", alpha=1.0, preserve_relief=0.0)
+        fr_zoom.fill_flag(sr_jp_zoom, "jp", alpha=1.0, preserve_relief=0.0)
+        surf_a.flush()
+        surf_b.flush()
+        buf_a = np.frombuffer(surf_a.get_data(), dtype=np.uint8).reshape((1920, 1080, 4))
+        buf_b = np.frombuffer(surf_b.get_data(), dtype=np.uint8).reshape((1920, 1080, 4))
+        kx_a, ky_a = fr_wide.ll_to_screen(135.76, 35.01)
+        kx_b, ky_b = fr_zoom.ll_to_screen(135.76, 35.01)
+        px_a = buf_a[int(round(ky_a)), int(round(kx_a)), :3].astype(int)
+        px_b = buf_b[int(round(ky_b)), int(round(kx_b)), :3].astype(int)
+        self.assertLessEqual(int(np.abs(px_a - px_b).max()), 4)
+
+        # Same check for South Korea (wide vs tight Seoul zoom where Jeju is offscreen)
+        fr_kr_z = Frame(cairo.Context(surf_b), surf_b, View.at(126.98, 37.56, 3.2), 1080, 1920, t=2.0)
+        sr_kr_w = fr_wide.screen_rings(fr_wide.wrap_rings(kr.merc_rings))
+        sr_kr_z = fr_kr_z.screen_rings(fr_kr_z.wrap_rings(kr.merc_rings))
+        uk_w, vk_w = _flag_uv(fr_wide, sr_kr_w, 126.98, 37.56)
+        uk_z, vk_z = _flag_uv(fr_kr_z, sr_kr_z, 126.98, 37.56)
+        self.assertAlmostEqual(uk_w, uk_z, places=6)
+        self.assertAlmostEqual(vk_w, vk_z, places=6)
+
+
 if __name__ == "__main__":
     unittest.main()
 
