@@ -57,11 +57,6 @@
       "note": "구축함(12/30)과 최소 3일 간격 배치"
     },
     {
-      "slot": 1,
-      "theme": "지도 오버레이",
-      "title_idea": "세계지도에 속았다! 진짜 크기로 줄이면 충격적인 나라 TOP 3 (한국 지도 비교)"
-    },
-    {
       "slot": 2,
       "theme": "한·일 카토그램·도시 비교",
       "title_idea": "서울 지하철 vs 도쿄 지하철, 노선도 지도로 겹쳐보니 충격적인 진짜 차이"
@@ -83,6 +78,17 @@
       "publish_at_kst": "2026-12-30T20:30:00+09:00",
       "publish_at_utc": "2026-12-30T11:30:00Z",
       "theme": "한·일 도시 경제력 비교 (GRDP)"
+    },
+    {
+      "slug": "mercator_true_size_korea",
+      "slot": 1,
+      "video_id": "Ch39xgBfWrU",
+      "url": "https://youtube.com/shorts/Ch39xgBfWrU",
+      "title": "세계지도에 속았다! 한국과 겹쳐본 진짜 크기 반전 3곳",
+      "privacy_status": "scheduled_public",
+      "publish_at_kst": "2026-12-31T08:30:00+09:00",
+      "publish_at_utc": "2026-12-30T23:30:00Z",
+      "theme": "지도 크기 오버레이 (메르카토르 착시)"
     }
   ],
   "automation_triggers": {
