@@ -1,0 +1,88 @@
+{
+  "channel": "@jigoojelly-shorts",
+  "channel_id": "UCQ8_sUAqnVLt4fppLlVbrtg",
+  "timezone": "Asia/Seoul",
+  "updated_at": "2026-12-30T17:50:00+09:00",
+  "cadence": "2_per_day",
+  "start_date": "2026-12-31",
+  "min_gap_hours": 12,
+  "slots": [
+    {
+      "slot": 1,
+      "trigger_id": "add72f61-1a69-501b-be6b-d9ecf108a802",
+      "production_cron": "0 7 * * *",
+      "production_start_kst": "07:00",
+      "publish_time_kst": "08:30",
+      "format_angle": "직관 비주얼·원리·스토리형 (30–45초)",
+      "allowed_themes": [
+        "지도 크기 오버레이",
+        "건축·도시 원리 3D 해부",
+        "국경·지리 반전 스토리",
+        "1:1 브랜드·기관 대비"
+      ],
+      "constraints": "TOP N 랭킹 금지 (Slot 2 전용), 동일 테마 최소 3일(6슬롯) 간격"
+    },
+    {
+      "slot": 2,
+      "trigger_id": "4164a56c-0641-5546-ab50-88506c842013",
+      "production_cron": "0 19 * * *",
+      "production_start_kst": "19:00",
+      "publish_time_kst": "20:30",
+      "format_angle": "고관여 서열·비교·논쟁형 (45–58초)",
+      "allowed_themes": [
+        "한·미·일·글로벌 경제(GDP/GRDP) 비교",
+        "군사력·인프라 TOP 5–8",
+        "카토그램 충격 비교",
+        "지정학 이슈 논쟁"
+      ],
+      "constraints": "항목 수 5–8개 이내 압축 (10개 이상 과밀 금지), 동일 테마 최소 3일(6슬롯) 간격"
+    }
+  ],
+  "topic_backlog": [
+    {
+      "slot": 2,
+      "theme": "경제 서열",
+      "title_idea": "대한민국 1년 GDP와 맞먹는 미국의 딱 1개 주는? (세계 돈 서열 지도 2탄)",
+      "note": "korea_japan_grdp(12/30)와 최소 3일 간격 배치"
+    },
+    {
+      "slot": 1,
+      "theme": "건축 원리",
+      "title_idea": "롯데월드타워는 태풍에 얼마나 흔들릴까? 초고층 마천루가 안 무너지는 소름 돋는 원리"
+    },
+    {
+      "slot": 2,
+      "theme": "밀리터리 TOP 7",
+      "title_idea": "세계 전차(탱크) 보유 순위 TOP 7 — 한국이 유럽 강대국 다 밟았다?!",
+      "note": "구축함(12/30)과 최소 3일 간격 배치"
+    },
+    {
+      "slot": 1,
+      "theme": "지도 오버레이",
+      "title_idea": "세계지도에 속았다! 진짜 크기로 줄이면 충격적인 나라 TOP 3 (한국 지도 비교)"
+    },
+    {
+      "slot": 2,
+      "theme": "한·일 카토그램·도시 비교",
+      "title_idea": "서울 지하철 vs 도쿄 지하철, 노선도 지도로 겹쳐보니 충격적인 진짜 차이"
+    },
+    {
+      "slot": 1,
+      "theme": "국경 스토리",
+      "title_idea": "거실은 네덜란드, 화장실은 벨기에? 세상에서 가장 황당한 국경 마을에 사는 법 (바를러나사우)"
+    }
+  ],
+  "history": [
+    {
+      "slug": "korea_japan_grdp",
+      "slot": 2,
+      "video_id": "kpOQOHiHspk",
+      "url": "https://youtube.com/shorts/kpOQOHiHspk",
+      "title": "서울 하나가 오사카+교토보다 크다? 한일 도시 경제력 비교",
+      "privacy_status": "scheduled_public",
+      "publish_at_kst": "2026-12-30T20:30:00+09:00",
+      "publish_at_utc": "2026-12-30T11:30:00Z",
+      "theme": "한·일 도시 경제력 비교 (GRDP)"
+    }
+  ]
+}
