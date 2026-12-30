@@ -16,5 +16,31 @@
     "실사 건물 누끼 네온 후광·발광 패드·반짝이 금지 및 타 도시 사진 재탕 금지",
     ".env 및 OAuth/API 비밀키 출력·커밋 절대 금지"
   ],
-  "entries": []
+  "entries": [
+    {
+      "report_file": "data/reports/critic_2026-12-29.md",
+      "triaged_at_kst": "2026-12-30T17:59:00+09:00",
+      "note": "Baseline backfill of user-approved pass ('7빼고 다 해보자 프로그레시브도 다 해버려', Ep.10/Ep.11 re-renders skipped per user instruction).",
+      "accepted": [
+        "High #1: critic.md primary renderer clarified to Python/PyCairo",
+        "High #2: .agents/agents/*.md tool names aligned and read-only verification added",
+        "High #3: duration/format standards unified in HOOKS_RETENTION.md and linked in script-writer.md",
+        "High #4: Safe Zone SSOT unified in engine/brand.py (SAFE_LEFT=62, SAFE_RIGHT=920, SAFE_TOP=275, SAFE_BOTTOM=1460) and make.py Gate #8",
+        "High #5: automatic SUBTITLES/SUBS kinetic rendering in engine/render.py + subtitle check in make.py check (no Ep.10/11 re-render)",
+        "High #6: font key validation/typo fix (gmarket_med / gmarket_medium)",
+        "High #8: web-renderer/ and engine/timeline_export.py fixed (EOX 2024, DEM/3D buildings, SUBTITLES/SUBS, memes/highlights/pin.src, delayRender 4000ms timeout + cleanup)",
+        "High #9: engine/buildings.py shared module with (lon, lat) project_25d anchoring and zero neon glow (no Ep.10/11 re-render)",
+        "High #10: 0–1.8s strongest contrast hook rule added to guidelines (no Ep.11 re-render)",
+        "High #11: mid-video micro-hook, everyday phrasing, and geographic fact-check rules added to guidelines (no Ep.11 re-render)",
+        "Medium fixes: bottom_bar docs/defaults removed, 9-gate unification + meme FAIL promotion, audio sidechain ducking + vectorized _svf_bandpass, CATALOG.json BGM credit, worker pool initializer (maxtasksperchild=32), 2.5D homography FRAME_CHECKS",
+        "Progressive #1–#5: Hybrid 3D web-renderer upgrades, engine/buildings.py depth parallax & construction_morph, engine/globe3d.py, engine/storyboard.py + 108 BPM BeatGrid, tools/channel_metrics.py + data/channel_metrics.json"
+      ],
+      "deferred": [],
+      "rejected": [
+        "High #7: engine/assets.py:collect_asset_credits modification explicitly excluded by user instruction and locked as a hard guardrail"
+      ],
+      "commit": "baseline_prior_to_14461d9",
+      "tests_passed": "23/23 (verified at 14461d9)"
+    }
+  ]
 }
