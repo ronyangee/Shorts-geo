@@ -63,8 +63,8 @@ python3 make.py render-hybrid korea_japan_grdp
 
 ```mermaid
 flowchart TD
-    YT["YouTube @jigoojelly-shorts (실측 조회수, VPH, 좋아요, 댓글)"] --> CA["channel-analyst (매일 09:00 KST)"]
-    CA -->|"data/channel_insights.md, data/channel_metrics.json"| GH["GitHub origin/main (단일 진실 공급원 SSOT)"]
+    YT["YouTube @jigoojelly-shorts (실측 조회수, VPH, 좋아요, 댓글)"] --> CA["channel-analyst (격일 09:00 KST)"]
+    CA -->|"data/channel_insights.md, hook_weights, data/channel_feedback_log.json"| GH["GitHub origin/main (단일 진실 공급원 SSOT)"]
 
     GH --> CR["critic 감사 에이전트 (격일 10:00 KST, 읽기 전용)"]
     CR -->|"data/reports/critic_YYYY-MM-DD.md (상/중/하 + 진보적 제안)"| MA_TR["Main Agent 크리틱 판정 (격일 10:30 KST)"]
@@ -72,10 +72,10 @@ flowchart TD
 
     GH --> MA_P["Main Agent 일일 제작 파이프라인 (매일 07:00 Slot 1 / 19:00 Slot 2)"]
     YT -->|"기업로드 25편 중복 체크"| MA_P
-    MA_P -->|"오늘 주제 및 최적 공개 시각 확정"| CA2["channel-analyst 실시간 자문"]
-    CA2 --> SW["script-writer (구어체 대본, 0-1.8초 훅, 팩트체크)"]
+    MA_P -->|"채널 분석 피드백 주입 및 백로그 확정"| CA2["channel-analyst 피드백 루프 동기화"]
+    CA2 --> SW["script-writer (구어체 대본, 0-1.8초 훅, 무한루프·댓글트리거)"]
     SW -->|"초안 대본"| CR_S["critic 사전 대본 검수 (TTS 전)"]
-    CR_S -->|"이탈/어색함/팩트 지적"| MA_DEC["Main Agent 채택/보류/기각 자율 판정"]
+    CR_S -->|"이탈/어색함/채널피드백 미준수 지적"| MA_DEC["Main Agent 채택/보류/기각 자율 판정"]
     MA_DEC --> PROD["TTS + 실사 누끼 + 실제 밈 + 렌더링"]
     PROD --> QA["시각 QA (sheet/stills) + make.py check 9항목 게이트"]
     QA -->|"미통과 시 즉시 수정 후 재검수"| PROD
@@ -89,7 +89,7 @@ flowchart TD
 | 시각 (KST) | 주기 | 담당 주체 | 수행 내용 | 핵심 산출물 / 다음 연결 |
 | :---: | :---: | :--- | :--- | :--- |
 | **`07:00 → 08:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 1** 제작·검수·예약 공개 (`직관 비주얼·원리·스토리형`, 30–45초, `TOP N` 제외) | YouTube `08:30 KST` 전체공개 예약 + `data/upload_schedule.json` |
-| **`09:00`** | 매일 | **`channel-analyst`** | 최근 업로드·VPH·훅 성과·경쟁 트렌드 정량 분석 | `data/channel_insights.md`, `data/channel_metrics.json`, `data/reports/channel_YYYY-MM-DD.md` |
+| **`09:00`** | **격일** | **`channel-analyst`** | 최근 업로드·VPH·훅 성과·경쟁 트렌드 정량 분석 및 폐쇄형 피드백 루프 가동 | `data/channel_insights.md`, `data/channel_metrics.json`, `data/channel_feedback_log.json`, `data/reports/channel_YYYY-MM-DD.md` |
 | **`10:00`** | 격일 | **`critic`** | 엔진·하이브리드 렌더러·지침·대본 전수 감사 + 진보적 제안 (읽기 전용) | `data/reports/critic_YYYY-MM-DD.md` |
 | **`10:30`** | 격일 | **Main Agent** | `critic` 리포트 전 항목 **자율 판정(채택/보류/기각)** → 채택 건 즉시 구현·테스트·푸시 | `engine/`·`docs/`·`AGENTS.md` 업그레이드 + `data/critic_triage_log.json` |
 | **`19:00 → 20:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 2** 제작·검수·예약 공개 (`고관여 서열·비교·논쟁형`, 45–58초, 5–8개 압축) | YouTube `20:30 KST` 전체공개 예약 + `data/upload_schedule.json` |
@@ -100,15 +100,19 @@ flowchart TD
 
 | 발신 | 전달 산출물 | 수신 | 피드백 작용 |
 | :--- | :--- | :--- | :--- |
-| **`channel-analyst`** | `data/channel_metrics.json` (훅 가중치), `data/channel_insights.md` | Main Agent · `script-writer` | 성과 상위 훅 공식과 추천 주제를 차기 슬롯 기획에 자동 반영 |
-| **`script-writer`** | 자연 구어체 대본 초안 (`script.txt` 후보) | `critic` · Main Agent | 0–1.8초 대비 훅·중반 마이크로 훅·지리/수치 팩트 검증 대상으로 전달 |
+| **`channel-analyst`** | `data/channel_metrics.json` (훅 가중치), `data/channel_insights.md`, `data/channel_feedback_log.json` | Main Agent · `script-writer` · `critic` | 성과 상위 훅 공식 강제 주입, 토픽 백로그 자동 갱신, 3대 개선점(무한 루프, 결말 댓글 유도, 시리즈 배지) 제작 게이트화 |
+| **`script-writer`** | 자연 구어체 대본 초안 (`script.txt` 후보) | `critic` · Main Agent | 0–1.8초 대비 훅·중반 마이크로 훅·수미상관 루프·댓글 트리거·지리/수치 팩트 검증 대상으로 전달 |
 | **`critic`** | 사전 대본 지적안 + 격일 `data/reports/critic_YYYY-MM-DD.md` | **Main Agent** | 코드·지침·대본 결함 및 엔진·효과·파이프라인 도약안 제시 (직접 수정 금지) |
 | **Main Agent** | `data/critic_triage_log.json` (판정 기록), 코드/지침 커밋, `data/upload_schedule.json` | 전 에이전트 (`git pull`) | 채택 건을 차기 제작에 즉시 적용하고, 업로드 이력으로 중복·자기잠식을 차단 |
 
 ### 3중 폐쇄형 피드백 루프 & 크리틱 자율 판정 기준
 
-1. **루프 1 — 데이터 → 기획 (일일)**
-   - YouTube 실측 조회수·VPH·좋아요·댓글 → `channel-analyst`가 `hook_weights`와 추천 주제 갱신 → 다음 슬롯의 주제 선정·도입부 설계에 반영됩니다.
+1. **루프 1 — 데이터·분석 → 기획·대본 폐쇄형 피드백 루프 (격일)**
+   - YouTube 실측 조회수·VPH·좋아요·댓글 → `channel-analyst`가 `hook_weights`와 정량 리포트 갱신.
+   - **백로그 자동 동기화**: 추천 5개 주제를 Slot 1/Slot 2 우선순위로 `data/upload_schedule.json`의 `topic_backlog`에 자동 주입 (3일 테마 간격 강제).
+   - **대본 규칙 및 훅 가중치 강제 주입**: `hook_weights` 비권장(`0.20x`) 하드 블록 + 1.3x 이상 상위 훅 오프닝 A/B 1순위 채택.
+   - **품질 게이트 승격**: 3대 개선 포인트(① 수미상관 무한 루프, ② 결말 시청자 댓글 트리거 질문, ③ 정규 시리즈 넘버링 배지)를 `script-writer` 작성 규약 및 `critic` 사전 검수 필수 항목으로 강제 검증.
+   - **피드백 추적 로그 누적**: 조치 결과를 `data/channel_feedback_log.json`에 기록해 다음 제작 사이클에 연속성 보장.
 2. **루프 2 — 비판 → 엔진·규칙 (격일 + 매 제작 시)**
    - `critic`이 대본 초안과 전체 코드베이스를 비판·제안 → **메인 에이전트**가 아래 기준으로 승인 대기 없이 자율 판정해 즉시 코드·규칙을 진화시킵니다.
    - **채택·즉시 반영(`accepted`)**: 리텐션·시각 완성도·안정성·수익창출(YPP) 기여 ROI가 높고 가드레일과 충돌하지 않는 항목 → 즉시 수정 후 `unittest`(+ `web-renderer/` 변경 시 `npm run typecheck`) 100% 통과 시에만 푸시.
@@ -129,7 +133,7 @@ Shorts-geo/
 ├── SKILL.md                     # 엔드-투-엔드 쇼츠 제작 스킬 지침
 ├── make.py                      # 통합 CLI (new, voice, tts, align, words, find, asset, meme, check, sheet, stills, render, final, credits, storyboard, metrics, upload, export-timeline, render-hybrid)
 ├── .agents/agents/
-│   ├── channel-analyst.md       # 일일 채널 성과·VPH·훅 가중치 분석 서브에이전트
+│   ├── channel-analyst.md       # 격일 채널 성과·VPH·훅 가중치 분석 및 피드백 루프 서브에이전트
 │   ├── critic.md                # 격일 감사 + 진보적 제안 + 사전 대본 검수 서브에이전트
 │   └── script-writer.md         # 자연 구어체·고리텐션 쇼츠 대본 작성 서브에이전트
 ├── docs/
@@ -159,8 +163,9 @@ Shorts-geo/
 │   ├── generate_signature_bgm.py # 시그니처 BGM 생성 도구
 │   └── youtube_upload.py        # 무의존성 YouTube Data API v3 재개형 업로더
 ├── data/
-│   ├── channel_insights.md      # 일일 채널 분석 핵심 요약 (자동 갱신)
+│   ├── channel_insights.md      # 격일 채널 분석 핵심 요약 (자동 갱신)
 │   ├── channel_metrics.json     # 채널 VPH·훅 가중치 정량 스냅샷 (자동 갱신)
+│   ├── channel_feedback_log.json # 채널 분석 피드백 루프 액션 추적 로그
 │   ├── upload_schedule.json     # 일일 2슬롯 스케줄, 로테이션 규칙, 트리거 ID, 업로드 이력
 │   ├── critic_triage_log.json   # 메인 에이전트 크리틱 자율 판정 감사 로그
 │   ├── geo/                     # 오프라인 Natural Earth 경계·지명 DB

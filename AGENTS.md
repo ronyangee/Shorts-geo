@@ -38,5 +38,12 @@
    - **3단계 판정 기준**: 모든 항목을 **채택·즉시 반영(`accepted`)** / **보류(`deferred`)** / **기각(`rejected`)** 으로 구분해 리텐션·시각 완성도·안정성·수익화 ROI 근거와 함께 `data/critic_triage_log.json`에 기록합니다.
    - **필수 검증 및 감사 로그**: 코드·지침 반영 건은 반드시 `python3 -m unittest discover -s tests -v`(`web-renderer/` 수정 시 `npm run typecheck` 포함) 100% 통과 후에만 커밋·푸시합니다.
    - **불가침 하드 가드레일**: `engine/assets.py:collect_asset_credits` 무변경 유지, 박스 없는 `Gmarket Sans Bold` 키네틱 자막, `cx = 540` 정중앙 정렬, 그래프 상단 잔배너·지역명 하단 세부 문구 금지, 실사 누끼 네온 후광 금지, `.env` 및 비밀키 커밋 금지는 어떤 제안으로도 우회할 수 없습니다.
+10. **격일 채널 분석 및 폐쇄형 피드백 루프 (Closed-Loop Feedback)**:
+   - **격일 실행 및 연동 체계**: `channel-analyst`는 **격일 09:00 KST**에 실행되어 실측 VPH, 훅 가중치(`data/channel_metrics.json`), 정량·정성 보고서(`data/channel_insights.md`)를 도출하고, 이를 다음 4대 경로로 즉시 강제 연동합니다.
+   - **1) 기획 루프 (토픽 백로그 자동 주입)**: 추천된 5개 주제를 `data/upload_schedule.json`의 `topic_backlog`에 Slot 1(비주얼/원리/스토리)과 Slot 2(서열/비교/논쟁) 우선순위로 즉시 동기화하고, 동일 테마 최소 3일(6슬롯) 간격 규칙을 자동 점검합니다.
+   - **2) 제작 루프 (훅 가중치 & 금지 룰 강제 주입)**: `hook_weights` 1.0 미만(비권장 0.20x)인 항목(`disconnected_foreign_oddity`, `overcrowded_top10_list`)은 `script-writer` 대본 기획에서 원천 차단하고, 1.3x 이상 상위 훅(`brand_university_authority`, `comparison_scale`, `architecture_skyline`)을 오프닝 A/B 훅 1순위로 채택합니다.
+   - **3) 품질 게이트 루프 (3대 개선 포인트의 QA 승격)**: 분석에서 도출된 핵심 개선점(① 수미상관 무한 루프 대본 구조, ② 결말 시청자 댓글 유도 질문 배치, ③ 정규 시리즈 넘버링 배지)을 `script-writer` 작성 규약 및 `critic` 사전 대본 검수 0순위 항목으로 승격시켜 매 슬롯 제작 시 강제 검증합니다.
+   - **4) 피드백 추적 로그 (`data/channel_feedback_log.json`)**: 격일 분석마다 도출된 인사이트와 실제 조치 내역(반영된 슬롯/프로젝트/규칙)을 누적 기록하여 피드백 반영의 완결성을 보장합니다.
+
 
 

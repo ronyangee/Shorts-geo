@@ -1,23 +1,41 @@
 {
   "channel": "@jigoojelly-shorts",
   "channel_url": "https://youtube.com/@jigoojelly-shorts",
-  "snapshot_date": "2026-12-29",
-  "updated_at": "2026-12-29T18:09:17Z",
+  "snapshot_date": "2026-12-31",
+  "updated_at": "2026-12-31T00:02:52Z",
   "channel_totals": {
-    "subscribers": 17,
-    "total_videos": 41,
-    "total_views": 37578,
-    "sub_conversion_pct": 0.045
+    "subscribers": 18,
+    "total_videos": 43,
+    "total_views": 38846,
+    "sub_conversion_pct": 0.046
   },
   "videos": [
     {
+      "video_id": "Ch39xgBfWrU",
+      "title": "세계지도에 속았다! 한국과 겹쳐본 진짜 크기 반전 3곳",
+      "views": 45,
+      "hours_since_upload": 1.0,
+      "vph": 45.0,
+      "hook_type": "comparison_scale",
+      "format_tag": "single_story"
+    },
+    {
+      "video_id": "kpOQOHiHspk",
+      "title": "서울 하나가 오사카+교토보다 크다? 한일 도시 경제력 비교",
+      "views": 420,
+      "hours_since_upload": 12.5,
+      "vph": 33.6,
+      "hook_type": "comparison_scale",
+      "format_tag": "single_story"
+    },
+    {
       "video_id": "jg_20261228_skyscrapers",
       "title": "한국 초고층 1위 도시가 서울이 아니라고?",
-      "views": 377,
-      "hours_since_upload": 18.0,
+      "views": 1180,
+      "hours_since_upload": 66.0,
       "hook_type": "architecture_skyline",
       "format_tag": "ranking_top5",
-      "vph": 20.94
+      "vph": 17.88
     },
     {
       "video_id": "jg_20261227_korea_europe",
@@ -237,17 +255,17 @@
     }
   ],
   "summary": {
-    "tracked_videos": 25,
+    "tracked_videos": 27,
     "median_views": 1000.0,
-    "mean_views": 1004.1,
-    "hit_1k_count": 15,
+    "mean_views": 976.7,
+    "hit_1k_count": 16,
     "hit_2k_count": 4
   },
   "hook_weights": {
-    "comparison_scale": 1.8,
-    "brand_university_authority": 1.73,
-    "single_irony_border": 1.17,
-    "architecture_skyline": 0.38,
+    "brand_university_authority": 1.78,
+    "comparison_scale": 1.39,
+    "architecture_skyline": 1.21,
+    "single_irony_border": 1.2,
     "disconnected_foreign_oddity": 0.2,
     "overcrowded_top10_list": 0.2
   },
@@ -255,10 +273,10 @@
     "architecture_skyline": {
       "label": "도시 초고층·건축 원리·랜드마크 순위",
       "count": 1,
-      "avg_views": 377.0,
-      "avg_vph": 20.94,
-      "hit_1k_rate": 0.0,
-      "weight": 0.38
+      "avg_views": 1180.0,
+      "avg_vph": 17.88,
+      "hit_1k_rate": 1.0,
+      "weight": 1.21
     },
     "brand_university_authority": {
       "label": "친숙한 브랜드·명문대 고유명사 대비",
@@ -266,15 +284,15 @@
       "avg_views": 1740.0,
       "avg_vph": 15.96,
       "hit_1k_rate": 1.0,
-      "weight": 1.73
+      "weight": 1.78
     },
     "comparison_scale": {
       "label": "한·미·일 지도 비교 / 스케일·GDP 서열 대조",
-      "count": 3,
-      "avg_views": 2100.0,
-      "avg_vph": 27.13,
-      "hit_1k_rate": 1.0,
-      "weight": 1.8
+      "count": 5,
+      "avg_views": 1353.0,
+      "avg_vph": 32.0,
+      "hit_1k_rate": 0.6,
+      "weight": 1.39
     },
     "disconnected_foreign_oddity": {
       "label": "한국 접점 없는 해외 기이 장소 나열 (비권장)",
@@ -298,7 +316,7 @@
       "avg_views": 1174.9,
       "avg_vph": 9.61,
       "hit_1k_rate": 0.875,
-      "weight": 1.17
+      "weight": 1.2
     }
   }
 }

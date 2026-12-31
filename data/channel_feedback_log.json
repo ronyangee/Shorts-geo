@@ -1,0 +1,45 @@
+{
+  "channel": "@jigoojelly-shorts",
+  "cadence": "bidaily (09:00 KST every 2 days)",
+  "purpose": "Channel analysis feedback loop tracking — connects quantitative metrics, qualitative insights, and action items directly to topic backlog, script guidelines, and production QA.",
+  "feedback_mechanisms": {
+    "backlog_sync": "추천 주제 5개를 Slot 1(비주얼·원리·스토리)과 Slot 2(서열·비교·논쟁)로 분류하여 data/upload_schedule.json topic_backlog에 자동 주입 (동일 테마 3일/6슬롯 간격 준수)",
+    "hook_weight_enforcement": "hook_weights 1.0 미만(비권장 0.20x) 하드 블록, 1.3x 이상 상위 훅(brand_university_authority, comparison_scale, architecture_skyline)을 대본 오프닝 A/B 1순위로 채택",
+    "retention_gates": "도출된 3대 개선 포인트를 script-writer 대본 작성 규약 및 critic 사전 대본 검수 필수 게이트로 승격",
+    "metadata_hygiene": "제목 25–35자 이내, 해시태그 3–4개 상한, 정규 시리즈 넘버링 배지([세계 서열 지도 #N], [진짜 크기 비교 #N]) 부여"
+  },
+  "entries": [
+    {
+      "report_date": "2026-12-29",
+      "report_file": "data/reports/channel_2026-12-29.md",
+      "status": "applied",
+      "key_insights": [
+        "1기 해외 기이 장소 나열(#20–#25, 12–61회) AI 양산형 인식 참패 분석",
+        "2기 비교·서열·브랜드 포맷(19편 중 15편 1K+) 입증",
+        "날짜 제목 3편 및 제목 잘림 메타데이터 결함 식별"
+      ],
+      "actions_taken": [
+        "Slot 2 신규 기획: '서울 하나가 오사카+교토보다 크다? 한일 도시 경제력 비교' (kpOQOHiHspk, 12/30 20:30 KST 예약 발행 완료)",
+        "Slot 1 신규 기획: '세계지도에 속았다! 한국과 겹쳐본 진짜 크기 반전 3곳' (Ch39xgBfWrU, 12/31 08:30 KST 예약 발행 완료)",
+        "메타데이터 위생 규칙(25–35자 훅 제목 + 3–4개 해시태그 제한) 스타일 가이드 및 제작 파이프라인 탑재"
+      ]
+    },
+    {
+      "report_date": "2026-12-31",
+      "report_file": "data/reports/channel_2026-12-31.md",
+      "status": "applied",
+      "key_insights": [
+        "한국 초고층 1위 도시 1,180회 안착 확인 (architecture_skyline 훅 가중치 0.38x -> 1.21x 급상승, 2026 유튜브 연말 결산 '신비한 건축사전' 흥행 트렌드와 일치)",
+        "2.6K 시드 풀 천장 돌파를 위해 무한 루프(Endless Loop) 수미상관 구조 및 결말 시청자 댓글 트리거 필수",
+        "구독 전환율(0.046%) 타개를 위한 정규 시리즈 넘버링 배지 표기 필요",
+        "채널 분석 주기 격일(09:00 KST */2) 최적화 필요"
+      ],
+      "actions_taken": [
+        "upload_schedule.json topic_backlog 5개 주제 최신화 (1순위: 롯데월드타워 태풍 댐퍼 원리, 2순위: 한국 GDP vs 미국 1개 주, 3순위: 바를러나사우 국경 마을, 4순위: 수도권 vs 도쿄권 카토그램, 5순위: 남극 대륙 vs 한국 크기 비교 #2)",
+        "script-writer.md 및 critic.md에 무한 루프 수미상관 구조 + 결말 댓글 유도 질문 + 정규 시리즈 배지 필수 검증 규칙 추가",
+        "upload_schedule.json 및 channel-analyst.md 분석 주기를 격일(09:00 KST every 2 days)로 갱신",
+        "채널 피드백 추적 로그(data/channel_feedback_log.json) 신설"
+      ]
+    }
+  ]
+}
