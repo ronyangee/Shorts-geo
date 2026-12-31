@@ -8,7 +8,7 @@
       "title": "Final Soliloquy",
       "artist": "Asher Fulero",
       "mood": ["editorial", "documentary", "history", "contemplative"],
-      "default_gain_db": -17.0
+      "default_gain_db": -14.5
     },
     {
       "id": "documentary",
@@ -16,7 +16,7 @@
       "title": "No.2 Remembering Her",
       "artist": "Esther Abrami",
       "mood": ["history", "storytelling", "strings", "melancholic"],
-      "default_gain_db": -17.0
+      "default_gain_db": -14.5
     },
     {
       "id": "mystery",
@@ -24,7 +24,7 @@
       "title": "Phantom",
       "artist": "Density & Time",
       "mood": ["mystery", "geopolitics", "uneasy", "suspense"],
-      "default_gain_db": -18.0
+      "default_gain_db": -15.5
     },
     {
       "id": "tension",
@@ -32,7 +32,7 @@
       "title": "Heartbeat Of The Wind",
       "artist": "Asher Fulero",
       "mood": ["tension", "drama", "conflict", "sad"],
-      "default_gain_db": -18.0
+      "default_gain_db": -15.5
     },
     {
       "id": "christmas",
@@ -40,7 +40,7 @@
       "title": "Jingle Bells & Merry Christmas (Public Domain Carol Medley)",
       "artist": "Atlas Shorts Public Domain Arrangement",
       "mood": ["christmas", "holiday", "festive", "carol", "winter"],
-      "default_gain_db": -15.5
+      "default_gain_db": -12.5
     },
     {
       "id": "signature",
@@ -48,7 +48,7 @@
       "title": "Atlas Curiosity (Channel Signature — Playful Mystery Pizzicato)",
       "artist": "Atlas Shorts Original Composition (100% Royalty-Free)",
       "mood": ["signature", "playful", "mystery", "curious", "cheeky", "default"],
-      "default_gain_db": -15.5
+      "default_gain_db": -12.5
     }
   ]
 }

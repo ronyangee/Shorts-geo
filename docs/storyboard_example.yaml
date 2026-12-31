@@ -4,7 +4,7 @@ height: 1920
 fps: 30
 tile_provider: s2
 attribution: true
-music: ["signature", -15.5]
+music: ["signature", -12.5]
 duck_bgm: true
 beat_sync: true
 bpm: 108.0

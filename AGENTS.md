@@ -25,7 +25,7 @@
    - `make.py final` 전 반드시 `make.py sheet <project>` + 핵심 시점의 `make.py stills <project> <t...>`로 시각 검수하고, `make.py check <project>`의 **9항목 게이트**(길이·용량·훅·CTA·밈·로열티프리 BGM·메타데이터/AI표시·세이프존 프레이밍·**실제 MP4 AAC 오디오 및 음량 검증**)를 통과합니다.
    - `TILE_PROVIDER = "s2"` + `ATTRIBUTION = True` 및 `out/<project>_credits.txt` 출력을 유지합니다.
 7. **채널 시그니처 BGM · 깔끔한 실사 빌딩 누끼 · 미니멀 출고 아티팩트**:
-   - 기본 BGM은 채널 시그니처 트랙 `MUSIC = ("signature", -15.5)` (`assets/music/signature_mystery.mp3` — 미스터리하면서 장난스러운 피치카토/마림바, 보이스오버 대역 컷)를 사용합니다.
+   - 기본 BGM은 채널 시그니처 트랙 `MUSIC = ("signature", -12.5)` (`assets/music/signature_mystery.mp3` — 미스터리하면서 장난스러운 피치카토/마림바, 보이스오버 대역 컷)를 사용합니다.
    - 실사 건물 누끼(컷아웃)를 지도에 올릴 때는 **건물 주변의 네온 그라데이션 후광(rim glow)·발광 패드·반짝이(sparkle/beacon)를 절대 넣지 않고**, 자연스러운 지면 접촉 그림자·투영 그림자만으로 선명하고 사실적으로 연출합니다.
    - 사용자에게 제공하는 최종 아티팩트(`.md`)에는 **영상 본체와 바로 복사·붙여넣기 할 수 있는 제목 + 해시태그만** 간결하게 담습니다.
 8. **재발 방지 체크리스트 (Ep.10·Ep.11 교훈)**:

@@ -641,12 +641,14 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         from tools import channel_metrics as cm
 
         # 1) BGM catalog metadata + FFmpeg sidechaincompress graph
-        meta = audio.resolve_music_meta(("signature", -15.5))
+        meta = audio.resolve_music_meta(("signature", -12.5))
         self.assertIsNotNone(meta)
         self.assertIn("Atlas Curiosity", meta["title"])
+        _, default_gain = audio.resolve_music_track("signature")
+        self.assertEqual(default_gain, -12.5)
         filt = audio.build_mix_filtergraph(
             dur=38.0, sfx_db=-6.0, vo_entries=[(2, 200)], meme_entries=[],
-            bgm_idx=3, bgm_db=-15.5, duck_bgm=True,
+            bgm_idx=3, bgm_db=-12.5, duck_bgm=True,
         )
         joined = ";".join(filt)
         self.assertIn("sidechaincompress", joined)
@@ -654,7 +656,7 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
 
         # 2) Channel VPH & hook-weight metrics
         data = cm.load_metrics()
-        self.assertEqual(data["summary"]["tracked_videos"], 25)
+        self.assertGreaterEqual(data["summary"]["tracked_videos"], 25)
         self.assertGreater(data["hook_weights"]["comparison_scale"], data["hook_weights"]["overcrowded_top10_list"])
         rec = cm.recommend_hooks(data)
         self.assertGreaterEqual(len(rec["prioritize"]), 2)

@@ -648,11 +648,11 @@ def resolve_music_meta(music_spec) -> dict | None:
 def resolve_music_track(music_spec) -> tuple[str | None, float]:
     """Resolves a mood ID ('signature' | 'contemplative' | 'documentary' | 'mystery' | 'tension' | 'christmas') or file path."""
     if not music_spec:
-        return None, -18.0
+        return None, -15.5
     if isinstance(music_spec, (tuple, list)):
         key, gain_db = str(music_spec[0]), float(music_spec[1])
     else:
-        key, gain_db = str(music_spec), -18.0
+        key, gain_db = str(music_spec), -15.5
 
     if os.path.exists(key):
         return key, gain_db
@@ -661,7 +661,7 @@ def resolve_music_track(music_spec) -> tuple[str | None, float]:
     if tr:
         fp = os.path.join(ROOT, "assets", "music", tr["file"])
         if os.path.exists(fp):
-            return fp, gain_db if isinstance(music_spec, (tuple, list)) else float(tr.get("default_gain_db", -18.0))
+            return fp, gain_db if isinstance(music_spec, (tuple, list)) else float(tr.get("default_gain_db", -15.5))
     return None, gain_db
 
 
@@ -708,7 +708,7 @@ def build_mix_filtergraph(
                     + f"amix=inputs={len(vo_labels)}:normalize=0:duration=longest,asplit=2[vo_mix][vo_sc]"
                 )
             filt.append(
-                "[m_raw][vo_sc]sidechaincompress=threshold=0.025:ratio=4.5:attack=18:release=260:makeup=1:level_sc=1[m]"
+                "[m_raw][vo_sc]sidechaincompress=threshold=0.05:ratio=2.4:attack=18:release=240:makeup=1:level_sc=1[m]"
             )
             final_labels.extend(["[vo_mix]", "[m]"])
         else:

@@ -61,11 +61,11 @@ def load_storyboard_module(yaml_path: str, variant: str | None = None) -> Module
     mod.DUCK_BGM = bool(cfg.get("duck_bgm", True))
 
     # Resolve BGM spec
-    music_cfg = cfg.get("music", ["signature", -15.5])
+    music_cfg = cfg.get("music", ["signature", -12.5])
     if isinstance(music_cfg, list) and len(music_cfg) >= 2:
         mod.MUSIC = (str(music_cfg[0]), float(music_cfg[1]))
     elif isinstance(music_cfg, str):
-        mod.MUSIC = (music_cfg, -15.5)
+        mod.MUSIC = (music_cfg, -12.5)
     else:
         mod.MUSIC = None
 

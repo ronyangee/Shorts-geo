@@ -109,7 +109,7 @@ def cmd_new(a) -> None:
                 "W, H, FPS = 1080, 1920, 30\n"
                 'TILE_PROVIDER = "s2"\n'
                 "ATTRIBUTION = True\n"
-                'MUSIC = ("signature", -15.5)\n'
+                'MUSIC = ("signature", -12.5)\n'
                 'HOOK_LINES = ("첫 줄 8~12자", "핵심 반전 훅?!")\n'
                 "VW = Words(os.path.join(HERE, 'vo', 'words.json'), offset=0.20)\n"
                 "VO = [(find_vo(HERE), 0.20)]\n"

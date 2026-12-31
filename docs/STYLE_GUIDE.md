@@ -102,8 +102,8 @@ Atlas Shorts는 **대시보드 없는 깨끗한 에디토리얼 다큐멘터리 
 ## 4. 채널 시그니처 BGM(사이드체인 덕킹·108 BPM 싱크) & 실제 리액션 밈 (`engine/audio.py` × `engine/memes.py`)
 
 - **채널 시그니처 BGM & 방송급 사이드체인 덕킹**:
-  - 기본 BGM은 `MUSIC = ("signature", -15.0)` (`assets/music/signature_mystery.mp3`, 108 BPM 미스터리·장난스러운 피치카토/마림바 오리지널 트랙)을 사용합니다.
-  - `engine/audio.py:mix_project()`는 내레이션 및 밈 오디오 발화 시 FFmpeg `sidechaincompress`로 BGM을 자동 덕킹(`4–5 dB`)하고 무음 호흡에서 자연스럽게 복원하며, `engine/timing.py:snap_to_beat(..., bpm=108.0)`으로 주요 등장 비트를 음악 박자에 정렬할 수 있습니다.
+  - 기본 BGM은 `MUSIC = ("signature", -12.5)` (`assets/music/signature_mystery.mp3`, 108 BPM 미스터리·장난스러운 피치카토/마림바 오리지널 트랙)을 사용합니다.
+  - `engine/audio.py:mix_project()`는 내레이션 및 밈 오디오 발화 시 FFmpeg `sidechaincompress`로 BGM을 자연스럽게 자동 덕킹(`3–4 dB`)하고 무음 호흡에서 복원하며, `engine/timing.py:snap_to_beat(..., bpm=108.0)`으로 주요 등장 비트를 음악 박자에 정렬할 수 있습니다.
 - **실제 밈 소스 & 밈 전용 효과음**:
   1. **GIPHY API / Vlipsy / 로컬 클립**: `make.py meme search` → `preview` 시각 검수 → `fetch` (`.meme.json` 크레딧 자동 저장). **AI 생성 이미지를 실제 밈으로 대체 금지.**
   2. `MEMES`의 `sfx` 필드(`"what"`, `"bwek"`, `"applause"`, `"vine_boom"` 등) 자동 믹싱, 총 밈 비중 **≤ 20%**, 단일 클립 **≤ 3.5초** 준수.

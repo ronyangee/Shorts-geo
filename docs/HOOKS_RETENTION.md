@@ -33,7 +33,7 @@
 | **TOP 4–5 랭킹·건축 해설형** | **42–52초** | 70–95단어 (공백 제외 230–300자) | 도시·건물별 1채씩 변주 등장 + 중반 마이크로 훅 필수 |
 | **하드 마진 / 절대 상한** | **`≤ 58.0초`** (절대 상한 **`60.0초`**) | 최대 105단어 이하 | 60초 초과 시 Content ID 단 1건에도 전 세계 전면 차단 위험 |
 
-- **🚨 60초 하드 캡 & 시그니처 BGM 원칙**: 60초를 1초라도 초과(1–3분 쇼츠)하면 음원 Content ID 클레임 단 1건만으로 **전 세계 재생·추천 전면 차단(Blocked globally)** 리스크가 발생합니다. 따라서 Atlas Shorts는 **`MAX_DURATION_SEC = 60.0` (권장 안전 마진 `≤ 58.0s`)** 을 강제하며, 모든 BGM은 자체 제작 채널 시그니처 트랙(`MUSIC = ("signature", -15.0)`) 또는 로열티 프리 **YouTube Audio Library** 내장 트랙(`assets/music/CATALOG.json`)만 사용합니다.
+- **🚨 60초 하드 캡 & 시그니처 BGM 원칙**: 60초를 1초라도 초과(1–3분 쇼츠)하면 음원 Content ID 클레임 단 1건만으로 **전 세계 재생·추천 전면 차단(Blocked globally)** 리스크가 발생합니다. 따라서 Atlas Shorts는 **`MAX_DURATION_SEC = 60.0` (권장 안전 마진 `≤ 58.0s`)** 을 강제하며, 모든 BGM은 자체 제작 채널 시그니처 트랙(`MUSIC = ("signature", -12.5)`) 또는 로열티 프리 **YouTube Audio Library** 내장 트랙(`assets/music/CATALOG.json`)만 사용합니다.
 
 ```text
 [0.0 – 2.5초]   HOOK          : 결과/반전 선노출 + 3중 일치 대형 Gmarket 타이틀 + boom/punch
