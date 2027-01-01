@@ -2,7 +2,7 @@
   "channel": "@jigoojelly-shorts",
   "channel_id": "UCQ8_sUAqnVLt4fppLlVbrtg",
   "timezone": "Asia/Seoul",
-  "updated_at": "2026-12-30T17:50:00+09:00",
+  "updated_at": "2027-01-01T09:32:00+09:00",
   "cadence": "2_per_day",
   "start_date": "2026-12-31",
   "min_gap_hours": 12,
@@ -55,24 +55,17 @@
       "note": "korea_japan_grdp(12/30)와 최소 3일(6슬롯) 간격 유지 후 배정 (1/2 또는 1/3 예정)"
     },
     {
-      "slot": 1,
-      "theme": "국경·지리 반전 스토리",
-      "title_idea": "거실은 네덜란드, 화장실은 벨기에? 세상에서 가장 황당한 국경 마을에 사는 법 (바를러나사우)",
-      "priority": 3,
-      "source": "channel_insights_2026-12-31"
-    },
-    {
       "slot": 2,
       "theme": "카토그램 충격 비교",
       "title_idea": "한국 수도권 vs 일본 도쿄권, 인구 지도로 겹쳐보니 충격적인 진짜 차이",
-      "priority": 4,
+      "priority": 3,
       "source": "channel_insights_2026-12-31"
     },
     {
       "slot": 1,
       "theme": "지도 크기 오버레이",
       "title_idea": "세계지도에 속았다! 남극 대륙을 한국 지도 위에 얹으면 생기는 일 (진짜 크기 비교 2탄)",
-      "priority": 5,
+      "priority": 4,
       "source": "channel_insights_2026-12-31",
       "note": "mercator_true_size_korea(12/31)와 최소 3일(6슬롯) 간격 유지"
     }
@@ -110,6 +103,17 @@
       "publish_at_kst": "2026-12-31T20:30:00+09:00",
       "publish_at_utc": "2026-12-31T11:30:00Z",
       "theme": "글로벌 완성차 브랜드 서열 TOP 5"
+    },
+    {
+      "slug": "baarle_nassau_border_town",
+      "slot": 1,
+      "video_id": "A5haizLf46U",
+      "url": "https://youtube.com/shorts/A5haizLf46U",
+      "title": "거실은 네덜란드, 화장실은 벨기에? 집을 가로지른 국경 마을",
+      "privacy_status": "public",
+      "publish_at_kst": "2027-01-01T09:31:17+09:00",
+      "publish_at_utc": "2027-01-01T00:31:17Z",
+      "theme": "국경·지리 반전 스토리 (바를러나사우·헤르토흐)"
     }
   ],
   "automation_triggers": {
