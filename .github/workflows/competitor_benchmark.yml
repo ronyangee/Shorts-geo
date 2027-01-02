@@ -1,0 +1,103 @@
+name: Competitor Shorts Benchmark
+
+on:
+  schedule:
+    # Runs at 09:45 KST (00:45 UTC) every 2 days, 15 min before critic audit (10:00 KST)
+    - cron: "45 0 */2 * *"
+  workflow_dispatch:
+    inputs:
+      channel_id:
+        description: "Optional YouTube channel ID, @handle, or name"
+        required: false
+        default: ""
+      video_url:
+        description: "Optional explicit YouTube Shorts URL or ID"
+        required: false
+        default: ""
+      per_channel:
+        description: "Top recent Shorts per channel"
+        required: false
+        default: "1"
+      max_total:
+        description: "Hard cap on total videos analyzed"
+        required: false
+        default: "3"
+
+concurrency:
+  group: competitor-benchmark
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  analyze-competitors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure runtime secrets (.env)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          set +x
+          umask 077
+          python3 - <<'PY'
+          import os
+          keys = [
+              "GEMINI_API_KEY",
+              "YOUTUBE_CLIENT_ID",
+              "YOUTUBE_CLIENT_SECRET",
+              "YOUTUBE_REFRESH_TOKEN",
+          ]
+          lines = [f"{k}={os.environ.get(k, '')}" for k in keys if os.environ.get(k)]
+          with open(".env", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          print(f"[benchmark-ci] wrote {len(lines)} secret key(s) to .env (values redacted)")
+          PY
+
+      - name: Run Gemini multimodal competitor analysis
+        env:
+          INPUT_CHANNEL: ${{ github.event.inputs.channel_id }}
+          INPUT_URL: ${{ github.event.inputs.video_url }}
+          INPUT_PER_CH: ${{ github.event.inputs.per_channel }}
+          INPUT_MAX: ${{ github.event.inputs.max_total }}
+        run: |
+          ARGS=()
+          if [ -n "$INPUT_URL" ]; then
+            ARGS+=(--url "$INPUT_URL")
+          elif [ -n "$INPUT_CHANNEL" ]; then
+            ARGS+=(--channel "$INPUT_CHANNEL")
+          else
+            ARGS+=(--all)
+          fi
+          PER_CH="${INPUT_PER_CH:-1}"
+          MAX_T="${INPUT_MAX:-3}"
+          ARGS+=(--per-channel "$PER_CH" --max-total "$MAX_T")
+          python3 tools/competitor_benchmark.py "${ARGS[@]}"
+
+      - name: Clean .env & commit analysis report
+        run: |
+          rm -f .env
+          git config user.name "atlas-geo-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/reports/competitor_video_analysis.json data/reports/competitor_video_analysis.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(critic): refresh competitor Shorts multimodal analysis"
+            git pull --rebase origin main
+            git push origin main
+          else
+            echo "[benchmark-ci] no changes to commit"
+          fi

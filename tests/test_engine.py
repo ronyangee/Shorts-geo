@@ -1011,6 +1011,111 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
         self.assertIn("linear=true", fg_lin)
         self.assertIn("measured_I=-18.42", fg_lin)
 
+    def test_competitor_benchmark_helpers_and_gemini_fallback(self):
+        import io
+        import json
+        import urllib.error
+        from unittest import mock
+        from tools import competitor_benchmark as cb
+
+        # 1) URL normalization across Shorts, watch, youtu.be, and bare ID
+        for ref in (
+            "https://www.youtube.com/shorts/UKhyH6_XGxI",
+            "https://www.youtube.com/watch?v=UKhyH6_XGxI&t=5s",
+            "https://youtu.be/UKhyH6_XGxI",
+            "UKhyH6_XGxI",
+        ):
+            vid, can_url = cb.normalize_youtube_url(ref)
+            self.assertEqual(vid, "UKhyH6_XGxI")
+            self.assertEqual(can_url, "https://www.youtube.com/watch?v=UKhyH6_XGxI")
+        with self.assertRaises(ValueError):
+            cb.normalize_youtube_url("https://example.com/not-youtube")
+
+        # 2) ISO-8601 duration parsing & tilde sanitization
+        self.assertEqual(cb.parse_iso8601_duration("PT1M43S"), 103)
+        self.assertEqual(cb.parse_iso8601_duration("PT58S"), 58)
+        self.assertEqual(cb.parse_iso8601_duration("PT1H2M3S"), 3723)
+        self.assertNotIn("~", cb.sanitize_md("0~3초 훅"))
+
+        # 3) Gemini multimodal request payload + HTTP 503 fallback + secret redaction
+        class _Resp:
+            def __init__(self, payload: dict):
+                self._b = json.dumps(payload).encode("utf-8")
+
+            def read(self) -> bytes:
+                return self._b
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        sent = []
+
+        def _fake_gemini(req, timeout=120.0):
+            sent.append((req.full_url, json.loads(req.data.decode("utf-8"))))
+            if len(sent) == 1:
+                raise urllib.error.HTTPError(
+                    req.full_url, 503, "Unavailable", {}, io.BytesIO(b"secret_test_key overloaded"),
+                )
+            return _Resp(
+                {
+                    "candidates": [{"content": {"parts": [{"text": "0~3초 훅 분석 결과"}]}}],
+                    "usageMetadata": {"totalTokenCount": 1234},
+                }
+            )
+
+        with mock.patch("urllib.request.urlopen", side_effect=_fake_gemini):
+            out = cb.analyze_youtube_short(
+                "https://www.youtube.com/shorts/UKhyH6_XGxI",
+                title="구슬 1000개",
+                channel_name="책읽는 부엉이들",
+                views=133283,
+                duration_s=58,
+                models=("model-a", "model-b"),
+                api_key="secret_test_key",
+            )
+        self.assertEqual(out["model_used"], "model-b")
+        self.assertEqual(out["analysis_md"], "0–3초 훅 분석 결과")
+        self.assertEqual(sent[0][1]["contents"][0]["parts"][0]["file_data"]["file_uri"], "https://www.youtube.com/watch?v=UKhyH6_XGxI")
+        self.assertEqual(len(sent), 2)
+
+        # Ensure API key is never exposed in aggregated failure error messages
+        def _always_503(req, timeout=120.0):
+            raise urllib.error.HTTPError(req.full_url, 503, "Unavailable", {}, io.BytesIO(b"key=secret_test_key"))
+
+        with mock.patch("urllib.request.urlopen", side_effect=_always_503):
+            with self.assertRaises(RuntimeError) as ctx:
+                cb.analyze_youtube_short("UKhyH6_XGxI", models=("model-a",), api_key="secret_test_key")
+        self.assertNotIn("secret_test_key", str(ctx.exception))
+
+        # 4) Channel top Shorts filtering (<=180s) and descending view sort
+        def _fake_yt(url, tok):
+            if url.startswith("channels?"):
+                return {
+                    "items": [{
+                        "id": "UC123",
+                        "snippet": {"title": "테스트 채널", "customUrl": "@test"},
+                        "statistics": {"subscriberCount": "1000", "viewCount": "50000", "videoCount": "10"},
+                        "contentDetails": {"relatedPlaylists": {"uploads": "UU123"}},
+                    }]
+                }
+            if url.startswith("playlistItems?"):
+                return {"items": [{"contentDetails": {"videoId": "v1"}}, {"contentDetails": {"videoId": "v2"}}, {"contentDetails": {"videoId": "v3"}}]}
+            return {
+                "items": [
+                    {"id": "v1", "snippet": {"title": "long"}, "statistics": {"viewCount": "999999"}, "contentDetails": {"duration": "PT10M"}},
+                    {"id": "v2", "snippet": {"title": "short_low"}, "statistics": {"viewCount": "1000"}, "contentDetails": {"duration": "PT50S"}},
+                    {"id": "v3", "snippet": {"title": "short_high"}, "statistics": {"viewCount": "50000"}, "contentDetails": {"duration": "PT1M10S"}},
+                ]
+            }
+
+        with mock.patch.object(cb, "_yt_get", side_effect=_fake_yt):
+            ch_info, top = cb.fetch_channel_top_shorts("UC123", "tok", top_k=2, max_duration_s=180)
+        self.assertEqual(ch_info["subscribers"], 1000)
+        self.assertEqual([v["video_id"] for v in top], ["v3", "v2"])
+
 
 if __name__ == "__main__":
     unittest.main()

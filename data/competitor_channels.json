@@ -1,0 +1,40 @@
+{
+  "updated_at": "2027-01-03T01:15:00+09:00",
+  "default_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.7-flash",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen"
+  ],
+  "channels": [
+    {
+      "id": "UCwLzXGrHoGDgDiWEhM060TQ",
+      "name": "책읽는 부엉이들",
+      "handle": "@궁금q",
+      "focus": "기하학·지도 사고실험 & 물리 시뮬레이션 쇼츠 (1.47천만 뷰)",
+      "enabled": true
+    },
+    {
+      "id": "UCcBAt8IFipZuge3NEDDG0NQ",
+      "name": "맵리지 Mapledge",
+      "handle": "@맵리지mapledge",
+      "focus": "실사 누끼·브랜드 콜라주·2.5D 지도 스토리텔링 (1.26억 뷰)",
+      "enabled": true
+    },
+    {
+      "id": "UCvrywxbPcrQcFFDQOxbJTFA",
+      "name": "지도 밖의 역사",
+      "handle": "@지도_밖의_역사",
+      "focus": "지정학·역사 지도 스토리텔링 (7.84천만 뷰)",
+      "enabled": true
+    },
+    {
+      "id": "UCxDnoRTT0ZJPWNVdVz3Db2g",
+      "name": "끝에서 끝까지",
+      "handle": "@끝에서끝까지-k4k",
+      "focus": "지리·순위 비교 쇼츠 (1.43천만 뷰)",
+      "enabled": false
+    }
+  ]
+}

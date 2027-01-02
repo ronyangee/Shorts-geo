@@ -91,7 +91,8 @@ flowchart TD
 | :---: | :---: | :--- | :--- | :--- |
 | **`07:00 → 08:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 1 (아침 출근)** 제작·9:16 썸네일·검수·예약 공개 (`직관 비주얼·원리·스토리형`, 32–42초, `TOP N` 제외) | YouTube `08:30 KST` 전체공개 예약 + 맞춤 썸네일 + `data/upload_schedule.json` |
 | **`09:00`** | **격일** | **`channel-analyst`** | 최근 업로드·VPH·훅 성과·경쟁 트렌드 정량 분석 및 폐쇄형 피드백 루프 가동 | `data/channel_insights.md`, `data/channel_metrics.json`, `data/channel_feedback_log.json`, `data/reports/channel_YYYY-MM-DD.md` |
-| **`10:00`** | 격일 | **`critic`** | 엔진·지침·대본 전수 감사 + **경쟁 지도 쇼츠 채널 브라우징 벤치마킹** + 진보적 제안 (읽기 전용) | `data/reports/critic_YYYY-MM-DD.md` |
+| **`09:45`** | **격일** | **GitHub Actions** (`competitor_benchmark.yml`) | 추적 경쟁 채널(`data/competitor_channels.json`) 인기 쇼츠 **Gemini 멀티모달(영상+음성+자막+BGM/SFX)** 자동 분석 | `data/reports/competitor_video_analysis.json`, `data/reports/competitor_video_analysis.md` |
+| **`10:00`** | 격일 | **`critic`** | 엔진·지침·대본 전수 감사 + **`competitor_video_analysis.md` 기반 경쟁 지도 쇼츠 벤치마킹** (브라우징 보강) + 진보적 제안 (읽기 전용) | `data/reports/critic_YYYY-MM-DD.md` |
 | **`10:30`** | 격일 | **Main Agent** | `critic` 리포트 전 항목 **자율 판정(채택/보류/기각)** → 채택 건 즉시 구현·테스트·푸시 | `engine/`·`docs/`·`AGENTS.md` 업그레이드 + `data/critic_triage_log.json` |
 | **`12:00 → 13:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 2 (점심·오후 휴식)** 제작·9:16 썸네일·검수·예약 공개 (`친숙한 브랜드·대학·도시 1:1 / TOP 5 대결형`, 38–48초, `1.54x–1.78x` 검증 포맷) | YouTube `13:30 KST` 전체공개 예약 + 맞춤 썸네일 + `data/upload_schedule.json` |
 | **`19:00 → 20:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 3 (저녁 프라임)** 제작·9:16 썸네일·검수·예약 공개 (`고관여 서열·카토그램·군사·경제 논쟁형`, 45–56초, 5–8개 압축) | YouTube `20:30 KST` 전체공개 예약 + 맞춤 썸네일 + `data/upload_schedule.json` |
@@ -134,13 +135,14 @@ Shorts-geo/
 ├── README.md                    # 프로젝트 안내 및 3슬롯 자율 자동화 흐름도
 ├── AGENTS.md                    # AI 에이전트 작업 규약 & 크리틱 자율 판정 권한
 ├── SKILL.md                     # 엔드-투-엔드 쇼츠 제작 스킬 지침
-├── make.py                      # 통합 CLI (new, voice, tts, align, words, find, asset, meme, check, sheet, stills, thumbnail, render, final, credits, storyboard, metrics, upload, export-timeline, render-hybrid)
+├── make.py                      # 통합 CLI (new, voice, tts, align, words, find, asset, meme, check, sheet, stills, thumbnail, render, final, credits, storyboard, metrics, benchmark, upload, export-timeline, render-hybrid)
 ├── .github/workflows/
-│   ├── ci.yml                   # 단위 테스트(26+) 및 web-renderer TypeScript 타입체크 CI
+│   ├── ci.yml                   # 단위 테스트(27+) 및 web-renderer TypeScript 타입체크 CI
+│   ├── competitor_benchmark.yml # 격일 09:45 KST 경쟁 지도 쇼츠 Gemini 멀티모달 분석 워크플로
 │   └── publish_short.yml        # publish_request.json 기반 완전 무인 TTS·렌더·썸네일·QA·유튜브 업로드 워크플로
 ├── .agents/agents/
 │   ├── channel-analyst.md       # 격일 채널 성과·VPH·훅 가중치 분석 및 피드백 루프 서브에이전트
-│   ├── critic.md                # 격일 감사 + 진보적 제안 + 사전 대본 검수 서브에이전트
+│   ├── critic.md                # 격일 감사 + 경쟁 쇼츠 멀티모달/브라우징 벤치마킹 + 진보적 제안 서브에이전트
 │   └── script-writer.md         # 자연 구어체·고리텐션 쇼츠 대본 작성 서브에이전트
 ├── docs/
 │   ├── STYLE_GUIDE.md           # 공통 스타일 단일 기준 문서 (SSOT) + 프로젝트별 오버라이드 규약
@@ -169,20 +171,22 @@ Shorts-geo/
 │   ├── align_vo.py              # 보이스오버 단어 타임스탬프 정렬
 │   ├── channel_metrics.py       # 채널 VPH & 훅 가중치 분석기
 │   ├── ci_publish_short.py      # GitHub Actions 무인 출고 오케스트레이터
+│   ├── competitor_benchmark.py  # Gemini 멀티모달 경쟁 지도 쇼츠 영상·오디오 분석기
 │   ├── generate_signature_bgm.py # 시그니처 BGM 생성 도구
 │   └── youtube_upload.py        # 무의존성 YouTube Data API v3 재개형 업로더 + 처리 대기 & thumbnails.set 9:16 썸네일 설정
 ├── data/
 │   ├── channel_insights.md      # 격일 채널 분석 핵심 요약 (자동 갱신)
 │   ├── channel_metrics.json     # 채널 VPH·훅 가중치 정량 스냅샷 (자동 갱신)
 │   ├── channel_feedback_log.json # 채널 분석 피드백 루프 액션 추적 로그
+│   ├── competitor_channels.json # 추적 경쟁 지도 쇼츠 채널 목록 및 모델 폴백 설정
 │   ├── upload_schedule.json     # 일일 3슬롯 스케줄, 1만 뷰 돌파 전술, 로테이션 규칙, 트리거 ID, 업로드 이력
 │   ├── critic_triage_log.json   # 메인 에이전트 크리틱 자율 판정 감사 로그
 │   ├── geo/                     # 오프라인 Natural Earth 경계·지명 DB
-│   └── reports/                 # 날짜별 channel_YYYY-MM-DD.md & critic_YYYY-MM-DD.md 보관함
+│   └── reports/                 # channel_YYYY-MM-DD.md, critic_YYYY-MM-DD.md, competitor_video_analysis.{json,md}
 ├── web-renderer/                # MapLibre GL JS + Remotion 4 WebGL 하이브리드 렌더러 (TypeScript/React)
 ├── assets/                      # GmarketSansTTF, 밈 효과음, 시그니처 로열티 프리 BGM
 ├── projects/                    # 에피소드별 scene.py, script.txt, metadata.json, assets/
-└── tests/                       # 엔진·빌딩·지구본·스토리보드·썸네일·업로더·정책 QA 단위 테스트 (26+)
+└── tests/                       # 엔진·빌딩·지구본·스토리보드·썸네일·경쟁분석·업로더·정책 QA 단위 테스트 (27+)
 ```
 
 ---

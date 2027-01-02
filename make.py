@@ -692,6 +692,20 @@ def cmd_metrics(a) -> None:
         print(format_status_report(data, top_n=5))
 
 
+def cmd_benchmark(a) -> None:
+    """Runs Gemini multimodal video+audio analysis on competitor map/geography Shorts."""
+    from tools.competitor_benchmark import run_benchmark
+
+    res = run_benchmark(
+        channels=a.channel,
+        urls=a.url,
+        per_channel=a.per_channel,
+        max_total=a.max_total,
+        load_all_enabled=a.load_all,
+    )
+    print(f"[benchmark] done: {len(res.get('videos', []))} video(s) analyzed")
+
+
 def cmd_thumbnail(a) -> None:
     """Renders a clean subtitle-free 9:16 (1080x1920) YouTube Shorts custom thumbnail JPEG."""
     from engine.thumbnail import render_thumbnail
@@ -1036,6 +1050,14 @@ def main() -> None:
     p_ms_up.add_argument("--format-tag", default="single_story")
     p_ms_up.add_argument("--path", default=None)
     p_ms_up.set_defaults(fn=cmd_metrics)
+
+    p_bm = sub.add_parser("benchmark", help="Analyze competitor map Shorts (video+audio) via Gemini multimodal API")
+    p_bm.add_argument("--channel", action="append", default=None, help="YouTube channel ID, @handle, or name (repeatable)")
+    p_bm.add_argument("--url", action="append", default=None, help="Explicit YouTube Shorts URL or video ID (repeatable)")
+    p_bm.add_argument("--all", dest="load_all", action="store_true", help="Analyze all enabled channels in data/competitor_channels.json")
+    p_bm.add_argument("--per-channel", type=int, default=2, help="Top recent Shorts to analyze per channel")
+    p_bm.add_argument("--max-total", type=int, default=4, help="Hard cap on total videos analyzed per run")
+    p_bm.set_defaults(fn=cmd_benchmark)
 
     p_cr = sub.add_parser("credits")
     p_cr.add_argument("project")
