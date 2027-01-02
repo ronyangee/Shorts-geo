@@ -91,7 +91,7 @@ flowchart TD
 | :---: | :---: | :--- | :--- | :--- |
 | **`07:00 → 08:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 1 (아침 출근)** 제작·9:16 썸네일·검수·예약 공개 (`직관 비주얼·원리·스토리형`, 32–42초, `TOP N` 제외) | YouTube `08:30 KST` 전체공개 예약 + 맞춤 썸네일 + `data/upload_schedule.json` |
 | **`09:00`** | **격일** | **`channel-analyst`** | 최근 업로드·VPH·훅 성과·경쟁 트렌드 정량 분석 및 폐쇄형 피드백 루프 가동 | `data/channel_insights.md`, `data/channel_metrics.json`, `data/channel_feedback_log.json`, `data/reports/channel_YYYY-MM-DD.md` |
-| **`10:00`** | 격일 | **`critic`** | 엔진·하이브리드 렌더러·지침·대본 전수 감사 + 진보적 제안 (읽기 전용) | `data/reports/critic_YYYY-MM-DD.md` |
+| **`10:00`** | 격일 | **`critic`** | 엔진·지침·대본 전수 감사 + **경쟁 지도 쇼츠 채널 브라우징 벤치마킹** + 진보적 제안 (읽기 전용) | `data/reports/critic_YYYY-MM-DD.md` |
 | **`10:30`** | 격일 | **Main Agent** | `critic` 리포트 전 항목 **자율 판정(채택/보류/기각)** → 채택 건 즉시 구현·테스트·푸시 | `engine/`·`docs/`·`AGENTS.md` 업그레이드 + `data/critic_triage_log.json` |
 | **`12:00 → 13:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 2 (점심·오후 휴식)** 제작·9:16 썸네일·검수·예약 공개 (`친숙한 브랜드·대학·도시 1:1 / TOP 5 대결형`, 38–48초, `1.54x–1.78x` 검증 포맷) | YouTube `13:30 KST` 전체공개 예약 + 맞춤 썸네일 + `data/upload_schedule.json` |
 | **`19:00 → 20:30`** | 매일 | **Main Agent** + 3 서브에이전트 | **Slot 3 (저녁 프라임)** 제작·9:16 썸네일·검수·예약 공개 (`고관여 서열·카토그램·군사·경제 논쟁형`, 45–56초, 5–8개 압축) | YouTube `20:30 KST` 전체공개 예약 + 맞춤 썸네일 + `data/upload_schedule.json` |
@@ -104,7 +104,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | **`channel-analyst`** | `data/channel_metrics.json` (훅 가중치), `data/channel_insights.md`, `data/channel_feedback_log.json` | Main Agent · `script-writer` · `critic` | 성과 상위 훅 공식(`1.54x–1.78x`) 강제 주입, 3슬롯 토픽 백로그 자동 갱신, 3대 개선점(무한 루프, 결말 댓글 유도, 시리즈 배지) 제작 게이트화 |
 | **`script-writer`** | 자연 구어체 대본 초안 (`script.txt` 후보) | `critic` · Main Agent | 0–1.8초 대비 훅·중반 마이크로 훅·수미상관 루프·2지선다 댓글 트리거·지리/수치 팩트 검증 대상으로 전달 |
-| **`critic`** | 사전 대본 지적안 + 격일 `data/reports/critic_YYYY-MM-DD.md` | **Main Agent** | 코드·지침·대본 결함 및 엔진·효과·파이프라인 도약안 제시 (직접 수정 금지) |
+| **`critic`** | 사전 대본 지적안 + 격일 `data/reports/critic_YYYY-MM-DD.md` (경쟁 지도 쇼츠 브라우징 벤치마킹 포함) | **Main Agent** | 경쟁 채널 연출/썸네일/훅 격차 피드백, 코드·지침·대본 결함 및 엔진·효과·파이프라인 도약안 제시 (직접 수정 금지) |
 | **Main Agent** | `data/critic_triage_log.json` (판정 기록), 코드/지침 커밋, `publish_request.json` / `data/upload_schedule.json` | 전 에이전트 (`git pull`) · GitHub Actions | 채택 건을 차기 제작에 즉시 적용하고, 무인 핸드오프 출고 및 업로드 이력으로 중복·자기잠식을 차단 |
 
 ### 3중 폐쇄형 피드백 루프 & 크리틱 자율 판정 기준
