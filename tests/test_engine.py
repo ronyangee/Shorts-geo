@@ -801,9 +801,46 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
             self.assertEqual(calls[1][0], "PUT")
             self.assertEqual(calls[2][0], "PUT")
 
+    def test_ci_publish_short_helpers(self):
+        import json
+        import tempfile
+        from datetime import datetime, timezone
+        from tools import ci_publish_short as ci
+
+        # >=15 min before target KST -> scheduled_public with --publish-at
+        now_early = datetime(2027, 1, 2, 22, 30, 0, tzinfo=timezone.utc)  # 2027-01-03 07:30 KST
+        args, priv, kst_s, utc_s = ci.resolve_publish_args("2027-01-03T08:30:00+09:00", now_utc=now_early)
+        self.assertEqual(args, ["--publish-at", "2027-01-03T08:30:00+09:00"])
+        self.assertEqual(priv, "scheduled_public")
+        self.assertEqual(utc_s, "2027-01-02T23:30:00Z")
+
+        # <15 min before target KST -> immediate --privacy public
+        now_late = datetime(2027, 1, 2, 23, 20, 0, tzinfo=timezone.utc)  # 2027-01-03 08:20 KST
+        args2, priv2, _, _ = ci.resolve_publish_args("2027-01-03T08:30:00+09:00", now_utc=now_late)
+        self.assertEqual(args2, ["--privacy", "public"])
+        self.assertEqual(priv2, "public")
+
+        # Upload JSON stdout parser + idempotency
+        parsed = ci.parse_upload_json('[upload] -> https://youtube.com/shorts/XYZ\n{"ok": true, "video_id": "XYZ", "url": "https://youtube.com/shorts/XYZ", "title": "T"}\n')
+        self.assertEqual(parsed["video_id"], "XYZ")
+        self.assertTrue(ci.is_already_published({"history": [{"slug": "demo_ep"}]}, "demo_ep"))
+        self.assertFalse(ci.is_already_published({"history": [{"slug": "demo_ep"}]}, "other_ep"))
+
+        # Word fixes helper
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "vo"), exist_ok=True)
+            wp = os.path.join(tmp, "vo", "words.json")
+            with open(wp, "w", encoding="utf-8") as f:
+                json.dump([{"word": "오타", "start": 0.0, "end": 0.5}], f, ensure_ascii=False)
+            ci.apply_word_fixes(tmp, {"오타": "교정"})
+            with open(wp, encoding="utf-8") as f:
+                fixed = json.load(f)
+            self.assertEqual(fixed[0]["word"], "교정")
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 
