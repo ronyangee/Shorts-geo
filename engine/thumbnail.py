@@ -37,7 +37,8 @@ def render_thumbnail(
 
     scene = R.load_scene(scene_path)
     state = scene.setup() if hasattr(scene, "setup") else None
-    tile_src = T.TileSource(getattr(scene, "TILE_PROVIDER", "s2"), getattr(scene, "MAX_LEVEL", None))
+    max_lvl = getattr(scene, "MAX_LEVEL", None)
+    tile_src = T.TileSource(getattr(scene, "TILE_PROVIDER", "s2"), int(max_lvl) if max_lvl is not None else 11)
 
     dur = float(getattr(scene, "DURATION", 35.0))
     tm = float(t) if t is not None else float(getattr(scene, "THUMBNAIL_T", min(1.20, dur * 0.15)))
