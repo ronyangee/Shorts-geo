@@ -66,19 +66,16 @@ def get_font(family: str = "gmarket_bold", size: int = 48) -> ImageFont.FreeType
 
 
 def measure_text_width(text: str, family: str = "gmarket_bold", size: int = 48, tracking: int = 0) -> float:
-    """Measures exact single-line pixel width of `text` rendered with Pillow FreeType."""
+    """Measures exact single-line pixel width of `text` using FreeTypeFont.getlength (zero image allocations)."""
     if not text:
         return 0.0
     font = get_font(family, int(max(6, round(size))))
-    dummy = Image.new("RGBA", (4, 4))
-    dd = ImageDraw.Draw(dummy)
-    lines = text.split("\n")
     max_w = 0.0
-    for ln in lines:
+    for ln in text.split("\n"):
         if tracking > 0 and len(ln) > 1:
-            tw = sum(dd.textlength(ch, font=font) for ch in ln) + tracking * (len(ln) - 1)
+            tw = sum(font.getlength(ch) for ch in ln) + tracking * (len(ln) - 1)
         else:
-            tw = dd.textlength(ln, font=font)
+            tw = font.getlength(ln)
         if tw > max_w:
             max_w = float(tw)
     return max_w
@@ -92,32 +89,31 @@ def fit_font_size(
     min_size: int = 16,
     tracking: int = 0,
 ) -> int:
-    """Returns the largest integer font size <= start_size whose measured width fits within max_width."""
-    if not text or max_width <= 8.0:
-        return start_size
-    size = int(start_size)
-    while size > min_size:
-        if measure_text_width(text, family=family, size=size, tracking=tracking) <= max_width:
-            return size
-        size -= 1
-    return int(min_size)
+    """Returns the largest integer font size <= start_size whose measured width fits within max_width (O(log N))."""
+    hi = int(start_size)
+    lo = int(min_size)
+    if not text or max_width <= 8.0 or hi <= lo:
+        return hi
+    if measure_text_width(text, family=family, size=hi, tracking=tracking) <= max_width:
+        return hi
+    if measure_text_width(text, family=family, size=lo, tracking=tracking) > max_width:
+        return lo
+    best = lo
+    lo_s, hi_s = lo, hi - 1
+    while lo_s <= hi_s:
+        mid = (lo_s + hi_s) // 2
+        if measure_text_width(text, family=family, size=mid, tracking=tracking) <= max_width:
+            best = mid
+            lo_s = mid + 1
+        else:
+            hi_s = mid - 1
+    return best
 
 
 def _pil_rgba_to_cairo(im: Image.Image) -> cairo.ImageSurface:
-    arr = np.asarray(im.convert("RGBA"), dtype=np.uint8)
-    h, w = arr.shape[:2]
-    bgra = np.empty((h, w, 4), dtype=np.uint8)
-    a = arr[:, :, 3].astype(np.uint16)
-    bgra[:, :, 0] = (arr[:, :, 2].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 1] = (arr[:, :, 1].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 2] = (arr[:, :, 0].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 3] = arr[:, :, 3]
-    tmp = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, w, h)
-    owned = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-    c = cairo.Context(owned)
-    c.set_source_surface(tmp, 0, 0)
-    c.paint()
-    return owned
+    from .surfaces import pil_to_cairo_surface
+
+    return pil_to_cairo_surface(im)
 
 
 def _wrap_korean_lines(text: str, max_chars: int = 12) -> list[str]:

@@ -920,6 +920,98 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
             self.assertIn("thumbnails/set?uploadType=media&videoId=vid123", thumb_reqs[0][1])
             self.assertEqual(thumb_reqs[0][2], "image/jpeg")
 
+    def test_code_review_critical_high_medium_fixes(self):
+        import tempfile
+        from types import SimpleNamespace
+        from unittest import mock
+        from engine import buildings, surfaces, tiles
+
+        # 1) Storyboard spotlights + punch duration fix (no TypeError on spotlights, punch expires cleanly)
+        with tempfile.TemporaryDirectory() as tmp:
+            sb_path = os.path.join(tmp, "storyboard.yaml")
+            with open(sb_path, "w", encoding="utf-8") as f:
+                f.write(
+                    "width: 1080\nheight: 1920\nfps: 30\nduration: 32.0\nbeat_sync: false\n"
+                    "spotlights:\n  - { iso: 'KOR', t0: 0.0, t1: 5.0, glow: '#FFE052', dim: 0.40 }\n"
+                    "camera:\n  start: { lon: 127.8, lat: 36.2, span: 12.0 }\n"
+                    "  moves:\n    - { type: 'punch', t0: 15.0, t1: 15.4, zoom: 1.15 }\n"
+                    "  breathe: 0.0\n"
+                )
+            mod = render.load_scene(sb_path)
+            st = mod.setup()
+            dummy_tiles = SimpleNamespace(draw=lambda ctx, v, W, H: None)
+            surf = render.render_frame(mod, st, dummy_tiles, t=1.0, res=0.25)
+            self.assertGreater(int(np.frombuffer(surf.get_data(), dtype=np.uint8).sum()), 0)
+            # Punch active at 15.1s, strictly finished by 20.0s!
+            self.assertLess(mod.camera(15.1).w, mod.camera(20.0).w)
+            self.assertAlmostEqual(mod.camera(20.0).w, mod.camera(10.0).w, places=6)
+
+        # 2) Antimeridian (±180°) shortest-path flight & bearing wrap
+        tokyo = View.at(139.7, 35.7, 25.0, bearing=170.0)
+        alaska = View.at(-150.0, 61.2, 25.0, bearing=-170.0)
+        pac_cam = CameraPath(tokyo).fly(0.0, 2.0, alaska)
+        mid = pac_cam(1.0)
+        mid_lon, _ = mid.lonlat()
+        # Midpoint between 139.7E and 150W across Pacific is ~175W (|lon| > 140), NOT ~5W near Europe!
+        self.assertGreater(abs(mid_lon), 140.0)
+        self.assertGreater(abs(((mid.bearing + 180.0) % 360.0) - 180.0), 165.0)
+
+        # 3) TileSource max_level=None guard + .png extension for viirs + USED_PROVIDERS reset
+        ts_viirs = tiles.TileSource("viirs", max_level=None)
+        self.assertEqual(ts_viirs.max_level, 8)
+        self.assertTrue(ts_viirs.path(2, 1, 1).endswith(".png"))
+
+        # 4) Premultiplied BGRA conversion & MemeRenderer blur_bg cache key isolation
+        raw_bgra = np.zeros((4, 4, 4), dtype=np.uint8)
+        raw_bgra[:, :, 0] = 200  # B
+        raw_bgra[:, :, 3] = 128  # 50% alpha
+        cs = surfaces.bgra_bytes_to_cairo_surface(raw_bgra, 4, 4, premultiply=True)
+        cs_arr = np.frombuffer(cs.get_data(), dtype=np.uint8).reshape((4, cs.get_stride() // 4, 4))[:, :4, :]
+        self.assertTrue(98 <= int(cs_arr[0, 0, 0]) <= 102)
+        self.assertEqual(int(cs_arr[0, 0, 3]), 128)
+
+        mr = memes.MemeRenderer("/tmp", fps=10)
+        fake_raw = bytes(16 * 16 * 4 * 2)
+        with mock.patch("subprocess.check_output", return_value=fake_raw) as m_ff:
+            mr._load_clip("/tmp/fake.mp4", 16, 16, 0.2, blur_bg=False)
+            mr._load_clip("/tmp/fake.mp4", 16, 16, 0.2, blur_bg=True)
+            self.assertEqual(m_ff.call_count, 2)  # distinct cache entries for pip vs blurred cut
+
+        # 5) Building parallax LRU surface cache hit
+        buildings._cached_building_surface.cache_clear()
+        with tempfile.TemporaryDirectory() as tmp:
+            from PIL import Image
+
+            bp = os.path.join(tmp, "b.png")
+            Image.new("RGBA", (40, 80), (180, 190, 205, 255)).save(bp)
+            s1 = buildings._cached_building_surface(bp, 1.25, -0.5, True)
+            s2 = buildings._cached_building_surface(bp, 1.25, -0.5, True)
+            self.assertIs(s1, s2)
+            self.assertGreaterEqual(buildings._cached_building_surface.cache_info().hits, 1)
+
+        # 6) Binary-search fit_font_size exact boundary match
+        txt = "대한민국 수도권 인구 집중 충격 비교 테스트"
+        fitted = typography.fit_font_size(txt, "gmarket_bold", max_width=520.0, start_size=72, min_size=16)
+        self.assertLessEqual(typography.measure_text_width(txt, "gmarket_bold", fitted), 520.0)
+        if fitted < 72:
+            self.assertGreater(typography.measure_text_width(txt, "gmarket_bold", fitted + 1), 520.0)
+
+        # 7) 2-pass linear loudnorm JSON parser & filtergraph builder
+        sample_stderr = (
+            "[Parsed_loudnorm_4 @ 0x55] \n{\n"
+            '  "input_i" : "-18.42",\n  "input_tp" : "-2.15",\n'
+            '  "input_lra" : "7.30",\n  "input_thresh" : "-28.60",\n'
+            '  "target_offset" : "0.45"\n}\n'
+        )
+        stats = audio.parse_loudnorm_json(sample_stderr)
+        self.assertIsNotNone(stats)
+        fg_lin = ";".join(
+            audio.build_mix_filtergraph(35.0, -6.0, [(2, 100)], [], 3, -12.5, duck_bgm=True, loudnorm_stats=stats)
+        )
+        self.assertIn("linear=true", fg_lin)
+        self.assertIn("measured_I=-18.42", fg_lin)
+
 
 if __name__ == "__main__":
     unittest.main()
+

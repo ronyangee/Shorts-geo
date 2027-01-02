@@ -57,12 +57,14 @@ def provider_name(provider: str | None = None) -> str:
 
 
 class TileSource:
-    def __init__(self, provider: str | None = None, max_level: int = 11, cache_size: int = 600):
+    def __init__(self, provider: str | None = None, max_level: int | None = 11, cache_size: int = 600):
         provider = provider_name(provider)
         self.provider = provider
         self.info = PROVIDERS[provider]
         self.url = self.info["url"]
-        self.max_level = min(max_level, self.info["max_level"])
+        self.ext = ".png" if ".png" in self.url.lower() else ".jpg"
+        eff_max = 11 if max_level is None else int(max_level)
+        self.max_level = min(eff_max, self.info["max_level"])
         if provider not in USED_PROVIDERS:
             USED_PROVIDERS.append(provider)
         self.dir = os.path.join(ROOT, "data", "tiles", self.info.get("cache_key", provider))
@@ -72,12 +74,18 @@ class TileSource:
         self._mosaics: dict[int, tuple[tuple[int, int, int, int], cairo.ImageSurface]] = {}
 
     def path(self, z: int, x: int, y: int) -> str:
-        return os.path.join(self.dir, str(z), str(x), f"{y}.jpg")
+        primary = os.path.join(self.dir, str(z), str(x), f"{y}{self.ext}")
+        if self.ext != ".jpg" and not os.path.exists(primary):
+            legacy = os.path.join(self.dir, str(z), str(x), f"{y}.jpg")
+            if os.path.exists(legacy):
+                return legacy
+        return primary
 
     def download(self, z: int, x: int, y: int) -> bool:
         p = self.path(z, x, y)
         if os.path.exists(p) and os.path.getsize(p) > 200:
             return True
+        p = os.path.join(self.dir, str(z), str(x), f"{y}{self.ext}")
         os.makedirs(os.path.dirname(p), exist_ok=True)
         req = urllib.request.Request(
             self.url.format(z=z, x=x, y=y),
@@ -143,12 +151,15 @@ class TileSource:
         return need
 
     def _tile_surface(self, z: int, x: int, y: int) -> cairo.ImageSurface:
+        from .surfaces import rgb_to_cairo_surface
+
         key = (z, x, y)
         if key in self.mem:
             return self.mem[key]
         p = self.path(z, x, y)
         if not os.path.exists(p):
             self.download(z, x, y)
+            p = self.path(z, x, y)
         if os.path.exists(p):
             im = Image.open(p).convert("RGB")
             if im.size != (TS, TS):
@@ -158,17 +169,7 @@ class TileSource:
             # Deep ocean fallback tile
             arr = np.full((TS, TS, 3), (12, 28, 46), dtype=np.uint8)
 
-        bgra = np.empty((TS, TS, 4), dtype=np.uint8)
-        bgra[:, :, 0] = arr[:, :, 2]
-        bgra[:, :, 1] = arr[:, :, 1]
-        bgra[:, :, 2] = arr[:, :, 0]
-        bgra[:, :, 3] = 255
-        surf = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_RGB24, TS, TS)
-        # Keep buffer alive on surface wrapper via mem dict storing tuple? Actually store numpy copy by painting into owned surface
-        owned = cairo.ImageSurface(cairo.FORMAT_RGB24, TS, TS)
-        c = cairo.Context(owned)
-        c.set_source_surface(surf, 0, 0)
-        c.paint()
+        owned = rgb_to_cairo_surface(arr)
         if len(self.mem) >= self.cache_size:
             old = self.order.pop(0)
             self.mem.pop(old, None)

@@ -665,6 +665,47 @@ def resolve_music_track(music_spec) -> tuple[str | None, float]:
     return None, gain_db
 
 
+def parse_loudnorm_json(stderr_text: str) -> dict[str, float] | None:
+    """Extracts finite EBU R128 pass-1 statistics from FFmpeg `loudnorm=print_format=json` stderr."""
+    if not stderr_text:
+        return None
+    end = stderr_text.rfind("}")
+    if end < 0:
+        return None
+    start = stderr_text.rfind("{", 0, end)
+    if start < 0:
+        return None
+    try:
+        raw = json.loads(stderr_text[start : end + 1])
+        req_keys = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
+        stats = {k: float(raw[k]) for k in req_keys}
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not all(bool(np.isfinite(v)) for v in stats.values()) or stats["input_i"] <= -70.0:
+        return None
+    return stats
+
+
+def _format_loudnorm_filter(
+    loudnorm_stats: dict[str, float] | None = None,
+    measure_only: bool = False,
+) -> str:
+    base = "loudnorm=I=-14:TP=-1.0:LRA=11"
+    if measure_only:
+        return f"{base}:print_format=json"
+    if loudnorm_stats:
+        return (
+            f"{base}"
+            f":measured_I={loudnorm_stats['input_i']:.2f}"
+            f":measured_TP={loudnorm_stats['input_tp']:.2f}"
+            f":measured_LRA={loudnorm_stats['input_lra']:.2f}"
+            f":measured_thresh={loudnorm_stats['input_thresh']:.2f}"
+            f":offset={loudnorm_stats['target_offset']:.2f}"
+            f":linear=true"
+        )
+    return base
+
+
 def build_mix_filtergraph(
     dur: float,
     sfx_db: float,
@@ -673,8 +714,10 @@ def build_mix_filtergraph(
     bgm_idx: int | None,
     bgm_db: float,
     duck_bgm: bool = True,
+    loudnorm_stats: dict[str, float] | None = None,
+    measure_only: bool = False,
 ) -> list[str]:
-    """Builds the FFmpeg filter_complex graph with optional voiceover/meme sidechain BGM ducking."""
+    """Builds the FFmpeg filter_complex graph with optional voiceover/meme sidechain BGM ducking & 2-pass linear loudnorm."""
     filt = [f"[1:a]volume={sfx_db}dB[s]"]
     vo_labels: list[str] = []
     for k, (in_idx, delay_ms) in enumerate(vo_entries):
@@ -717,13 +760,14 @@ def build_mix_filtergraph(
     else:
         final_labels.extend(vo_labels)
 
+    ln_expr = _format_loudnorm_filter(loudnorm_stats=loudnorm_stats, measure_only=measure_only)
     if len(final_labels) == 1:
-        filt.append(f"{final_labels[0]}atrim=0:{dur:.3f},loudnorm=I=-14:TP=-1.0:LRA=11[a]")
+        filt.append(f"{final_labels[0]}atrim=0:{dur:.3f},{ln_expr}[a]")
     else:
         filt.append(
             "".join(final_labels)
             + f"amix=inputs={len(final_labels)}:normalize=0:duration=longest,"
-            + f"atrim=0:{dur:.3f},loudnorm=I=-14:TP=-1.0:LRA=11[a]"
+            + f"atrim=0:{dur:.3f},{ln_expr}[a]"
         )
     return filt
 
@@ -736,14 +780,15 @@ def mix_project(
     sfx_db: float = -6.0,
     with_vo: bool = True,
     duck_bgm: bool | None = None,
+    two_pass_loudnorm: bool = True,
 ) -> str:
-    """Muxes video + voiceover + tactile SFX + meme SFX + meme clip audio + sidechain-ducked BGM mastered to -14 LUFS."""
+    """Muxes video + voiceover + tactile SFX + meme SFX + meme clip audio + sidechain-ducked BGM mastered via 2-pass linear -14 LUFS."""
     dur = float(scene.DURATION)
     sfx_wav = os.path.join(pdir, "sfx.wav")
     all_sfx = list(getattr(scene, "SFX", [])) + collect_meme_sfx_events(getattr(scene, "MEMES", []))
     write_wav(sfx_wav, build_sfx_track(all_sfx, dur) * 0.92)
 
-    inputs = ["-i", video_path, "-i", sfx_wav]
+    audio_inputs = ["-i", sfx_wav]
     idx = 2
     vo_entries: list[tuple[int, int]] = []
     meme_entries: list[tuple[int, int, float, float]] = []
@@ -753,7 +798,7 @@ def mix_project(
         abs_f = rel_f if os.path.isabs(rel_f) else os.path.join(pdir, rel_f)
         if not os.path.exists(abs_f):
             continue
-        inputs += ["-i", abs_f]
+        audio_inputs += ["-i", abs_f]
         ms = max(0, int(round(float(t0) * 1000)))
         vo_entries.append((idx, ms))
         idx += 1
@@ -768,7 +813,7 @@ def mix_project(
         m_at = max(0.0, float(m.get("at", 0.0)))
         m_dur = max(0.1, float(m.get("duration", 2.0)))
         m_db = float(m.get("audio_gain_db", -5.0))
-        inputs += ["-i", clip_path]
+        audio_inputs += ["-i", clip_path]
         ms = int(round(m_at * 1000))
         meme_entries.append((idx, ms, m_dur, m_db))
         idx += 1
@@ -779,11 +824,37 @@ def mix_project(
     bgm_path, bgm_db = resolve_music_track(music_spec)
     bgm_idx: int | None = None
     if bgm_path:
-        inputs += ["-stream_loop", "-1", "-i", bgm_path]
+        audio_inputs += ["-stream_loop", "-1", "-i", bgm_path]
         bgm_idx = idx
         idx += 1
 
     enable_duck = bool(getattr(scene, "DUCK_BGM", True)) if duck_bgm is None else bool(duck_bgm)
+
+    # Pass 1: measure true integrated loudness so Pass 2 applies linear gain (zero 0-2s dynamic hook pumping!)
+    loudnorm_stats: dict[str, float] | None = None
+    if two_pass_loudnorm:
+        measure_filt = build_mix_filtergraph(
+            dur=dur,
+            sfx_db=sfx_db,
+            vo_entries=vo_entries,
+            meme_entries=meme_entries,
+            bgm_idx=bgm_idx,
+            bgm_db=bgm_db,
+            duck_bgm=enable_duck,
+            measure_only=True,
+        )
+        measure_cmd = [
+            "ffmpeg", "-hide_banner", "-nostats", "-v", "info",
+            "-f", "lavfi", "-t", "0.1", "-i", "anullsrc=r=48000:cl=stereo",
+            *audio_inputs,
+            "-filter_complex", ";".join(measure_filt),
+            "-map", "[a]",
+            "-f", "null", "-",
+        ]
+        p1 = subprocess.run(measure_cmd, capture_output=True, text=True, check=False)
+        if p1.returncode == 0:
+            loudnorm_stats = parse_loudnorm_json(p1.stderr)
+
     filt = build_mix_filtergraph(
         dur=dur,
         sfx_db=sfx_db,
@@ -792,12 +863,14 @@ def mix_project(
         bgm_idx=bgm_idx,
         bgm_db=bgm_db,
         duck_bgm=enable_duck,
+        loudnorm_stats=loudnorm_stats,
     )
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     cmd = [
         "ffmpeg", "-v", "error", "-y",
-        *inputs,
+        "-i", video_path,
+        *audio_inputs,
         "-filter_complex", ";".join(filt),
         "-map", "0:v", "-map", "[a]",
         "-c:v", "copy",
@@ -807,6 +880,10 @@ def mix_project(
         out_path,
     ]
     subprocess.run(cmd, check=True)
-    print(f"[mix] -> {out_path} (duck_bgm={enable_duck and bgm_idx is not None and bool(vo_entries or meme_entries)})", flush=True)
+    mode_tag = "2pass-linear" if loudnorm_stats else "1pass"
+    print(
+        f"[mix] -> {out_path} (duck_bgm={enable_duck and bgm_idx is not None and bool(vo_entries or meme_entries)}, loudnorm={mode_tag})",
+        flush=True,
+    )
     return out_path
 

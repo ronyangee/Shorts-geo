@@ -141,7 +141,8 @@ def load_storyboard_module(yaml_path: str, variant: str | None = None) -> Module
         elif kind == "drift":
             cam.drift(t0, t1, zoom=float(step.get("zoom", 1.06)))
         elif kind == "punch":
-            cam.punch(t0, t1, float(step.get("zoom", 1.08)))
+            dur = float(step["dur"]) if "dur" in step else (max(0.05, t1 - t0) if "t1" in step else 0.42)
+            cam.punch(t0, dur, float(step.get("zoom", 1.08)))
     if float(cam_cfg.get("breathe", 0.008)) > 0:
         cam.breathe(float(cam_cfg.get("breathe", 0.008)))
 
@@ -223,8 +224,8 @@ def load_storyboard_module(yaml_path: str, variant: str | None = None) -> Module
                 fr.spotlight(
                     st["geoms"][iso],
                     border_progress=E.prog(t, t0, t0 + 0.9),
-                    glow_hex=str(sp.get("glow", "#FFE052")),
-                    dim=float(sp.get("dim", 0.38)),
+                    glow_color=str(sp.get("glow", "#FFE052")),
+                    dim_alpha=float(sp.get("dim", 0.38)),
                 )
 
         # Apply single-pass 2.5D tilt if camera has pitch/bearing

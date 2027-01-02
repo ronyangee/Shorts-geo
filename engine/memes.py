@@ -476,10 +476,12 @@ class MemeRenderer:
     def __init__(self, project_dir: str, fps: int = 30):
         self.project_dir = project_dir
         self.fps = fps
-        self._cache: dict[tuple[str, int, int, float], _DecodedClip] = {}
+        self._cache: dict[tuple[str, int, int, float, bool], _DecodedClip] = {}
 
     def _load_clip(self, path: str, target_w: int, target_h: int, duration: float, blur_bg: bool) -> _DecodedClip:
-        key = (path, target_w, target_h, round(duration, 2))
+        from .surfaces import bgra_bytes_to_cairo_surface
+
+        key = (path, target_w, target_h, round(duration, 2), bool(blur_bg))
         if key in self._cache:
             return self._cache[key]
 
@@ -513,13 +515,8 @@ class MemeRenderer:
         frame_bytes = target_w * target_h * 4
         frames: list[cairo.ImageSurface] = []
         for idx in range(min(n_frames, len(raw) // frame_bytes)):
-            chunk = np.frombuffer(raw, dtype=np.uint8, count=frame_bytes, offset=idx * frame_bytes).copy()
-            tmp = cairo.ImageSurface.create_for_data(memoryview(chunk), cairo.FORMAT_ARGB32, target_w, target_h)
-            owned = cairo.ImageSurface(cairo.FORMAT_ARGB32, target_w, target_h)
-            c = cairo.Context(owned)
-            c.set_source_surface(tmp, 0, 0)
-            c.paint()
-            frames.append(owned)
+            chunk = np.frombuffer(raw, dtype=np.uint8, count=frame_bytes, offset=idx * frame_bytes)
+            frames.append(bgra_bytes_to_cairo_surface(chunk, target_w, target_h, premultiply=True))
 
         clip = _DecodedClip(frames=frames, w=target_w, h=target_h, fps=self.fps)
         self._cache[key] = clip

@@ -46,6 +46,7 @@ def load_scene(scene_path: str, variant: str | None = None):
         from .storyboard import load_storyboard_module
 
         T.ACTIVE_PROVIDER = None
+        T.USED_PROVIDERS.clear()
         mod = load_storyboard_module(scene_path, variant=variant)
         T.ACTIVE_PROVIDER = getattr(mod, "TILE_PROVIDER", T.DEFAULT_PROVIDER)
         return mod
@@ -54,13 +55,15 @@ def load_scene(scene_path: str, variant: str | None = None):
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     T.ACTIVE_PROVIDER = None
+    T.USED_PROVIDERS.clear()
     spec.loader.exec_module(mod)
     T.ACTIVE_PROVIDER = getattr(mod, "TILE_PROVIDER", T.DEFAULT_PROVIDER)
     return mod
 
 
 def _tile_source(scene) -> TileSource:
-    return TileSource(getattr(scene, "TILE_PROVIDER", None), getattr(scene, "MAX_LEVEL", 11))
+    max_lvl = getattr(scene, "MAX_LEVEL", None)
+    return TileSource(getattr(scene, "TILE_PROVIDER", None), 11 if max_lvl is None else int(max_lvl))
 
 
 def credit_lines(scene) -> list[str]:

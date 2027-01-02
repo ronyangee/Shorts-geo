@@ -111,21 +111,9 @@ def _merc_cluster_bboxes(
 
 
 def _pil_to_cairo(im: Image.Image) -> cairo.ImageSurface:
-    im = im.convert("RGBA")
-    arr = np.asarray(im, dtype=np.uint8)
-    h, w = arr.shape[:2]
-    bgra = np.empty((h, w, 4), dtype=np.uint8)
-    a = arr[:, :, 3].astype(np.uint16)
-    bgra[:, :, 0] = (arr[:, :, 2].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 1] = (arr[:, :, 1].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 2] = (arr[:, :, 0].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 3] = arr[:, :, 3]
-    tmp = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, w, h)
-    owned = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-    c = cairo.Context(owned)
-    c.set_source_surface(tmp, 0, 0)
-    c.paint()
-    return owned
+    from .surfaces import pil_to_cairo_surface
+
+    return pil_to_cairo_surface(im)
 
 
 def _make_texas_flag_surface() -> cairo.ImageSurface:

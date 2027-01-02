@@ -101,25 +101,46 @@ class View:
         return View(self.cx + dx_frac * self.w, self.cy + dy_frac * self.w, self.w, self.pitch, self.bearing)
 
     def lonlat(self) -> tuple[float, float]:
-        lo, la = inv_merc(self.cx, self.cy)
-        return float(lo), float(la)
+        lo, la = inv_merc(self.cx % 1.0, self.cy)
+        lo_wrapped = ((float(lo) + 180.0) % 360.0) - 180.0
+        return lo_wrapped, float(la)
+
+
+def _shortest_merc_dx(a_cx: float, b_cx: float) -> float:
+    """Returns shortest horizontal Mercator delta in `(-0.5, 0.5]` so Pacific flights cross ±180° directly."""
+    d = (b_cx - a_cx) % 1.0
+    if d > 0.5:
+        d -= 1.0
+    return d
+
+
+def _shortest_angle_delta(a_deg: float, b_deg: float) -> float:
+    """Returns shortest signed angular delta in `(-180, 180]` degrees."""
+    d = (b_deg - a_deg) % 360.0
+    if d > 180.0:
+        d -= 360.0
+    return d
 
 
 def _lerp_view(a: View, b: View, p: float) -> View:
     w = a.w * ((b.w / a.w) ** p)
+    dx = _shortest_merc_dx(a.cx, b.cx)
+    db = _shortest_angle_delta(a.bearing, b.bearing)
     return View(
-        a.cx + (b.cx - a.cx) * p,
+        a.cx + dx * p,
         a.cy + (b.cy - a.cy) * p,
         w,
         a.pitch + (b.pitch - a.pitch) * p,
-        a.bearing + (b.bearing - a.bearing) * p,
+        a.bearing + db * p,
     )
 
 
 def vanwijk(a: View, b: View, rho: float = 1.35):
-    """van Wijk & Nuij (2003) smooth zoom-and-pan curve with smooth 2.5D pitch/bearing blend."""
+    """van Wijk & Nuij (2003) smooth zoom-and-pan curve with antimeridian wrap & 2.5D pitch/bearing blend."""
     w0, w1 = a.w, b.w
-    dx, dy = b.cx - a.cx, b.cy - a.cy
+    dx = _shortest_merc_dx(a.cx, b.cx)
+    dy = b.cy - a.cy
+    db = _shortest_angle_delta(a.bearing, b.bearing)
     u1 = math.hypot(dx, dy)
     if u1 < 1e-7:
         S = abs(math.log(w1 / w0)) / rho if abs(w1 - w0) > 1e-9 else 1.0
@@ -145,7 +166,7 @@ def vanwijk(a: View, b: View, rho: float = 1.35):
             a.cy + uy * u,
             w,
             a.pitch + (b.pitch - a.pitch) * p,
-            a.bearing + (b.bearing - a.bearing) * p,
+            a.bearing + db * p,
         )
 
     return S, f

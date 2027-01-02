@@ -245,14 +245,10 @@ def draw_globe_3d(
         provider=provider,
         allow_network=allow_network,
     )
+    from .surfaces import rgba_to_cairo_surface
+
     h, w = rgba.shape[:2]
-    bgra = np.empty((h, w, 4), dtype=np.uint8)
-    a = rgba[:, :, 3].astype(np.uint16)
-    bgra[:, :, 0] = (rgba[:, :, 2].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 1] = (rgba[:, :, 1].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 2] = (rgba[:, :, 0].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 3] = rgba[:, :, 3]
-    surf = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, w, h)
+    surf = rgba_to_cairo_surface(rgba)
 
     scale = float(radius_px) / float(render_r)
     c.save()

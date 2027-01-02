@@ -58,19 +58,9 @@ class BuildingSpec:
 
 def _rgba_to_cairo(rgba: np.ndarray) -> cairo.ImageSurface:
     """Converts uint8 RGBA array (H, W, 4) into an owned premultiplied PyCairo ARGB32 surface."""
-    h, w = rgba.shape[:2]
-    bgra = np.empty((h, w, 4), dtype=np.uint8)
-    a = rgba[:, :, 3].astype(np.uint16)
-    bgra[:, :, 0] = (rgba[:, :, 2].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 1] = (rgba[:, :, 1].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 2] = (rgba[:, :, 0].astype(np.uint16) * a // 255).astype(np.uint8)
-    bgra[:, :, 3] = rgba[:, :, 3]
-    tmp = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, w, h)
-    owned = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-    c = cairo.Context(owned)
-    c.set_source_surface(tmp, 0, 0)
-    c.paint()
-    return owned
+    from .surfaces import rgba_to_cairo_surface
+
+    return rgba_to_cairo_surface(rgba)
 
 
 @lru_cache(maxsize=64)
@@ -231,6 +221,34 @@ def apply_ground_haze(
     haze = np.array(haze_rgb, dtype=np.float32)[None, None, :]
     out[h - band :, :, :3] = np.clip(base * (1.0 - ramp) + haze * ramp, 0, 255).astype(np.uint8)
     return out
+
+
+@lru_cache(maxsize=192)
+def _cached_building_surface(
+    abs_path: str,
+    q_sx: float,
+    q_sy: float,
+    ground_haze: bool,
+) -> cairo.ImageSurface:
+    """Caches warped + ground-hazed PyCairo building surfaces by 0.25px quantized parallax shift."""
+    rgba = load_building_rgba(abs_path)
+    depth = compute_depth_map(abs_path)
+    warped = warp_depth_parallax(rgba, depth, q_sx, q_sy)
+    if ground_haze:
+        warped = apply_ground_haze(warped)
+    return _rgba_to_cairo(warped)
+
+
+@lru_cache(maxsize=128)
+def _cached_blueprint_surface(
+    abs_path: str,
+    q_sx: float,
+    q_sy: float,
+) -> cairo.ImageSurface:
+    """Caches warped wireframe blueprint PyCairo surfaces during rise animations."""
+    bp = build_blueprint_rgba(abs_path)
+    depth = compute_depth_map(abs_path)
+    return _rgba_to_cairo(warp_depth_parallax(bp, depth, q_sx, q_sy))
 
 
 def resolve_anchor(
@@ -401,7 +419,6 @@ def draw_building(
 
     bx, by = resolve_anchor(fr, spec, H_mat=H_mat)
     rgba = load_building_rgba(spec.src)
-    depth = compute_depth_map(spec.src)
     ih, iw = rgba.shape[:2]
     scale = float(spec.height_px) / max(1.0, float(ih))
     draw_w = iw * scale
@@ -413,13 +430,10 @@ def draw_building(
     norm_x = (bx - fr.W * 0.5) / max(1.0, fr.W * 0.5)
     shift_x = (math.sin(math.radians(bearing)) * 12.0 + norm_x * 6.5) * float(spec.parallax_strength)
     shift_y = -math.sin(math.radians(max(0.0, pitch))) * 4.5 * float(spec.parallax_strength)
-    # Scale pixel displacement into source image coordinates
-    src_sx = float(np.clip(shift_x / max(0.15, scale), -18.0, 18.0))
-    src_sy = float(np.clip(shift_y / max(0.15, scale), -10.0, 10.0))
-
-    warped = warp_depth_parallax(rgba, depth, src_sx, src_sy)
-    if ground_haze:
-        warped = apply_ground_haze(warped)
+    # Quantize source displacement to 0.25px steps so stationary/slow-drift frames hit the surface cache!
+    q_sx = round(float(np.clip(shift_x / max(0.15, scale), -18.0, 18.0)) * 4.0) / 4.0
+    q_sy = round(float(np.clip(shift_y / max(0.15, scale), -10.0, 10.0)) * 4.0) / 4.0
+    abs_src = os.path.abspath(spec.src)
 
     style = spec.style if spec.style in RISE_STYLES else "construction_morph"
     ctx = fr.ctx
@@ -432,7 +446,7 @@ def draw_building(
         # Clip strictly above ground baseline so building rises out of terrain
         ctx.rectangle(bx - draw_w * 0.8, by - draw_h * 1.35, draw_w * 1.6, draw_h * 1.35 + 2.0)
         ctx.clip()
-        surf = _rgba_to_cairo(warped)
+        surf = _cached_building_surface(abs_src, q_sx, q_sy, bool(ground_haze))
         ctx.translate(bx - draw_w * 0.5, by - draw_h * u)
         ctx.scale(scale, scale)
         ctx.set_source_surface(surf, 0, 0)
@@ -442,7 +456,7 @@ def draw_building(
         u = E.out_back(p, s=1.15)
         sy_sc = max(0.02, min(1.06, u))
         sx_sc = 1.0 + (1.0 - min(1.0, p)) * 0.08
-        surf = _rgba_to_cairo(warped)
+        surf = _cached_building_surface(abs_src, q_sx, q_sy, bool(ground_haze))
         ctx.translate(bx, by)
         ctx.scale(sx_sc, sy_sc)
         ctx.translate(-draw_w * 0.5, -draw_h)
@@ -457,7 +471,7 @@ def draw_building(
         bounce = math.sin(max(0.0, (p - 0.72) / 0.28) * math.pi) * 0.06 if p > 0.72 else 0.0
         sx_sc = 1.0 + bounce
         sy_sc = 1.0 - bounce
-        surf = _rgba_to_cairo(warped)
+        surf = _cached_building_surface(abs_src, q_sx, q_sy, bool(ground_haze))
         ctx.translate(bx, by + drop_y)
         ctx.scale(sx_sc, sy_sc)
         ctx.translate(-draw_w * 0.5, -draw_h)
@@ -466,7 +480,6 @@ def draw_building(
         ctx.paint_with_alpha(eff_a * min(1.0, p * 2.8))
 
     elif style == "blueprint_reveal":
-        bp_rgba = warp_depth_parallax(build_blueprint_rgba(spec.src), depth, src_sx, src_sy)
         bp_u = E.out_cubic(E.clamp(p / 0.55))
         photo_u = E.out_cubic(E.clamp((p - 0.32) / 0.68))
 
@@ -476,7 +489,7 @@ def draw_building(
             ctx.save()
             ctx.rectangle(bx - draw_w * 0.8, by - draw_h * bp_u, draw_w * 1.6, draw_h * bp_u + 2.0)
             ctx.clip()
-            bp_surf = _rgba_to_cairo(bp_rgba)
+            bp_surf = _cached_blueprint_surface(abs_src, q_sx, q_sy)
             ctx.translate(bx - draw_w * 0.5, by - draw_h)
             ctx.scale(scale, scale)
             ctx.set_source_surface(bp_surf, 0, 0)
@@ -488,7 +501,7 @@ def draw_building(
             ctx.save()
             ctx.rectangle(bx - draw_w * 0.8, by - draw_h * photo_u, draw_w * 1.6, draw_h * photo_u + 2.0)
             ctx.clip()
-            surf = _rgba_to_cairo(warped)
+            surf = _cached_building_surface(abs_src, q_sx, q_sy, bool(ground_haze))
             ctx.translate(bx - draw_w * 0.5, by - draw_h)
             ctx.scale(scale, scale)
             ctx.set_source_surface(surf, 0, 0)
@@ -497,7 +510,6 @@ def draw_building(
 
     else:
         # "construction_morph": wireframe blueprint erects vertically, then seamlessly cross-morphs to real photo
-        bp_rgba = warp_depth_parallax(build_blueprint_rgba(spec.src), depth, src_sx, src_sy)
         erect_u = E.out_cubic(E.clamp(p / 0.52))
         morph_u = E.in_out_cubic(E.clamp((p - 0.38) / 0.62))
 
@@ -505,7 +517,7 @@ def draw_building(
             ctx.save()
             ctx.rectangle(bx - draw_w * 0.8, by - draw_h * erect_u, draw_w * 1.6, draw_h * erect_u + 2.0)
             ctx.clip()
-            bp_surf = _rgba_to_cairo(bp_rgba)
+            bp_surf = _cached_blueprint_surface(abs_src, q_sx, q_sy)
             ctx.translate(bx - draw_w * 0.5, by - draw_h)
             ctx.scale(scale, scale)
             ctx.set_source_surface(bp_surf, 0, 0)
@@ -516,7 +528,7 @@ def draw_building(
             ctx.save()
             ctx.rectangle(bx - draw_w * 0.8, by - draw_h * max(erect_u, morph_u), draw_w * 1.6, draw_h + 4.0)
             ctx.clip()
-            surf = _rgba_to_cairo(warped)
+            surf = _cached_building_surface(abs_src, q_sx, q_sy, bool(ground_haze))
             ctx.translate(bx - draw_w * 0.5, by - draw_h)
             ctx.scale(scale, scale)
             ctx.set_source_surface(surf, 0, 0)
