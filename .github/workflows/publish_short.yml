@@ -100,19 +100,21 @@ jobs:
           fi
           python3 tools/ci_publish_short.py "${ARGS[@]}"
 
-      - name: Upload QA contact sheet artifact
+      - name: Upload QA contact sheet & 9:16 thumbnail artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-contact-sheets-${{ github.run_id }}
-          path: projects/*/contact_sheet.png
+          name: qa-and-thumbnails-${{ github.run_id }}
+          path: |
+            projects/*/contact_sheet.png
+            projects/*/thumbnail.jpg
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Commit upload record and word timings back to main
         if: success() && github.event.inputs.dry_run != 'true'
         run: |
-          rm -f .env projects/*/contact_sheet.png
+          rm -f .env projects/*/contact_sheet.png projects/*/thumbnail.jpg
           git config user.name "atlas-geo-bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A data/upload_schedule.json projects/*/vo/words.json projects/*/assets/cutouts/ projects/*/assets/memes/*.meme.json projects/*/publish_request.json 2>/dev/null || true

@@ -692,8 +692,22 @@ def cmd_metrics(a) -> None:
         print(format_status_report(data, top_n=5))
 
 
+def cmd_thumbnail(a) -> None:
+    """Renders a clean subtitle-free 9:16 (1080x1920) YouTube Shorts custom thumbnail JPEG."""
+    from engine.thumbnail import render_thumbnail
+
+    d = project_dir(a.project)
+    out = render_thumbnail(
+        resolve_scene_path(d),
+        out_path=a.out,
+        t=a.t,
+        overlay_hook=a.overlay_hook,
+    )
+    print(f"[thumbnail] -> {out}")
+
+
 def cmd_upload(a) -> None:
-    """Uploads out/<project>.mp4 (+ metadata.json) to YouTube via Data API v3."""
+    """Uploads out/<project>.mp4 (+ metadata.json + optional 9:16 thumbnail.jpg) to YouTube via Data API v3."""
     from tools.youtube_upload import upload_project
 
     d = project_dir(a.project)
@@ -702,6 +716,7 @@ def cmd_upload(a) -> None:
         mp4_path=a.file,
         privacy=a.privacy,
         publish_at=a.publish_at,
+        thumbnail_path=a.thumbnail,
         dry_run=a.dry_run,
         check_auth=a.check_auth,
     )
@@ -972,11 +987,19 @@ def main() -> None:
     p_fin.add_argument("--out")
     p_fin.set_defaults(fn=cmd_final)
 
+    p_th = sub.add_parser("thumbnail", help="Render clean subtitle-free 9:16 (1080x1920) YouTube Shorts custom thumbnail")
+    p_th.add_argument("project")
+    p_th.add_argument("--t", type=float, default=None, help="Timestamp in seconds (defaults to THUMBNAIL_T or 0.05s)")
+    p_th.add_argument("--out", default=None, help="Output JPEG path (defaults to projects/<project>/thumbnail.jpg)")
+    p_th.add_argument("--overlay-hook", action="store_true", help="Overlay high-contrast top hook headline from metadata.json")
+    p_th.set_defaults(fn=cmd_thumbnail)
+
     p_up = sub.add_parser("upload", help="Upload out/<project>.mp4 + metadata.json via YouTube Data API v3")
     p_up.add_argument("project")
     p_up.add_argument("--privacy", choices=["unlisted", "private", "public"], default=None)
     p_up.add_argument("--publish-at", dest="publish_at", default=None, help="ISO 8601 schedule time (forces privacyStatus=private)")
     p_up.add_argument("--file", default=None, help="Optional MP4 path override")
+    p_up.add_argument("--thumbnail", default=None, help="Optional 9:16 thumbnail JPG/PNG path (auto-uses projects/<project>/thumbnail.jpg if present)")
     p_up.add_argument("--dry-run", action="store_true", help="Validate file & payload without calling network")
     p_up.add_argument("--check-auth", action="store_true", help="Verify OAuth refresh token works (no upload)")
     p_up.set_defaults(fn=cmd_upload)

@@ -837,10 +837,89 @@ class TestAtlasShortsEngineV2(unittest.TestCase):
                 fixed = json.load(f)
             self.assertEqual(fixed[0]["word"], "교정")
 
+    def test_thumbnail_generator_and_youtube_thumbnail_upload(self):
+        import json
+        import tempfile
+        from types import SimpleNamespace
+        from unittest import mock
+        from PIL import Image
+        from engine import thumbnail as th
+        from tools import youtube_upload as yu
+
+        # 1) engine/thumbnail.py renders clean subtitle-free 1080x1920 JPEG
+        dummy_scene = SimpleNamespace(
+            W=1080, H=1920, FPS=30, DURATION=30.0,
+            THUMBNAIL_T=1.0,
+            ATTRIBUTION=False,
+            SUBTITLES=[(0.0, 5.0, "썸네일에서는 숨겨져야 하는 자막")],
+            HOOK_KICKER="테스트 키커",
+            HOOK_LINES=("한국 1년 GDP", "미국 딱 1개 주?"),
+            basemap_visible=lambda _t: False,
+            camera=lambda _t: View.at(127.8, 36.2, 12.0),
+            draw=lambda fr, st: fr.ctx.set_source_rgb(0.12, 0.25, 0.45) or fr.ctx.paint(),
+        )
+        dummy_tiles = SimpleNamespace(
+            tiles_for=lambda v, W, H: [],
+            prefetch=lambda need: None,
+            draw=lambda ctx, v, W, H: None,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            scene_stub = os.path.join(tmp, "scene.py")
+            with open(scene_stub, "w", encoding="utf-8") as f:
+                f.write("# stub\n")
+            out_jpg = os.path.join(tmp, "thumbnail.jpg")
+            with mock.patch("engine.render.load_scene", return_value=dummy_scene), \
+                 mock.patch("engine.tiles.TileSource", return_value=dummy_tiles):
+                result = th.render_thumbnail(scene_stub, out_path=out_jpg, overlay_hook=True)
+            self.assertEqual(result, out_jpg)
+            self.assertTrue(os.path.exists(out_jpg))
+            self.assertGreater(os.path.getsize(out_jpg), 5000)
+            with Image.open(out_jpg) as im:
+                self.assertEqual(im.size, (1080, 1920))
+                self.assertEqual(im.format, "JPEG")
+            # Ensure MANUAL_SUBTITLES restored after rendering
+            self.assertFalse(getattr(dummy_scene, "MANUAL_SUBTITLES", False))
+
+            # 2) tools/youtube_upload.py wait_until_processed + upload_thumbnail
+            class _Resp:
+                def __init__(self, data: bytes):
+                    self._data = data
+
+                def read(self) -> bytes:
+                    return self._data
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *args):
+                    return False
+
+            poll_calls = []
+
+            def _fake_poll(req, timeout=20.0):
+                poll_calls.append(req.full_url)
+                status = "uploaded" if len(poll_calls) == 1 else "processed"
+                return _Resp(json.dumps({"items": [{"status": {"uploadStatus": status}}]}).encode("utf-8"))
+
+            with mock.patch("urllib.request.urlopen", side_effect=_fake_poll), \
+                 mock.patch("time.sleep", return_value=None):
+                final_status = yu.wait_until_processed("vid123", "tok_abc", timeout_s=30.0, poll_interval_s=0.01)
+            self.assertEqual(final_status, "processed")
+            self.assertEqual(len(poll_calls), 2)
+
+            thumb_reqs = []
+
+            def _fake_thumb(req, timeout=60.0):
+                thumb_reqs.append((req.get_method(), req.full_url, req.get_header("Content-type")))
+                return _Resp(json.dumps({"items": [{"default": {"url": "https://i.ytimg.com/vi/vid123/default.jpg"}}]}).encode("utf-8"))
+
+            with mock.patch("urllib.request.urlopen", side_effect=_fake_thumb):
+                tres = yu.upload_thumbnail("vid123", out_jpg, "tok_abc")
+            self.assertIn("items", tres)
+            self.assertEqual(thumb_reqs[0][0], "POST")
+            self.assertIn("thumbnails/set?uploadType=media&videoId=vid123", thumb_reqs[0][1])
+            self.assertEqual(thumb_reqs[0][2], "image/jpeg")
+
 
 if __name__ == "__main__":
     unittest.main()
-
-
-
-

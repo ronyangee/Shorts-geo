@@ -171,8 +171,9 @@ def process_request(req_path: str, dry_run: bool = False) -> dict:
         _run([sys.executable, "make.py", "align", slug])
     apply_word_fixes(proj_dir, req.get("word_fixes"))
 
-    # 3. Render QA contact sheet (uploaded as GitHub Actions artifact) + final 1080x1920 MP4
+    # 3. Render QA contact sheet + 9:16 custom thumbnail + final 1080x1920 MP4
     _run([sys.executable, "make.py", "sheet", slug, "--every", "2.5"])
+    _run([sys.executable, "make.py", "thumbnail", slug])
     _run([sys.executable, "make.py", "final", slug, "--clean"])
 
     # 4. Enforce ALL 9 pre-publish QA gates (abort on any failure)

@@ -2,10 +2,19 @@
   "channel": "@jigoojelly-shorts",
   "channel_id": "UCQ8_sUAqnVLt4fppLlVbrtg",
   "timezone": "Asia/Seoul",
-  "updated_at": "2027-01-02T19:36:00+09:00",
-  "cadence": "2_per_day",
+  "updated_at": "2027-01-02T20:25:00+09:00",
+  "cadence": "3_per_day",
   "start_date": "2026-12-31",
-  "min_gap_hours": 12,
+  "min_gap_hours": 5,
+  "weekly_10k_playbook": {
+    "target": "10,000+ views Short within 7 days (21 Shorts/week)",
+    "rules": [
+      "Frame 0 (t=0.00s) 100%-opacity instant poster hook (zero fade-in delay) + clean 9:16 custom thumbnail (make.py thumbnail)",
+      "Endless-loop closing sentence bridging seamlessly back into Frame 0 for APVD >= 100%",
+      "Strictly prioritize proven 1.54x–1.78x hooks (comparison/scale shock, familiar brand/city rivalry, intuitive visual proof); ban 0.20x generic openers",
+      "2-option polarizing comment debate CTA in the final 3 seconds"
+    ]
+  },
   "slots": [
     {
       "slot": 1,
@@ -13,34 +22,62 @@
       "production_cron": "0 7 * * *",
       "production_start_kst": "07:00",
       "publish_time_kst": "08:30",
-      "format_angle": "직관 비주얼·원리·스토리형 (30–45초)",
+      "format_angle": "직관 비주얼·원리·스토리형 (32–42초)",
       "allowed_themes": [
         "지도 크기 오버레이",
         "건축·도시 원리 3D 해부",
-        "국경·지리 반전 스토리",
-        "1:1 브랜드·기관 대비"
+        "국경·지리 반전 스토리"
       ],
-      "constraints": "TOP N 랭킹 금지 (Slot 2 전용), 동일 테마 최소 3일(6슬롯) 간격"
+      "constraints": "TOP N 랭킹 금지, 동일 테마 최소 3일 간격, Frame 0 즉시 포스터 훅 + 엔드리스 루프"
     },
     {
       "slot": 2,
+      "trigger_id": "eb3b17dc-a2ac-5f08-ac61-e76c6237b97a",
+      "production_cron": "0 12 * * *",
+      "production_start_kst": "12:00",
+      "publish_time_kst": "13:30",
+      "format_angle": "친숙한 브랜드·대학·도시 1:1 / TOP 5 대결형 (38–48초)",
+      "allowed_themes": [
+        "글로벌 기업·산업 지도 대결 (1.78x)",
+        "한·미·일 대학·도시 1:1 비교 (1.54x)",
+        "글로벌 브랜드 점유율 TOP 5"
+      ],
+      "constraints": "항목 수 5개 이내 압축, 동일 테마 최소 3일 간격, 2지선다 댓글 논쟁 CTA 필수"
+    },
+    {
+      "slot": 3,
       "trigger_id": "4164a56c-0641-5546-ab50-88506c842013",
       "production_cron": "0 19 * * *",
       "production_start_kst": "19:00",
       "publish_time_kst": "20:30",
-      "format_angle": "고관여 서열·비교·논쟁형 (45–58초)",
+      "format_angle": "고관여 서열·카토그램·군사·경제 논쟁형 (45–56초)",
       "allowed_themes": [
         "한·미·일·글로벌 경제(GDP/GRDP) 비교",
         "군사력·인프라 TOP 5–8",
         "카토그램 충격 비교",
         "지정학 이슈 논쟁"
       ],
-      "constraints": "항목 수 5–8개 이내 압축 (10개 이상 과밀 금지), 동일 테마 최소 3일(6슬롯) 간격"
+      "constraints": "항목 수 5–8개 이내 압축 (10개 이상 과밀 금지), 동일 테마 최소 3일 간격"
     }
   ],
   "topic_backlog": [
     {
+      "slot": 1,
+      "theme": "지도 크기 오버레이",
+      "title_idea": "남극 대륙을 한국 지도 위에 얹으면? 진짜 크기 충격",
+      "priority": 1,
+      "source": "channel_insights_2026-12-31",
+      "note": "mercator_true_size_korea(12/31)와 3일 간격 충족 (1/3부터 가능)"
+    },
+    {
       "slot": 2,
+      "theme": "글로벌 기업·산업 지도 대결",
+      "title_idea": "세계 반도체 60% 쥔 대만 TSMC vs 삼성전자 파운드리 지도",
+      "priority": 1,
+      "source": "channel_insights_2027-01-02"
+    },
+    {
+      "slot": 3,
       "theme": "카토그램 충격 비교",
       "title_idea": "세계 수도권 집중 TOP 5, 한국 50% vs 일본·미국?!",
       "priority": 1,
@@ -48,18 +85,24 @@
     },
     {
       "slot": 1,
-      "theme": "지도 크기 오버레이",
-      "title_idea": "세계지도에 속았다! 남극 대륙을 한국 지도 위에 얹으면 생기는 일 (진짜 크기 비교 2탄)",
+      "theme": "건축·도시 원리 3D 해부",
+      "title_idea": "일본 전기가 동쪽·서쪽으로 갈라진 충격 이유 (50Hz vs 60Hz)",
       "priority": 2,
-      "source": "channel_insights_2026-12-31",
-      "note": "mercator_true_size_korea(12/31)와 최소 3일(6슬롯) 간격 유지 (1/3 이후 가능)"
+      "source": "weekly_10k_playbook_2027-01-02"
     },
     {
       "slot": 2,
-      "theme": "첨단 산업 서열",
-      "title_idea": "전 세계 반도체의 60%를 쥐고 흔드는 섬? 대만 TSMC vs 삼성전자 파운드리 지도",
-      "priority": 3,
-      "source": "channel_insights_2027-01-02"
+      "theme": "한·미·일 대학·도시 1:1 비교",
+      "title_idea": "서울대·카이스트 vs 도쿄대·교토대, 세계 공대 순위 반전",
+      "priority": 2,
+      "source": "weekly_10k_playbook_2027-01-02"
+    },
+    {
+      "slot": 3,
+      "theme": "군사력·인프라 TOP 5–8",
+      "title_idea": "세계 전차 보유 순위 TOP 6, 한국 K2가 유럽 제쳤다?!",
+      "priority": 2,
+      "source": "weekly_10k_playbook_2027-01-02"
     }
   ],
   "history": [
@@ -134,12 +177,17 @@
     "slot_1_daily": {
       "trigger_id": "add72f61-1a69-501b-be6b-d9ecf108a802",
       "schedule_kst": "0 7 * * * (07:00 KST 제작 -> 08:30 KST 공개)",
-      "role": "Slot 1 일일 자동 제작·9항목 QA·예약 공개 업로드"
+      "role": "Slot 1 일일 자동 제작·9:16 맞춤 썸네일·9항목 QA·예약 공개 업로드"
     },
     "slot_2_daily": {
+      "trigger_id": "eb3b17dc-a2ac-5f08-ac61-e76c6237b97a",
+      "schedule_kst": "0 12 * * * (12:00 KST 제작 -> 13:30 KST 공개)",
+      "role": "Slot 2 일일 자동 제작·9:16 맞춤 썸네일·9항목 QA·예약 공개 업로드 (1.54x–1.78x 대결 포맷)"
+    },
+    "slot_3_daily": {
       "trigger_id": "4164a56c-0641-5546-ab50-88506c842013",
       "schedule_kst": "0 19 * * * (19:00 KST 제작 -> 20:30 KST 공개)",
-      "role": "Slot 2 일일 자동 제작·9항목 QA·예약 공개 업로드"
+      "role": "Slot 3 일일 자동 제작·9:16 맞춤 썸네일·9항목 QA·예약 공개 업로드 (저녁 프라임 서열·논쟁)"
     },
     "channel_analyst_bidaily": {
       "trigger_id": "316494b8-3276-5c05-b659-56f0ed5abc77",

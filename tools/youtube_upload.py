@@ -236,16 +236,87 @@ def upload_video(
     raise RuntimeError("YouTube upload loop ended before receiving HTTP 200/201 completion.")
 
 
+THUMBNAIL_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId={video_id}"
+VIDEO_STATUS_URL = "https://www.googleapis.com/youtube/v3/videos?part=status&id={video_id}"
+
+
+def wait_until_processed(
+    video_id: str,
+    access_token: str,
+    timeout_s: float = 180.0,
+    poll_interval_s: float = 5.0,
+) -> str:
+    """Polls videos.list until YouTube finishes processing the Short (required before Shorts thumbnails.set)."""
+    import time
+
+    deadline = time.monotonic() + timeout_s
+    last_status = "uploaded"
+    url = VIDEO_STATUS_URL.format(video_id=urllib.parse.quote(video_id))
+    while True:
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {access_token}"})
+        try:
+            with urllib.request.urlopen(req, timeout=20.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            items = data.get("items") or []
+            if items:
+                last_status = str(items[0].get("status", {}).get("uploadStatus", ""))
+                if last_status == "processed":
+                    return last_status
+                if last_status in ("failed", "rejected", "deleted"):
+                    raise RuntimeError(f"YouTube video processing ended with status={last_status!r}")
+        except urllib.error.HTTPError:
+            pass
+        if time.monotonic() >= deadline:
+            return last_status
+        time.sleep(poll_interval_s)
+
+
+def upload_thumbnail(
+    video_id: str,
+    image_path: str,
+    access_token: str,
+    timeout: float = 60.0,
+) -> dict[str, Any]:
+    """Uploads a custom 9:16 JPG/PNG thumbnail to a processed YouTube Short via thumbnails.set."""
+    if not os.path.exists(image_path):
+        raise FileNotFoundError(f"Thumbnail file not found: {image_path}")
+    ext = os.path.splitext(image_path)[1].lower()
+    mime = "image/png" if ext == ".png" else "image/jpeg"
+    with open(image_path, "rb") as f:
+        img_bytes = f.read()
+    if not img_bytes:
+        raise ValueError(f"Thumbnail file is empty: {image_path}")
+
+    url = THUMBNAIL_UPLOAD_URL.format(video_id=urllib.parse.quote(video_id))
+    req = urllib.request.Request(
+        url,
+        data=img_bytes,
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": mime,
+            "Content-Length": str(len(img_bytes)),
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raw_err = e.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"YouTube thumbnails.set failed (HTTP {e.code}): {raw_err}") from e
+
+
 def upload_project(
     project_dir: str,
     mp4_path: str | None = None,
     privacy: str | None = None,
     publish_at: str | None = None,
+    thumbnail_path: str | None = None,
     dry_run: bool = False,
     check_auth: bool = False,
     env_path: str = DEFAULT_ENV_PATH,
 ) -> dict[str, Any]:
-    """Resolves project metadata & MP4, validates credentials, and uploads to YouTube."""
+    """Resolves project metadata & MP4, validates credentials, uploads to YouTube, and sets custom thumbnail."""
     project_dir = os.path.abspath(project_dir)
     project_name = os.path.basename(project_dir)
     meta_path = os.path.join(project_dir, "metadata.json")
@@ -255,6 +326,8 @@ def upload_project(
         meta = json.load(mf)
 
     resolved_mp4 = os.path.abspath(mp4_path) if mp4_path else os.path.join(ROOT, "out", f"{project_name}.mp4")
+    default_thumb = os.path.join(project_dir, "thumbnail.jpg")
+    resolved_thumb = os.path.abspath(thumbnail_path) if thumbnail_path else (default_thumb if os.path.exists(default_thumb) else None)
     body = build_video_body(meta, privacy=privacy, publish_at=publish_at)
 
     if check_auth:
@@ -285,6 +358,7 @@ def upload_project(
             "mode": "dry_run",
             "project": project_name,
             "file": resolved_mp4,
+            "thumbnail": resolved_thumb,
             "size_mb": size_mb,
             "payload": body,
         }
@@ -307,6 +381,18 @@ def upload_project(
     url = f"https://youtube.com/shorts/{vid}" if vid else ""
     if url:
         print(f"[upload] -> {url} (privacy={resp.get('status', {}).get('privacyStatus', body['status']['privacyStatus'])})")
+
+    thumb_status: dict[str, Any] | None = None
+    if vid and resolved_thumb and os.path.exists(resolved_thumb):
+        try:
+            proc_state = wait_until_processed(vid, tok["access_token"], timeout_s=180.0, poll_interval_s=5.0)
+            upload_thumbnail(vid, resolved_thumb, tok["access_token"])
+            thumb_status = {"ok": True, "file": resolved_thumb, "video_status": proc_state}
+            print(f"[thumbnail] uploaded custom 9:16 thumbnail -> {vid} ({os.path.basename(resolved_thumb)})")
+        except Exception as e:
+            thumb_status = {"ok": False, "file": resolved_thumb, "error": str(e)}
+            print(f"[thumbnail] WARN: custom thumbnail upload skipped/failed: {e}")
+
     return {
         "ok": True,
         "mode": "upload",
@@ -316,4 +402,5 @@ def upload_project(
         "privacyStatus": resp.get("status", {}).get("privacyStatus", body["status"]["privacyStatus"]),
         "title": resp.get("snippet", {}).get("title", body["snippet"]["title"]),
         "size_mb": size_mb,
+        "thumbnail": thumb_status,
     }
